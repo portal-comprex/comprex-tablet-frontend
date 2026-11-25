@@ -2063,6 +2063,41 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
   body.tema-escuro .kpi-icone[style]{background:rgba(255,255,255,.07) !important}
   body.tema-escuro .rs-chip{filter:brightness(1.6)}
 
+
+  /* ---- Painel SAP ---- */
+  #view-manut-sap{--sap-ok:#1b7a43;--sap-at:#b07d12;--sap-ru:#b3453a}
+  body.tema-escuro #view-manut-sap{--sap-ok:#5fbf80;--sap-at:#e2b75f;--sap-ru:#e57c70}
+  .sap-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  @media(max-width:1250px){.sap-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:700px){.sap-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .sap-kpi{background:var(--card);border:1px solid var(--linha);border-left:5px solid var(--linha);border-radius:12px;padding:12px 14px;min-width:0}
+  .sap-kpi.ok{border-left-color:var(--sap-ok)}.sap-kpi.at{border-left-color:var(--sap-at)}.sap-kpi.ru{border-left-color:var(--sap-ru)}
+  .sap-kpi .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--cinza)}
+  .sap-kpi .n{font-size:24px;font-weight:800;color:var(--tinta);line-height:1.2;margin:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sap-kpi .s{font-size:11.5px;color:var(--cinza)}
+  .sap-resumo ul{margin:4px 0 6px 18px;font-size:13.5px;line-height:1.6}
+  .sap-nota{font-size:11.5px;color:var(--cinza);margin-top:6px}
+  .sap-sub{font-weight:400;text-transform:none;color:var(--cinza)}
+  .sap-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .sap-check{border:1px solid var(--linha);border-top:4px solid var(--sap-ok);border-radius:10px;padding:10px 12px;background:var(--card)}
+  .sap-check.at{border-top-color:var(--sap-at)}.sap-check.ru{border-top-color:var(--sap-ru)}
+  .sap-check-n{font-size:22px;font-weight:800;color:var(--tinta)}.sap-check-n small{font-size:12px;font-weight:600;color:var(--cinza)}
+  .sap-check-t{font-weight:700;font-size:13px;margin:2px 0}
+  .sap-check-d{font-size:11.5px;color:var(--cinza);line-height:1.35}
+  .sap-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+  .sap-tab th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--cinza);border-bottom:1px solid var(--linha);padding:6px 8px;white-space:nowrap}
+  .sap-tab td{border-bottom:1px solid var(--linha);padding:6px 8px;vertical-align:top}
+  .sap-tab .num{text-align:right;white-space:nowrap}
+  .sap-om{cursor:pointer}.sap-om:hover td,.sap-om.aberta td{background:var(--cream)}
+  .sap-det > td{background:var(--cream);padding:8px 12px 12px}
+  .sap-tab-in{background:var(--card);border:1px solid var(--linha);border-radius:8px}
+  .sap-mini{font-size:11px;color:var(--cinza)}
+  .sap-falta{color:var(--sap-ru);font-weight:700}
+  .sap-tag{display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;margin:1px 3px 1px 0;background:rgba(199,154,58,.16);color:var(--sap-at);white-space:nowrap}
+  .sap-rolar{overflow-x:auto;max-width:100%}
+  .sap-rolar .sap-tab{min-width:980px}
+  #view-manut-sap .mt-box{min-width:0;overflow-x:auto}
+  .sap-vazio{border:1px dashed var(--linha);border-radius:12px;padding:28px;text-align:center;color:var(--cinza);line-height:1.6;background:var(--card)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
@@ -2109,6 +2144,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
         <div class="sidebar-item" data-view="manut" data-secao="manutencao" data-manut-filtro="disponiveis">Disponíveis na manutenção</div>
         <div class="sidebar-item" data-view="manut" data-secao="manutencao" data-manut-filtro="historico">Histórico</div>
         <div class="sidebar-item" data-view="manut-indic" data-secao="manutencao">Indicadores</div>
+        <div class="sidebar-item" data-view="manut-sap" data-secao="manutencao">Painel SAP</div>
       </div>
     </div>
     <div class="sn-grupo" data-grupo="rastreamento">
@@ -2133,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 19/11/2026 · 116</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 25/11/2026 · 117</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3529,6 +3565,19 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </div>
     <div class="mt-box" style="margin-top:12px"><h4>📋 Resumo por equipamento no período <span style="font-weight:400;text-transform:none;color:var(--cinza)">(tempo em manutenção, espera de peça, custo e disponibilidade mecânica)</span></h4><div id="mt-ind-resumo" class="mt-scroll"></div></div>
   </div>
+</div>
+<div class="view" id="view-manut-sap">
+  <div id="sap-aviso"></div>
+  <div class="ind-barra">
+    <div class="ind-grupo"><label>Mês</label><select id="sap-mes"></select></div>
+    <div class="ind-grupo"><label>Local de instalação</label><select id="sap-local"><option value="">Todos</option></select></div>
+    <div class="ind-acoes" id="sap-acoes-admin" style="display:none">
+      <button type="button" class="rel-btn-primario" id="sap-btn-importar" title="Exportações do SAP: Ordens de manutenção e Confirmações de ordem de manutenção">📥 Importar planilhas do SAP</button>
+      <button type="button" class="rel-btn-secundario" id="sap-btn-excluir" title="Apaga os dados do SAP do mês escolhido">🗑 Excluir mês</button>
+    </div>
+    <input type="file" id="sap-arquivos" accept=".xlsx,.xlsm,.xls" multiple style="display:none">
+  </div>
+  <div id="sap-conteudo"></div>
 </div>
 <div class="view" id="view-manut-indic">
   <div id="ind-aviso"></div>
@@ -5540,7 +5589,8 @@ const MENUS_POR_SECAO = {
   manutencao: [
     { view: 'manut', label: 'Visão Geral / Fichas' },
     { view: 'manut-nova', label: 'Nova Entrada' },
-    { view: 'manut-indic', label: 'Indicadores' }
+    { view: 'manut-indic', label: 'Indicadores' },
+    { view: 'manut-sap', label: 'Painel SAP' }
   ]
 };
 function acessosRenderizar(){
@@ -6650,7 +6700,7 @@ function locRenderizarTabela(){
 /* =====================================================================
    E-MAIL DO DIA — movimentações do período e link para o portal.
    Monta o texto a partir da lista Movimentações; envio: copia o e-mail formatado e abre o Outlook.
-   Só administradores. Sem quadros de resumo: o detalhe fica no portal.
+   Só administradores. Traz só um resumo breve (entradas e saídas por contrato); o detalhe fica no portal.
    ===================================================================== */
 const EMAIL_DIAS_SEMANA = ['Domingo', 'Segunda feira', 'Terça feira', 'Quarta feira', 'Quinta feira', 'Sexta feira', 'Sábado'];
 function emYMD(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -6664,10 +6714,8 @@ function emPeriodoPadrao(){
   if (h.getDay() === 1) ini.setDate(ini.getDate() - 3); else if (h.getDay() === 0) ini.setDate(ini.getDate() - 2); else ini.setDate(ini.getDate() - 1);
   return { de: emYMD(ini), ate: emYMD(ont < ini ? ini : ont) };
 }
-function emEquip(c){
-  const m = /^([A-Z]{3})0*(\d+)$/.exec(String(c || '').replace(/\s+/g, '').toUpperCase());
-  return m ? m[1] + ' ' + (m[2].length < 2 ? '0' + m[2] : m[2]) : String(c || '');
-}
+/** Código do equipamento igual ao do cadastro (ex.: ROM0003, ESC0079). */
+function emEquip(c){ return String(c || '').replace(/\s+/g, '').toUpperCase(); }
 function emEhSede(l){ return /COMPREX\s*-\s*SEDE/.test(sapSemAcento(l)); }
 function emEhPatio(l){ return /^PATIO\b/.test(sapSemAcento(l)); }
 function emNomeLocal(l){
@@ -6685,25 +6733,72 @@ function emNomeLocal(l){
     }).join(' ');
   }).join(' - ');
 }
+/** Observações que o próprio portal escreve (acoplar, mover, cadastrar…): não interessam a quem recebe o e-mail. */
+const EM_OBS_SISTEMA = /^(Acoplado em|Montado em|Tirado de|Desmontado de|Solto em|Acompanha|Movido junto com|Movido via|Manutenção concluída|Cadastro do (implemento|equipamento)|Cadastro inicial)/i;
+function emObsLimpa(obs){ return String(obs || '').split('[[SEM_HISTORICO]]').join('').replace(/\s+/g, ' ').trim(); }
+/** Só o que a pessoa escreveu; vazio quando a observação é automática. */
+function emObsUsuario(obs){ const t = emObsLimpa(obs); return t && !EM_OBS_SISTEMA.test(t) && !/via Local de Instala|via Localiza/i.test(t) ? t : ''; }
+/** Complemento útil de uma observação automática (ex.: "trocado por ROM0007"). */
+function emObsExtra(obs){
+  const partes = emObsLimpa(obs).split(' · ').slice(1).map(function(p){ return p.replace(/\s*\(?via (Local de Instalação|Localização Atual)\)?/gi, '').trim(); }).filter(Boolean);
+  return partes.length ? ' (' + frotaEsc(partes.join('; ')) + ')' : '';
+}
+function emStatusTxt(m){ return m.status && ['EM MANUTENÇÃO', 'AGUARDANDO OM'].indexOf(m.status) !== -1 ? ' Status: ' + frotaEsc(m.status.toLowerCase()) + '.' : ''; }
+/** Uma linha do e-mail: montagem e desmontagem de implemento ganham frase própria; o resto usa emFrase. */
+function emLinha(m){
+  const eq = emEquip(m.equipamento), vinc = m.itemVinculado ? emEquip(m.itemVinculado) : '';
+  const obs = emObsLimpa(m.observacao), d = m.localDestino || '';
+  const dTxt = '<b>' + frotaEsc(emEhSede(d) ? 'sede' : (emNomeLocal(d) || '—')) + '</b>';
+  const ehImpl = frotaTipoItem[eq] === 'implemento';
+  const usu = emObsUsuario(m.observacao), usuTxt = usu ? ' <i>Motivo/obs.: ' + frotaEsc(usu.length > 110 ? usu.slice(0, 107) + '…' : usu) + '</i>' : '';
+  let x;
+  if (ehImpl && (x = /^(?:Acoplado em|Montado em)\s+([A-Z]{3}\d+)/i.exec(obs)))
+    return '<b>' + frotaEsc(eq) + '</b> montado na <b>' + frotaEsc(emEquip(x[1])) + '</b> — ' + dTxt + '.' + emObsExtra(m.observacao) + emStatusTxt(m) + usuTxt;
+  if (ehImpl && (x = /^Tirado de\s+([A-Z]{3}\d+)\s+e montado em\s+([A-Z]{3}\d+)/i.exec(obs)))
+    return '<b>' + frotaEsc(eq) + '</b> tirado da ' + frotaEsc(emEquip(x[1])) + ' e montado na <b>' + frotaEsc(emEquip(x[2])) + '</b> — ' + dTxt + '.' + emObsExtra(m.observacao) + emStatusTxt(m) + usuTxt;
+  if (ehImpl && (x = /^Desmontado de\s+([A-Z]{3}\d+)/i.exec(obs)))
+    return '<b>' + frotaEsc(eq) + '</b> desmontado da <b>' + frotaEsc(emEquip(x[1])) + '</b> — fica solto em ' + dTxt + '.' + emObsExtra(m.observacao) + usuTxt;
+  if (ehImpl && /^Solto em/i.test(obs))
+    return '<b>' + frotaEsc(eq) + '</b> solto em ' + dTxt + '.' + emObsExtra(m.observacao) + usuTxt;
+  if (/^Cadastro do (implemento|equipamento)/i.test(obs))
+    return '<b>' + frotaEsc(eq) + (vinc ? ' + ' + frotaEsc(vinc) : '') + ':</b> ' + (ehImpl ? 'novo implemento cadastrado' : 'novo equipamento cadastrado') + (vinc ? (ehImpl ? ', montado na ' : ', com o implemento ') + frotaEsc(vinc) : '') + ' — ' + dTxt + '.' + emStatusTxt(m) + usuTxt;
+  return '<b>' + frotaEsc(eq) + (vinc ? ' + ' + frotaEsc(vinc) : '') + ':</b> ' + emFrase(m);
+}
 function emFrase(m){
-  const o = m.localOrigem && m.localOrigem !== '—' ? m.localOrigem : '', d = m.localDestino || '';
+  const o = m.localOrigem && m.localOrigem !== '—' && !/^cadastro inicial$/i.test(String(m.localOrigem).trim()) ? m.localOrigem : '', d = m.localDestino || '';
   const oSede = emEhSede(o), dSede = emEhSede(d), oPat = emEhPatio(o), dPat = emEhPatio(d);
   const oCont = o && !oSede && !oPat, dCont = d && !dSede && !dPat;
   let f;
-  if (oCont && dSede) f = 'Removida do contrato <b>' + frotaEsc(emNomeLocal(o)) + '</b> e transferida para a sede.';
+  if (o && d && normLocal(o) === normLocal(d)) f = 'Permanece em <b>' + frotaEsc(dSede ? 'sede' : emNomeLocal(d)) + '</b>.';
+  else if (oCont && dSede) f = 'Removida do contrato <b>' + frotaEsc(emNomeLocal(o)) + '</b> e transferida para a sede.';
   else if ((oSede || oPat) && dCont) f = 'Removida da ' + (oSede ? 'sede' : 'área de ' + frotaEsc(emNomeLocal(o))) + ' e transferida para atendimento ao contrato <b>' + frotaEsc(emNomeLocal(d)) + '</b>.';
   else if (oCont && dCont) f = 'Removida do contrato <b>' + frotaEsc(emNomeLocal(o)) + '</b> e transferida para o contrato <b>' + frotaEsc(emNomeLocal(d)) + '</b>.';
   else if (!o && d) f = 'Registrada em <b>' + frotaEsc(dSede ? 'sede' : emNomeLocal(d)) + '</b>.';
   else f = 'Movida de ' + frotaEsc(emNomeLocal(o) || '—') + ' para <b>' + frotaEsc(emNomeLocal(d) || '—') + '</b>.';
-  if (m.status && ['EM MANUTENÇÃO', 'AGUARDANDO OM'].indexOf(m.status) !== -1) f += ' Status: ' + frotaEsc(m.status.toLowerCase()) + '.';
-  let obs = String(m.observacao || '').replace(/\s+/g, ' ').trim();
-  if (obs && !/^Manutenção concluída — ficha/i.test(obs)) { if (obs.length > 110) obs = obs.slice(0, 107) + '…'; f += ' <i>Motivo/obs.: ' + frotaEsc(obs) + '</i>'; }
+  f += emStatusTxt(m);
+  let obs = emObsUsuario(m.observacao);
+  if (obs) { if (obs.length > 110) obs = obs.slice(0, 107) + '…'; f += ' <i>Motivo/obs.: ' + frotaEsc(obs) + '</i>'; }
   return f;
 }
 function emMontarHtml(de, ate){
   const css = 'font-family:Calibri,Segoe UI,Arial,sans-serif;font-size:11pt;color:#1a2430';
-  const mov = movimentacoesItens.filter(function(m){ const dia = emYMD(new Date(m.criado)); return dia >= de && dia <= ate; })
+  const movBruto = movimentacoesItens.filter(function(m){ const dia = emYMD(new Date(m.criado)); return dia >= de && dia <= ate; })
     .sort(function(a, b){ return new Date(a.criado) - new Date(b.criado); });
+  /* Máquina e implemento montado que se movem juntos geram dois registros: vira uma linha só (a da máquina). */
+  const emChave = function(m){ return emYMD(new Date(m.criado)) + '|' + normLocal(m.localOrigem || '') + '|' + normLocal(m.localDestino || ''); };
+  const mov = movBruto.map(function(m){ return Object.assign({}, m); });
+  const doImpl = {};
+  mov.forEach(function(m){ if (frotaTipoItem[emEquip(m.equipamento)] === 'implemento' && m.itemVinculado) doImpl[emEquip(m.equipamento) + '>' + emEquip(m.itemVinculado) + '|' + emChave(m)] = m; });
+  const juntados = [];
+  mov.forEach(function(m){
+    if (frotaTipoItem[emEquip(m.equipamento)] === 'implemento') return;
+    const cands = Object.keys(doImpl).filter(function(k){ return k.slice(-(emEquip(m.equipamento).length + emChave(m).length + 2)) === '>' + emEquip(m.equipamento) + '|' + emChave(m); });
+    cands.forEach(function(k){
+      const imp = doImpl[k]; if (juntados.indexOf(imp) !== -1) return;
+      if (!m.itemVinculado || emEquip(m.itemVinculado) === emEquip(imp.equipamento)) { m.itemVinculado = imp.equipamento; juntados.push(imp); }
+    });
+  });
+  for (let i = mov.length - 1; i >= 0; i--) if (juntados.indexOf(mov[i]) !== -1) mov.splice(i, 1);
   const porDia = {}; mov.forEach(function(m){ const k = emYMD(new Date(m.criado)); (porDia[k] = porDia[k] || []).push(m); });
   const dias = Object.keys(porDia).sort();
   let h = '<div style="' + css + '"><p style="margin:0 0 10px 0">Prezados(as), bom dia!</p><p style="margin:0 0 10px 0">Segue a relação atualizada com a localização dos equipamentos de gestão à vista.</p>';
@@ -6712,20 +6807,59 @@ function emMontarHtml(de, ate){
     h += '<p style="margin:0 0 10px 0"><b>Movimentações do dia ' + emBR(ate) + ' (' + emSemana(ate) + ')</b></p><ul style="margin:2px 0 8px 0;padding-left:24px;list-style:disc"><li style="margin:0 0 3px 0">Sem movimentações no período.</li></ul>';
   } else dias.forEach(function(k){
     h += '<p style="margin:10px 0 2px 0"><b>Movimentações do dia ' + emBR(k) + ' (' + emSemana(k) + ')</b></p><ul style="margin:2px 0 8px 0;padding-left:24px;list-style:disc">' +
-      porDia[k].map(function(m){ return '<li style="margin:0 0 3px 0"><b>' + frotaEsc(emEquip(m.equipamento)) + (m.itemVinculado ? ' + ' + frotaEsc(m.itemVinculado) : '') + ':</b> ' + emFrase(m) + '</li>'; }).join('') + '</ul>';
+      porDia[k].map(function(m){ return '<li style="margin:0 0 3px 0">' + emLinha(m).replace(/\.(<\/b>)\./g, '.$1') + '</li>'; }).join('') + '</ul>';
   });
-  /* Sem quadros de resumo: quem quiser o detalhe consulta o portal. */
+  /* Resumo breve: quantas entradas e saídas cada contrato teve no período (sede e pátio não entram). */
+  if (mov.length) {
+    const res = {};
+    let ent = 0, sai = 0;
+    mov.forEach(function(m){
+      if (m.localOrigem && m.localDestino && normLocal(m.localOrigem) === normLocal(m.localDestino)) return;
+      if (m.localOrigem && m.localOrigem !== '—' && !/^cadastro inicial$/i.test(String(m.localOrigem).trim()) && !emEhSede(m.localOrigem) && !emEhPatio(m.localOrigem)) { const c = emNomeLocal(m.localOrigem); (res[c] = res[c] || { e: 0, s: 0 }).s++; sai++; }
+      if (m.localDestino && !emEhSede(m.localDestino) && !emEhPatio(m.localDestino)) { const c = emNomeLocal(m.localDestino); (res[c] = res[c] || { e: 0, s: 0 }).e++; ent++; }
+    });
+    const nomes = Object.keys(res).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+    const th = 'style="border:1px solid #c9d3cf;background:#1b6b34;color:#fff;padding:4px 10px;text-align:left"', td = 'style="border:1px solid #c9d3cf;padding:4px 10px"', tdn = 'style="border:1px solid #c9d3cf;padding:4px 10px;text-align:center"';
+    h += '<p style="margin:10px 0 4px 0"><b>Resumo das movimentações</b> (' + (de === ate ? emBR(de) : emBR(de) + ' a ' + emBR(ate)) + '): ' + mov.length + ' movimentaç' + (mov.length === 1 ? 'ão' : 'ões') + ', ' + ent + ' entrada(s) e ' + sai + ' saída(s) de contratos.</p>';
+    if (nomes.length) h += '<table style="border-collapse:collapse;font-size:10.5pt;margin:0 0 8px 0"><tr><th ' + th + '>Contrato</th><th ' + th + '>Entradas</th><th ' + th + '>Saídas</th></tr>' +
+      nomes.map(function(c){ return '<tr><td ' + td + '>' + frotaEsc(c) + '</td><td ' + tdn + '>' + res[c].e + '</td><td ' + tdn + '>' + res[c].s + '</td></tr>'; }).join('') + '</table>';
+  }
   /* 4) link */
   const url = location.origin + location.pathname;
   h += '<p style="margin:10px 0 10px 0">A localização atualizada de todos os equipamentos e implementos está no <a href="' + url + '">Portal de Operações</a>, menu Movimentações › Local de Instalação.</p>' +
     '<p style="margin:0 0 10px 0">Quaisquer dúvidas ou necessidade de alinhamento, estou à disposição.</p><p style="margin:0 0 10px 0">Atenciosamente,</p></div>';
   return h;
 }
+function emAssunto(de, ate){ return 'Localização Equipamentos – movimentações de ' + (de === ate ? emBR(de) : emBR(de) + ' a ' + emBR(ate)); }
+/* 6) Registro de envio: guarda na lista Configuracoes quem preparou o e-mail, quando e de qual período. */
+const EM_CHAVE_ENVIO = 'EMAIL_DIA_ULTIMO_ENVIO';
+async function emLerUltimoEnvio(){
+  if (!LISTA_CONFIGURACOES_ID) return null;
+  const d = await graphGet(GRAPH + '/sites/' + SITE_ID + '/lists/' + LISTA_CONFIGURACOES_ID + '/items?$expand=fields&$top=999');
+  const it = (d.value || []).find(function(i){ return String(i.fields.Title || '').trim().toUpperCase() === EM_CHAVE_ENVIO; });
+  if (!it) return null;
+  configuracoesIds[EM_CHAVE_ENVIO] = it.id;
+  try { return JSON.parse(it.fields.Valor || 'null'); } catch (e) { return null; }
+}
+function emQuandoTxt(iso){ const d = new Date(iso); return isNaN(d) ? '' : emBR(emYMD(d)) + ' às ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function emAvisoEnvio(u, de, ate){
+  if (!u || !u.quando) return '<div style="font-size:12px;color:var(--cinza);margin-bottom:10px">Nenhum envio registrado ainda.</div>';
+  const per = u.de === u.ate ? emBR(u.ate) : emBR(u.de) + ' a ' + emBR(u.ate);
+  const cobre = u.de <= de && u.ate >= ate;
+  return '<div style="font-size:12.5px;margin-bottom:10px;padding:8px 12px;border-radius:8px;' + (cobre ? 'background:#fdf3e3;color:#7a5200;border:1px solid #f2ddb3' : 'background:var(--cream);color:var(--tinta);border:1px solid var(--linha)') + '">' +
+    (cobre ? '⚠️ O e-mail deste período já foi preparado: ' : '✉️ Último envio: ') + 'movimentações de <b>' + per + '</b>, por <b>' + frotaEsc(u.nome || u.email || '—') + '</b> em ' + emQuandoTxt(u.quando) + '.</div>';
+}
+async function emRegistrarEnvio(de, ate){
+  const reg = { quando: new Date().toISOString(), nome: (contaAtual && (contaAtual.name || contaAtual.username)) || '', email: (contaAtual && contaAtual.username) || '', de: de, ate: ate };
+  try { await salvarConfiguracaoChave(EM_CHAVE_ENVIO, JSON.stringify(reg)); return reg; }
+  catch (e) { mtToast('⚠️ E-mail preparado, mas não consegui registrar o envio: ' + e.message); return null; }
+}
 async function emAbrirModal(){
   if (!usuarioEhAdmin(contaAtual)) { alert('Só administradores podem enviar o e-mail do dia.'); return; }
   const btn = document.getElementById('status-eq-email-dia'); const rot = btn.textContent; btn.disabled = true; btn.textContent = 'Carregando…';
   try { await Promise.all([garantirDadosMovimentacoes(true), garantirDadosFrotaExtra()]); }
   catch (err) { alert('Não foi possível carregar as movimentações: ' + err.message); btn.disabled = false; btn.textContent = rot; return; }
+  let ultimoEnvio = null; try { ultimoEnvio = await emLerUltimoEnvio(); } catch (e) { /* sem registro, segue */ }
   btn.disabled = false; btn.textContent = rot;
   const per = emPeriodoPadrao();
   const sv = function(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -6734,12 +6868,13 @@ async function emAbrirModal(){
   ov.innerHTML = '<div style="background:#fff;border-radius:14px;max-width:820px;width:100%;max-height:92vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.35)">' +
     '<div style="display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--linha)"><b style="font-size:16px">✉️ E-mail do dia — movimentações</b><button type="button" id="em-fechar" style="border:none;background:none;font-size:22px;cursor:pointer">✕</button></div>' +
     '<div style="padding:14px 20px;overflow:auto">' +
+      '<div id="em-aviso-envio"></div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
         '<div class="campo"><label>De (data)</label><input type="date" id="em-de" value="' + per.de + '"></div>' +
         '<div class="campo"><label>Até (data)</label><input type="date" id="em-ate" value="' + per.ate + '"></div>' +
         '<div class="campo" style="grid-column:1 / -1"><label>Para (separe com ponto e vírgula)</label><input type="text" id="em-para" value="' + frotaEsc(sv('emailDiaPara')) + '" placeholder="nome@comprex.com.br; outro@comprex.com.br"></div>' +
         '<div class="campo" style="grid-column:1 / -1"><label>Cópia (Cc)</label><input type="text" id="em-cc" value="' + frotaEsc(sv('emailDiaCc')) + '" placeholder="opcional"></div>' +
-        '<div class="campo" style="grid-column:1 / -1"><label>Assunto</label><input type="text" id="em-assunto" value="Localização Equipamentos ' + new Date().getFullYear() + '"></div>' +
+        '<div class="campo" style="grid-column:1 / -1"><label>Assunto</label><input type="text" id="em-assunto" value="' + frotaEsc(emAssunto(per.de, per.ate)) + '"></div>' +
       '</div>' +
       '<div style="font-size:12px;color:var(--cinza);margin-bottom:6px">Prévia — você pode ajustar o texto aqui antes de copiar. Ao enviar, sua assinatura do Outlook entra sozinha.</div>' +
       '<div id="em-previa" contenteditable="true" style="border:1px solid var(--linha);border-radius:10px;padding:14px;background:#fff;max-height:42vh;overflow:auto"></div>' +
@@ -6750,7 +6885,21 @@ async function emAbrirModal(){
     '</div></div>';
   document.body.appendChild(ov);
   const el = function(id){ return document.getElementById(id); };
-  const refazer = function(){ el('em-previa').innerHTML = emMontarHtml(el('em-de').value || per.de, el('em-ate').value || per.ate); };
+  const assuntoAuto = { v: el('em-assunto').value };
+  const refazer = function(){
+    const de = el('em-de').value || per.de, ate = el('em-ate').value || per.ate;
+    el('em-previa').innerHTML = emMontarHtml(de, ate);
+    if (el('em-assunto').value === assuntoAuto.v) { assuntoAuto.v = emAssunto(de, ate); el('em-assunto').value = assuntoAuto.v; }
+    el('em-aviso-envio').innerHTML = emAvisoEnvio(ultimoEnvio, de, ate);
+  };
+  /* Antes de copiar: avisa se este período já saiu; depois registra quem preparou. */
+  const confirmarERegistrar = async function(){
+    const de = el('em-de').value || per.de, ate = el('em-ate').value || per.ate;
+    if (ultimoEnvio && ultimoEnvio.de <= de && ultimoEnvio.ate >= ate &&
+      !confirm('O e-mail deste período já foi preparado por ' + (ultimoEnvio.nome || ultimoEnvio.email) + ' em ' + emQuandoTxt(ultimoEnvio.quando) + '. Preparar de novo?')) return false;
+    const r = await emRegistrarEnvio(de, ate); if (r) { ultimoEnvio = r; el('em-aviso-envio').innerHTML = emAvisoEnvio(ultimoEnvio, de, ate); }
+    return true;
+  };
   refazer();
   el('em-de').onchange = el('em-ate').onchange = refazer;
   el('em-fechar').onclick = function(){ ov.remove(); };
@@ -6764,8 +6913,9 @@ async function emAbrirModal(){
       catch (e2) { return false; }
     }
   };
-  el('em-copiar').onclick = async function(){ salvar(); mtToast((await copiar()) ? '📋 E-mail copiado — cole (Ctrl+V) no corpo da mensagem' : '⚠️ Não consegui copiar; selecione o texto da prévia e copie com Ctrl+C'); };
+  el('em-copiar').onclick = async function(){ if (!(await confirmarERegistrar())) return; salvar(); mtToast((await copiar()) ? '📋 E-mail copiado — cole (Ctrl+V) no corpo da mensagem' : '⚠️ Não consegui copiar; selecione o texto da prévia e copie com Ctrl+C'); };
   el('em-outlook').onclick = async function(){
+    if (!(await confirmarERegistrar())) return;
     salvar();
     const ok = await copiar();
     const q = ['subject=' + encodeURIComponent(el('em-assunto').value)];
@@ -9272,7 +9422,7 @@ function mostrarView(nome){
   document.querySelectorAll('.sidebar-item[data-view]').forEach(function(item){
     item.classList.toggle('ativo', item.dataset.view === nome);
   });
-const titulos = { painel: 'Visão Geral', 'pendentes-obra': 'Pendentes por obra', 'raiox-obra': 'Raio-x por Obra', novo: 'Checklists', partediaria: 'TESTE', historico: 'Histórico', dashboard: 'Dashboard', ocorrencias: 'Ocorrências', frota: 'Frota', operadores: 'Operadores', indicadores: 'Indicadores', 'historico-pd': 'Histórico', 'dashboard-pd': 'Dashboard', 'indicadores-pd': 'Indicadores', rastreamento: 'Mover Equipamento', 'historico-mov': 'Histórico de Movimentações', 'status-equipamentos': 'Local de Instalação', manut: 'Manutenção de Equipamentos', 'manut-nova': 'Nova Entrada na Manutenção', 'manut-indic': 'Indicadores de Manutenção' };
+const titulos = { painel: 'Visão Geral', 'pendentes-obra': 'Pendentes por obra', 'raiox-obra': 'Raio-x por Obra', novo: 'Checklists', partediaria: 'TESTE', historico: 'Histórico', dashboard: 'Dashboard', ocorrencias: 'Ocorrências', frota: 'Frota', operadores: 'Operadores', indicadores: 'Indicadores', 'historico-pd': 'Histórico', 'dashboard-pd': 'Dashboard', 'indicadores-pd': 'Indicadores', rastreamento: 'Mover Equipamento', 'historico-mov': 'Histórico de Movimentações', 'status-equipamentos': 'Local de Instalação', manut: 'Manutenção de Equipamentos', 'manut-nova': 'Nova Entrada na Manutenção', 'manut-indic': 'Indicadores de Manutenção', 'manut-sap': 'Painel SAP — OMs, horas e custos' };
 const INFO_PAGINA = {
   painel: { icone: '🧭', sub: 'Visão geral dos checklists diários da frota', secao: 'Checklists' },
   novo: { icone: '📋', sub: 'Preenchimento diário de inspeção', secao: 'Checklists' },
@@ -9291,13 +9441,14 @@ const INFO_PAGINA = {
   'status-equipamentos': { icone: '📍', sub: 'Onde cada equipamento está instalado, o status atual e as movimentações', secao: 'Movimentações' },
   manut: { icone: '🛠️', sub: 'Acompanhe o status, prazos e disponibilidade da frota em manutenção', secao: 'Manutenção' },
   'manut-nova': { icone: '➕', sub: 'Registrar a entrada de um equipamento na manutenção', secao: 'Manutenção' },
-  'manut-indic': { icone: '📊', sub: 'MTTR, MTBF, disponibilidade, eficiência e utilização a partir das planilhas do SAP e da parte diária', secao: 'Manutenção' }
+  'manut-indic': { icone: '📊', sub: 'MTTR, MTBF, disponibilidade, eficiência e utilização a partir das planilhas do SAP e da parte diária', secao: 'Manutenção' },
+  'manut-sap': { icone: '🧾', sub: 'OMs, horas dos mecânicos, custos e qualidade dos lançamentos a partir das exportações do SAP', secao: 'Manutenção' }
 };
   document.getElementById('topbar-titulo').textContent = titulos[nome] || 'Checklists';
   const VIEWS_POR_SECAO = {
     partediaria: ['partediaria', 'historico-pd', 'dashboard-pd', 'indicadores-pd'],
     rastreamento: ['rastreamento', 'historico-mov', 'status-equipamentos', 'frota'],
-    manutencao: ['manut', 'manut-nova', 'manut-indic']
+    manutencao: ['manut', 'manut-nova', 'manut-indic', 'manut-sap']
   };
   const secaoAtiva = VIEWS_POR_SECAO.manutencao.indexOf(nome) !== -1 ? 'manutencao'
     : VIEWS_POR_SECAO.partediaria.indexOf(nome) !== -1 ? 'partediaria'
@@ -9341,10 +9492,401 @@ const INFO_PAGINA = {
   if (nome === 'manut') { manutMarcarSidebar(); carregarManutencao(); }
   if (nome === 'manut-nova') manutNovaIniciar();
   if (nome === 'manut-indic') carregarIndicadoresManut();
+  if (nome === 'manut-sap') carregarPainelSAP();
 }
 document.querySelectorAll('.sidebar-item[data-view]').forEach(function(item){
   item.onclick = function(){ mostrarView(item.dataset.view); };
 });
+/* =====================================================================
+   PAINEL SAP — OMs, horas dos mecânicos, custos e qualidade dos lançamentos.
+   Fonte: exportações do SAP (Fiori) "Ordens de manutenção" e "Confirmações de ordem".
+   Um admin importa as planilhas do mês; o portal guarda o mês na lista ManutIndicadores
+   (Título "SAP-AAAA-MM", em partes) e qualquer pessoa da Manutenção consulta.
+   ===================================================================== */
+const SAP_PREFIXO = 'SAP-';
+const SAP_JORNADA_PADRAO = 8.8;      // horas por dia útil por mecânico (estimativa de horas disponíveis)
+let sapMeses = {};                   // 'AAAA-MM' -> { oms:{}, confs:{}, arquivos:[], itemIds:[] }
+let sapMesSel = '', sapLocalSel = '', sapPainelCarregado = false, sapMsg = '', sapAbertoOM = '';
+
+/* ---------- utilitários de leitura ---------- */
+function sapTxt(v){ return String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); }
+function sapCodigo(v){ const m = /\(([^()]*)\)\s*$/.exec(sapTxt(v)); return m ? m[1].trim() : ''; }
+function sapSemCodigo(v){ return sapTxt(v).replace(/\s*\([^()]*\)\s*$/, '').trim(); }
+function sapNumBR(v){
+  if (typeof v === 'number') return v;
+  const t = sapTxt(v).replace(/[^\d,.\-]/g, '');
+  if (!t) return 0;
+  const n = Number(t.indexOf(',') !== -1 ? t.replace(/\./g, '').replace(',', '.') : t);
+  return isFinite(n) ? n : 0;
+}
+/** Data do SAP (número do Excel ou texto dd/mm/aaaa [hh:mm]) -> 'AAAA-MM-DDTHH:MM' (horário de São Paulo, como veio). */
+function sapData(v){
+  if (v === '' || v == null) return '';
+  if (typeof v === 'number' && isFinite(v)) {
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v * 86400000));
+    return d.toISOString().slice(0, 16);
+  }
+  const m = /(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/.exec(String(v));
+  if (m) return m[3] + '-' + mtP2(m[2]) + '-' + mtP2(m[1]) + 'T' + mtP2(m[4] || 0) + ':' + (m[5] || '00');
+  const i = /^(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2}))?/.exec(String(v));
+  return i ? i[1] + 'T' + (i[2] || '00:00') : '';
+}
+function sapMs(iso){ return iso ? Date.parse(iso + ':00Z') : NaN; }
+function sapHorasEntre(a, b){ const x = sapMs(a), y = sapMs(b); return isFinite(x) && isFinite(y) ? (y - x) / 3600000 : null; }
+function sapBR(iso){ return iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—'; }
+function sapBRh(iso){ return iso ? sapBR(iso) + ' ' + iso.slice(11, 16) : '—'; }
+function sapMoeda(v){ return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function sapH(v){ return indN(v, 1) + ' h'; }
+function sapNorm(t){ return sapSemAcento(String(t || '')).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+/** Acha a linha de cabeçalho que tem todas as colunas pedidas; devolve { linha, col(nome) }. */
+function sapCabecalho(aoa, obrig){
+  for (let r = 0; r < Math.min(aoa.length, 15); r++) {
+    const cab = (aoa[r] || []).map(sapNorm);
+    if (obrig.every(function(o){ return cab.indexOf(sapNorm(o)) !== -1; })) {
+      return { linha: r, col: function(nome){ return cab.indexOf(sapNorm(nome)); } };
+    }
+  }
+  return null;
+}
+
+/* ---------- leitura das duas exportações ---------- */
+function sapLerOrdens(aoa){
+  const c = sapCabecalho(aoa, ['Ordem', 'Tipo de ordem', 'Objeto técnico', 'Custos estimados/planejados/reais']);
+  if (!c) return null;
+  const v = function(l, nome){ const i = c.col(nome); return i < 0 ? '' : l[i]; };
+  const out = [];
+  for (let r = c.linha + 1; r < aoa.length; r++) {
+    const l = aoa[r] || [];
+    const ordem = sapCodigo(v(l, 'Ordem')) || sapTxt(v(l, 'Ordem'));
+    if (!/^\d+$/.test(ordem)) continue;
+    const custos = sapTxt(v(l, 'Custos estimados/planejados/reais')).replace(/[A-Z]{3}\s*$/, '').split('/').map(sapNumBR);
+    const sys = sapTxt(v(l, 'Status do sistema'));
+    const loc = sapTxt(v(l, 'Local de instalação'));
+    out.push({
+      ordem: ordem, desc: sapTxt(v(l, 'Denominação de ordem')) || sapSemCodigo(v(l, 'Ordem')),
+      tipo: sapCodigo(v(l, 'Tipo de ordem')), tipoNome: sapSemCodigo(v(l, 'Tipo de ordem')),
+      ativ: sapTxt(v(l, 'Nome de tipo de atividade de manutenção')) || sapSemCodigo(v(l, 'Tipo de atividade de manutenção')),
+      eq: sapTxt(v(l, 'Equipamento')).toUpperCase() || sapCodigo(v(l, 'Objeto técnico')),
+      eqDesc: sapTxt(v(l, 'Descrição do objeto técnico')),
+      local: sapSemCodigo(loc), localCod: sapCodigo(loc),
+      criado: sapData(v(l, 'Criado em/às (Américas, São Paulo)')), por: sapCodigo(v(l, 'Criado por')),
+      prio: sapTxt(v(l, 'Texto prioridade')), grupo: sapTxt(v(l, 'Nome de grupo de planejamento')),
+      status: sapTxt(v(l, 'Descrição de status da ordem')) || sapSemCodigo(v(l, 'Status da ordem')), sys: sys,
+      ini: sapData(v(l, 'Início programado (Américas, São Paulo)')), fim: sapData(v(l, 'Fim programado (Américas, São Paulo)')),
+      custoPlan: custos[1] || 0, custoReal: custos[2] || 0,
+      ops: Number(v(l, 'Operações')) || 0,
+      confFinal: String(v(l, 'Com confirmação final')) === '1',
+      encerrada: /\b(ENTE|ENCE|TECO|ENCR)\b/.test(sys),
+      plano: sapTxt(v(l, 'Plano de manutenção')),
+      compras: String(v(l, 'Compras pendentes')) === '1', reservas: String(v(l, 'Reservas pendentes')) === '1', servicos: String(v(l, 'Serviços pendentes')) === '1'
+    });
+  }
+  return out;
+}
+function sapLerConfirmacoes(aoa){
+  const c = sapCabecalho(aoa, ['Confirmação', 'Trabalho real', 'Número pessoal']);
+  if (!c) return null;
+  const v = function(l, nome){ const i = c.col(nome); return i < 0 ? '' : l[i]; };
+  const out = [];
+  for (let r = c.linha + 1; r < aoa.length; r++) {
+    const l = aoa[r] || [];
+    const conf = sapTxt(v(l, 'Confirmação'));
+    if (!conf) continue;
+    if (String(v(l, 'Confirmação estornada')) === '1' || String(v(l, 'Confirmação do estorno')) === '1') continue;   // estornos não contam
+    const loc = sapTxt(v(l, 'Local de instalação'));
+    out.push({
+      chave: conf + '-' + sapTxt(v(l, 'Contador')),
+      ordem: sapCodigo(v(l, 'Ordem')) || sapTxt(v(l, 'Ordem')), ordemDesc: sapTxt(v(l, 'Texto breve')) || sapSemCodigo(v(l, 'Ordem')),
+      statusOrdem: sapSemCodigo(v(l, 'Status da ordem')), tipo: sapCodigo(v(l, 'Tipo de ordem')),
+      op: sapCodigo(v(l, 'Operação')), opDesc: sapTxt(v(l, 'Descrição da operação')) || sapSemCodigo(v(l, 'Operação')),
+      pessoa: sapSemCodigo(v(l, 'Número pessoal')), mat: sapCodigo(v(l, 'Número pessoal')),
+      lanc: sapData(v(l, 'Data de lançamento')), ini: sapData(v(l, 'Início da execução (Américas, São Paulo)')), fim: sapData(v(l, 'Fim de execução (Américas, São Paulo)')),
+      real: Number(v(l, 'Trabalho real')) || 0, acum: Number(v(l, 'Trabalho real acumulado')) || 0, prev: Number(v(l, 'Trabalho previsto')) || 0,
+      final: String(v(l, 'Confirmação final')) === '1', por: sapCodigo(v(l, 'Inserido por usuário')),
+      eq: sapTxt(v(l, 'Equipamento')).toUpperCase(), local: sapSemCodigo(loc), localCod: sapCodigo(loc)
+    });
+  }
+  return out;
+}
+
+/* ---------- tratamento: horas e problemas de cada lançamento ---------- */
+/**
+ * Horas de uma confirmação. A exportação não traz a unidade, então:
+ * 1) compara a soma da operação com o "Trabalho real acumulado" (sempre em horas): se bate dividindo por 60, era minuto;
+ * 2) sem como comparar, um valor que não cabe no horário início–fim (de pelo menos 6 min) mas cabe em minutos é minuto.
+ */
+function sapHorasConf(c, unidadeOp){
+  const jan = sapHorasEntre(c.ini, c.fim);
+  if (unidadeOp === 'min') return { h: c.real / 60, emMin: true, jan: jan };
+  if (unidadeOp === 'h') return { h: c.real, emMin: false, jan: jan };
+  if (c.real > 0 && jan !== null && jan >= 0.1) {
+    const folga = jan * 1.2 + 0.25;
+    if (c.real > folga && c.real / 60 <= folga) return { h: c.real / 60, emMin: true, jan: jan };
+  }
+  return { h: c.real, emMin: false, jan: jan };
+}
+/** Unidade de cada operação (ordem+operação), pela comparação com o trabalho real acumulado. */
+function sapUnidadesPorOperacao(confs){
+  const g = {};
+  confs.forEach(function(c){ const k = c.ordem + '|' + c.op; (g[k] = g[k] || { soma: 0, acum: 0 }); g[k].soma += c.real; g[k].acum = Math.max(g[k].acum, c.acum || 0); });
+  const out = {};
+  Object.keys(g).forEach(function(k){
+    const x = g[k], tol = x.acum * 0.05 + 0.02;
+    if (!(x.acum > 0) || !(x.soma > 0)) return;
+    if (Math.abs(x.soma - x.acum) <= tol) out[k] = 'h';
+    else if (Math.abs(x.soma / 60 - x.acum) <= tol) out[k] = 'min';
+  });
+  return out;
+}
+/** Calcula as horas de cada lançamento e marca os problemas (por lançamento e por OM). */
+function sapAnalisar(mes){
+  const oms = Object.keys(mes.oms).map(function(k){ return mes.oms[k]; });
+  const confs = Object.keys(mes.confs).map(function(k){ return Object.assign({}, mes.confs[k]); });
+  const unidades = sapUnidadesPorOperacao(confs);
+  confs.forEach(function(c){
+    const r = sapHorasConf(c, unidades[c.ordem + '|' + c.op]);
+    c.h = r.h; c.jan = r.jan; c.prob = [];
+    if (r.emMin) c.prob.push('min');
+    if (c.h > 0 && r.jan !== null && r.jan >= 0 && c.h > r.jan * 1.2 + 0.1) c.prob.push('semJanela');
+    const atraso = c.lanc && c.ini ? (sapMs(c.lanc.slice(0, 10) + 'T00:00') - sapMs(c.ini.slice(0, 10) + 'T00:00')) / 86400000 : 0;
+    c.diasAtraso = Math.max(0, Math.round(atraso));
+    if (c.diasAtraso > 3) c.prob.push('atraso');
+    if (c.ini && c.ini.slice(11, 16) === '07:00') c.prob.push('inicioPadrao');
+  });
+  // Horas sobrepostas: a mesma pessoa, no mesmo dia, com mais horas que o tempo coberto pelas janelas.
+  const porPessoaDia = {};
+  confs.forEach(function(c){ if (c.ini && c.jan !== null && c.jan * 60 >= 1) (porPessoaDia[c.pessoa + '|' + c.ini.slice(0, 10)] = porPessoaDia[c.pessoa + '|' + c.ini.slice(0, 10)] || []).push(c); });
+  Object.keys(porPessoaDia).forEach(function(k){
+    const g = porPessoaDia[k]; if (g.length < 2) return;
+    const iv = g.map(function(c){ return [sapMs(c.ini), sapMs(c.fim)]; }).sort(function(a, b){ return a[0] - b[0]; });
+    let uniao = 0, a = iv[0][0], b = iv[0][1];
+    iv.slice(1).forEach(function(x){ if (x[0] <= b) b = Math.max(b, x[1]); else { uniao += b - a; a = x[0]; b = x[1]; } });
+    uniao += b - a;
+    const soma = g.reduce(function(s, c){ return s + c.h; }, 0);
+    if (soma > uniao / 3600000 * 1.05 + 0.1) g.forEach(function(c){ if (c.prob.indexOf('sobreposto') === -1) c.prob.push('sobreposto'); });
+  });
+  const horasPorOM = {};
+  confs.forEach(function(c){ horasPorOM[c.ordem] = (horasPorOM[c.ordem] || 0) + c.h; });
+  oms.forEach(function(o){
+    o.horas = horasPorOM[o.ordem] || 0;
+    o.prob = [];
+    if (!o.prio) o.prob.push('semPrio');
+    if (!o.grupo) o.prob.push('semGrupo');
+    const terceiro = /terceir/i.test(o.grupo);
+    if (!terceiro && !o.horas) o.prob.push('semHoras');
+    if (!o.encerrada) o.prob.push('aberta');
+    if ((o.tipo === 'PM02' && /preventiv/i.test(o.ativ)) || (o.tipo === 'PM01' && /corretiv/i.test(o.ativ))) o.prob.push('classificacao');
+    if (o.custoPlan > 0 && !o.custoReal) o.prob.push('soPlanejado');
+  });
+  return { oms: oms, confs: confs };
+}
+const SAP_PROBLEMAS = {
+  min:          { t: 'Horas lançadas em minutos', d: 'O valor não cabe no horário de início e fim em horas, só em minutos. O painel já converte para horas.' },
+  semJanela:    { t: 'Horas maiores que o horário', d: 'Mais horas lançadas do que o tempo entre início e fim (ex.: 7 h entre 07:00 e 07:36): a hora foi dividida ou digitada, não medida.' },
+  sobreposto:   { t: 'Horas sobrepostas', d: 'A mesma pessoa tem mais horas lançadas do que o tempo entre os horários de início e fim do dia.' },
+  atraso:       { t: 'Lançado com atraso', d: 'Lançamento feito mais de 3 dias depois do início do trabalho.' },
+  inicioPadrao: { t: 'Início padrão 07:00', d: 'Início exatamente às 07:00: provavelmente o horário padrão, não o real.' },
+  semPrio:      { t: 'OM sem prioridade', d: 'Sem prioridade não dá para medir atraso nem atender pela urgência.' },
+  semGrupo:     { t: 'OM sem grupo de planejamento', d: 'Não diz se é mecânico próprio ou serviço de terceiro.' },
+  semHoras:     { t: 'OM própria sem horas lançadas', d: 'OM de mecânico próprio (não é serviço de terceiro) sem nenhuma confirmação de horas.' },
+  aberta:       { t: 'OM não encerrada', d: 'Sem encerramento técnico: o tempo de reparo e o atraso das OMs não podem ser medidos.' },
+  classificacao:{ t: 'Tipo × atividade divergente', d: 'Ex.: OM corretiva (PM02) marcada como atividade Preventiva.' },
+  soPlanejado:  { t: 'Custo só planejado', d: 'Tem custo planejado e nada real: nota de terceiro ou material ainda não lançado.' }
+};
+
+/* ---------- SharePoint (lista ManutIndicadores, Título SAP-AAAA-MM) ---------- */
+async function sapCarregarSalvos(){
+  sapMsg = '';
+  try {
+    const id = await indResolverLista();
+    const itens = await manutLerLista(id);
+    const grupos = {};
+    itens.forEach(function(i){
+      const f = i.fields || {}; const t = String(f.Title || '').trim();
+      if (t.indexOf(SAP_PREFIXO) !== 0) return;
+      (grupos[t] = grupos[t] || []).push({ id: i.id, parte: Number(f.Parte) || 0, dados: indLimparTextoSP(f.Dados) });
+    });
+    sapMeses = {};
+    Object.keys(grupos).forEach(function(t){
+      const g = grupos[t].sort(function(a, b){ return a.parte - b.parte; });
+      let obj = null; try { obj = JSON.parse(g.map(function(x){ return x.dados; }).join('')); } catch (e) { obj = null; }
+      if (obj && obj.oms) sapMeses[t.slice(SAP_PREFIXO.length)] = { oms: obj.oms || {}, confs: obj.confs || {}, arquivos: obj.arquivos || [], itemIds: g.map(function(x){ return x.id; }) };
+    });
+    sapPainelCarregado = true;
+  } catch (e) {
+    sapMsg = e.semLista ? '<div class="mt-erro-listas">Falta a lista <b>ManutIndicadores</b> no SharePoint (a mesma dos Indicadores). Sem ela dá para importar e ver, mas não para guardar o mês.</div>'
+      : '<div class="mt-erro-listas">Não consegui ler os meses salvos: ' + mtEsc(e.message) + '</div>';
+    sapPainelCarregado = true;
+  }
+}
+async function sapSalvarMes(ym){
+  const m = sapMeses[ym];
+  const novos = await indGravarGrupo(SAP_PREFIXO + ym, { oms: m.oms, confs: m.confs, arquivos: m.arquivos }, m.itemIds || []);
+  m.itemIds = novos;
+}
+
+/* ---------- importação ---------- */
+async function sapImportar(files){
+  if (!usuarioEhAdmin(contaAtual)) { alert('Só administradores importam as planilhas do SAP.'); return; }
+  const ym = sapMesSel || indMesAtualYM();
+  const mes = sapMeses[ym] = sapMeses[ym] || { oms: {}, confs: {}, arquivos: [], itemIds: [] };
+  const lidos = [], ruins = [];
+  for (const f of files) {
+    try {
+      const abas = indLerArquivoBuffer(await f.arrayBuffer());
+      let ok = false;
+      abas.forEach(function(a){
+        const oms = sapLerOrdens(a.aoa);
+        if (oms && oms.length) { oms.forEach(function(o){ mes.oms[o.ordem] = o; }); lidos.push(f.name + ': ' + oms.length + ' OMs'); ok = true; mes.arquivos.push({ nome: f.name, tipo: 'OMs', linhas: oms.length, quando: new Date().toISOString(), por: contaAtual && contaAtual.username }); return; }
+        const cf = sapLerConfirmacoes(a.aoa);
+        if (cf && cf.length) { cf.forEach(function(c){ mes.confs[c.chave] = c; }); lidos.push(f.name + ': ' + cf.length + ' confirmações'); ok = true; mes.arquivos.push({ nome: f.name, tipo: 'Confirmações', linhas: cf.length, quando: new Date().toISOString(), por: contaAtual && contaAtual.username }); }
+      });
+      if (!ok) ruins.push(f.name);
+    } catch (e) { ruins.push(f.name + ' (' + e.message + ')'); }
+  }
+  if (!lidos.length) { alert('Não reconheci nenhuma planilha.\n\nUse as exportações do SAP "Ordens de manutenção" e "Confirmações de ordem de manutenção".' + (ruins.length ? '\n\nNão lidas: ' + ruins.join(', ') : '')); if (!Object.keys(mes.oms).length && !Object.keys(mes.confs).length) delete sapMeses[ym]; return; }
+  sapMesSel = ym;
+  sapRender();
+  try { await sapSalvarMes(ym); mtToast('✅ ' + indNomeMes(ym) + ' salvo — ' + lidos.join(' · ')); }
+  catch (e) { mtToast('⚠️ Importado na tela, mas não consegui salvar no SharePoint: ' + e.message); }
+  if (ruins.length) alert('Estes arquivos não foram reconhecidos: ' + ruins.join(', '));
+}
+
+/* ---------- tela ---------- */
+async function carregarPainelSAP(){
+  const el = document.getElementById('sap-conteudo');
+  document.getElementById('sap-acoes-admin').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
+  if (!sapPainelCarregado) { el.innerHTML = '<div class="ind-painel">⏳ Carregando os meses importados…</div>'; await sapCarregarSalvos(); }
+  if (!sapMesSel) sapMesSel = Object.keys(sapMeses).sort().pop() || indMesAtualYM();
+  sapRender();
+}
+function sapDiasUteis(ym){
+  const ano = +ym.slice(0, 4), mes = +ym.slice(5, 7), hoje = new Date();
+  const ultimo = (ano === hoje.getFullYear() && mes === hoje.getMonth() + 1) ? hoje.getDate() : new Date(ano, mes, 0).getDate();
+  let n = 0; for (let d = 1; d <= ultimo; d++) { const w = new Date(ano, mes - 1, d).getDay(); if (w && w !== 6) n++; }
+  return n;
+}
+function sapPct(a, b){ return b ? Math.round(a / b * 100) : 0; }
+function sapRender(){
+  const el = document.getElementById('sap-conteudo');
+  const meses = Object.keys(sapMeses).sort().reverse();
+  const atual = indMesAtualYM();
+  const opcoes = (meses.indexOf(atual) === -1 ? [atual] : []).concat(meses);
+  document.getElementById('sap-mes').innerHTML = opcoes.map(function(m){ return '<option value="' + m + '"' + (m === sapMesSel ? ' selected' : '') + '>' + indNomeMes(m) + (sapMeses[m] ? '' : ' (sem dados)') + '</option>'; }).join('');
+  document.getElementById('sap-aviso').innerHTML = sapMsg;
+  const mes = sapMeses[sapMesSel];
+  if (!mes || (!Object.keys(mes.oms).length && !Object.keys(mes.confs).length)) {
+    document.getElementById('sap-local').innerHTML = '<option value="">Todos</option>';
+    el.innerHTML = '<div class="sap-vazio"><b>Nenhuma planilha do SAP importada em ' + indNomeMes(sapMesSel) + '.</b><br>' +
+      (usuarioEhAdmin(contaAtual) ? 'Clique em <b>📥 Importar planilhas do SAP</b> e escolha as exportações <b>Ordens de manutenção</b> e <b>Confirmações de ordem de manutenção</b> do mês (pode escolher as duas de uma vez, e importar um contrato de cada vez).' : 'Peça a um administrador para importar as planilhas do mês.') + '</div>';
+    return;
+  }
+  const an = sapAnalisar(mes);
+  const locais = Object.keys(an.oms.concat(an.confs).reduce(function(s, x){ if (x.local) s[x.local] = 1; return s; }, {})).sort();
+  if (sapLocalSel && locais.indexOf(sapLocalSel) === -1) sapLocalSel = '';
+  document.getElementById('sap-local').innerHTML = '<option value="">Todos</option>' + locais.map(function(l){ return '<option value="' + mtEsc(l) + '"' + (l === sapLocalSel ? ' selected' : '') + '>' + mtEsc(l) + '</option>'; }).join('');
+  const oms = an.oms.filter(function(o){ return !sapLocalSel || o.local === sapLocalSel; });
+  const confs = an.confs.filter(function(c){ return !sapLocalSel || c.local === sapLocalSel; });
+  const ym = sapMesSel;
+  const criadasMes = oms.filter(function(o){ return o.criado.slice(0, 7) === ym; });
+  const abertas = oms.filter(function(o){ return !o.encerrada; });
+  const corr = criadasMes.filter(function(o){ return o.tipo === 'PM02'; }).length, prev = criadasMes.filter(function(o){ return o.tipo === 'PM01'; }).length;
+  const custoReal = oms.reduce(function(s, o){ return s + o.custoReal; }, 0), custoPlan = oms.reduce(function(s, o){ return s + o.custoPlan; }, 0);
+  const horas = confs.reduce(function(s, c){ return s + c.h; }, 0);
+  const pessoas = {}; confs.forEach(function(c){ (pessoas[c.pessoa] = pessoas[c.pessoa] || { h: 0, n: 0, oms: {}, dias: {}, prob: 0, lancs: {} }); const p = pessoas[c.pessoa]; p.h += c.h; p.n++; p.oms[c.ordem] = 1; if (c.ini) p.dias[c.ini.slice(0, 10)] = 1; if (c.lanc) p.lancs[c.lanc.slice(0, 10)] = 1; if (c.prob.some(function(x){ return x !== 'inicioPadrao'; })) p.prob++; });
+  const nMec = Object.keys(pessoas).length, diasUteis = sapDiasUteis(ym);
+  const disp = nMec * diasUteis * SAP_JORNADA_PADRAO;
+  const hoje = new Date().toISOString().slice(0, 10);
+  const idade = function(o){ return o.criado ? Math.max(0, Math.round((sapMs(hoje + 'T00:00') - sapMs(o.criado.slice(0, 10) + 'T00:00')) / 86400000)) : 0; };
+
+  /* qualidade */
+  const contaConf = function(p){ return confs.filter(function(c){ return c.prob.indexOf(p) !== -1; }).length; };
+  const contaOM = function(p){ return oms.filter(function(o){ return o.prob.indexOf(p) !== -1; }).length; };
+  const checks = [
+    ['min', contaConf('min'), confs.length, 'lanç.'], ['semJanela', contaConf('semJanela'), confs.length, 'lanç.'], ['sobreposto', contaConf('sobreposto'), confs.length, 'lanç.'],
+    ['atraso', contaConf('atraso'), confs.length, 'lanç.'], ['inicioPadrao', contaConf('inicioPadrao'), confs.length, 'lanç.'],
+    ['semPrio', contaOM('semPrio'), oms.length, 'OMs'], ['semGrupo', contaOM('semGrupo'), oms.length, 'OMs'], ['semHoras', contaOM('semHoras'), oms.length, 'OMs'],
+    ['classificacao', contaOM('classificacao'), oms.length, 'OMs'], ['aberta', contaOM('aberta'), oms.length, 'OMs'], ['soPlanejado', contaOM('soPlanejado'), oms.length, 'OMs']
+  ];
+  const confsOk = confs.filter(function(c){ return !c.prob.some(function(x){ return x !== 'inicioPadrao'; }); }).length;
+  const omsOk = oms.filter(function(o){ return !o.prob.some(function(x){ return x !== 'aberta' && x !== 'soPlanejado'; }); }).length;
+  const qualidade = sapPct(confsOk + omsOk, confs.length + oms.length);
+  const corQ = function(p){ return p >= 85 ? 'ok' : p >= 60 ? 'at' : 'ru'; };
+
+  /* resumo em texto para a diretoria */
+  const eqTop = {}; oms.forEach(function(o){ (eqTop[o.eq] = eqTop[o.eq] || { n: 0, c: 0 }); eqTop[o.eq].n++; eqTop[o.eq].c += o.custoReal; });
+  const eqOrd = Object.keys(eqTop).sort(function(a, b){ return eqTop[b].n - eqTop[a].n || eqTop[b].c - eqTop[a].c; });
+  const frases = [
+    criadasMes.length + ' OMs criadas em ' + indNomeMes(ym) + ': ' + corr + ' corretivas (' + sapPct(corr, criadasMes.length) + '%) e ' + prev + ' preventivas.',
+    abertas.length + ' de ' + oms.length + ' OMs continuam sem encerramento técnico' + (abertas.length ? ' (a mais antiga com ' + Math.max.apply(null, abertas.map(idade)) + ' dias).' : '.'),
+    eqOrd.length ? 'Equipamento com mais OMs: ' + eqOrd[0] + ' (' + eqTop[eqOrd[0]].n + ' OMs, ' + sapMoeda(eqTop[eqOrd[0]].c) + ' de custo real).' : '',
+    'Custo real lançado: ' + sapMoeda(custoReal) + ' (planejado ' + sapMoeda(custoPlan) + ').',
+    nMec ? sapH(horas) + ' apropriadas por ' + nMec + ' mecânico(s) — cerca de ' + sapPct(horas, disp) + '% das ~' + indN(disp, 0) + ' h disponíveis no período (' + diasUteis + ' dias úteis × ' + indN(SAP_JORNADA_PADRAO, 1) + ' h).' : 'Nenhuma hora de mecânico lançada no período.',
+    'Qualidade dos lançamentos: ' + qualidade + '% dos registros sem problema.'
+  ].filter(Boolean);
+
+  const kpi = function(rot, val, sub, cls){ return '<div class="sap-kpi ' + (cls || '') + '"><div class="l">' + rot + '</div><div class="n">' + val + '</div><div class="s">' + sub + '</div></div>'; };
+  let h = '';
+  h += '<div class="sap-kpis">' +
+    kpi('OMs no mês', criadasMes.length, corr + ' corretivas · ' + prev + ' preventivas') +
+    kpi('OMs sem encerrar', abertas.length, 'de ' + oms.length + ' OMs importadas', abertas.length ? 'at' : 'ok') +
+    kpi('Custo real', sapMoeda(custoReal), 'planejado ' + sapMoeda(custoPlan)) +
+    kpi('Horas apropriadas', sapH(horas), nMec + ' mecânico(s) · ' + confs.length + ' lançamentos') +
+    kpi('Horas × disponível', sapPct(horas, disp) + '%', '~' + indN(disp, 0) + ' h estimadas', corQ(sapPct(horas, disp))) +
+    kpi('Qualidade dos lançamentos', qualidade + '%', 'registros sem problema', corQ(qualidade)) + '</div>';
+  h += '<div class="mt-box sap-resumo"><h4>📝 Resumo para a diretoria — ' + indNomeMes(ym) + (sapLocalSel ? ' · ' + mtEsc(sapLocalSel) : '') + '</h4><ul>' + frases.map(function(f){ return '<li>' + mtEsc(f) + '</li>'; }).join('') + '</ul>' +
+    '<div class="sap-nota">Fonte: ' + (mes.arquivos.length ? mes.arquivos.map(function(a){ return mtEsc(a.nome) + ' (' + a.linhas + ')'; }).join(' · ') : '—') + '. Horas em minutos já convertidas para horas.</div></div>';
+
+  /* quadro de qualidade */
+  h += '<div class="mt-box" style="margin-top:12px"><h4>🔍 Qualidade dos lançamentos <span class="sap-sub">(o que impede os números de serem reais)</span></h4><div class="sap-checks">' +
+    checks.map(function(k){
+      const p = SAP_PROBLEMAS[k[0]], pct = sapPct(k[1], k[2]);
+      const cls = !k[1] ? 'ok' : pct >= 30 ? 'ru' : 'at';
+      return '<div class="sap-check ' + cls + '" title="' + mtEsc(p.d) + '"><div class="sap-check-n">' + k[1] + '<small> / ' + k[2] + ' ' + k[3] + '</small></div><div class="sap-check-t">' + p.t + '</div><div class="sap-check-d">' + p.d + '</div></div>';
+    }).join('') + '</div></div>';
+
+  /* OMs */
+  const ordOMs = oms.slice().sort(function(a, b){ return (a.encerrada - b.encerrada) || idade(b) - idade(a); });
+  const confPorOM = {}; confs.forEach(function(c){ (confPorOM[c.ordem] = confPorOM[c.ordem] || []).push(c); });
+  h += '<div class="mt-box" style="margin-top:12px"><h4>📋 Ordens de manutenção <span class="sap-sub">(clique numa OM para ver as horas lançadas)</span></h4><div class="sap-rolar"><table class="sap-tab"><thead><tr><th>OM</th><th>Descrição</th><th>Tipo</th><th>Equip.</th><th>Local</th><th>Criada</th><th>Dias</th><th>Prioridade</th><th>Status</th><th class="num">Horas</th><th class="num">Custo real</th><th>Problemas</th></tr></thead><tbody>' +
+    ordOMs.map(function(o){
+      const lin = '<tr class="sap-om' + (sapAbertoOM === o.ordem ? ' aberta' : '') + '" data-sap-om="' + o.ordem + '"><td><b>' + o.ordem + '</b></td><td>' + mtEsc(o.desc) + '</td><td>' + mtEsc(o.tipo) + '<div class="sap-mini">' + mtEsc(o.ativ) + '</div></td><td>' + mtEsc(o.eq) + '</td><td>' + mtEsc(o.local) + '</td><td>' + sapBR(o.criado) + '</td><td class="num">' + (o.encerrada ? '—' : idade(o)) + '</td><td>' + (o.prio ? mtEsc(o.prio) : '<span class="sap-falta">sem</span>') + '</td><td>' + mtEsc(o.encerrada ? 'encerrada' : o.status) + '</td><td class="num">' + (o.horas ? indN(o.horas, 1) : '<span class="sap-falta">0</span>') + '</td><td class="num">' + sapMoeda(o.custoReal) + (o.custoPlan && !o.custoReal ? '<div class="sap-mini">plan. ' + sapMoeda(o.custoPlan) + '</div>' : '') + '</td><td>' + o.prob.filter(function(p){ return p !== 'aberta'; }).map(function(p){ return '<span class="sap-tag" title="' + mtEsc(SAP_PROBLEMAS[p].d) + '">' + SAP_PROBLEMAS[p].t + '</span>'; }).join('') + '</td></tr>';
+      if (sapAbertoOM !== o.ordem) return lin;
+      const cs = (confPorOM[o.ordem] || []).sort(function(a, b){ return a.ini < b.ini ? -1 : 1; });
+      return lin + '<tr class="sap-det"><td colspan="12">' + (cs.length ? '<table class="sap-tab sap-tab-in"><tr><th>Operação</th><th>Mecânico</th><th>Início</th><th>Fim</th><th>Lançado em</th><th class="num">Horas</th><th>Problemas</th></tr>' +
+        cs.map(function(c){ return '<tr><td>' + mtEsc(c.op + ' ' + c.opDesc) + '</td><td>' + mtEsc(c.pessoa) + '</td><td>' + sapBRh(c.ini) + '</td><td>' + sapBRh(c.fim) + '</td><td>' + sapBR(c.lanc) + (c.diasAtraso > 3 ? ' <span class="sap-mini">(' + c.diasAtraso + ' dias depois)</span>' : '') + '</td><td class="num">' + indN(c.h, 2) + (c.prob.indexOf('min') !== -1 ? '<div class="sap-mini">lançado ' + indN(c.real, 1) + ' (min)</div>' : '') + '</td><td>' + c.prob.map(function(p){ return '<span class="sap-tag">' + SAP_PROBLEMAS[p].t + '</span>'; }).join('') + '</td></tr>'; }).join('') + '</table>'
+        : '<i>Nenhuma confirmação de horas nesta OM.</i>') + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+
+  /* horas por mecânico + por equipamento */
+  const nomesP = Object.keys(pessoas).sort(function(a, b){ return pessoas[b].h - pessoas[a].h; });
+  h += '<div class="mt-duas" style="margin-top:12px">' +
+    '<div class="mt-box"><h4>👷 Horas por mecânico</h4>' + (nomesP.length ? '<table class="sap-tab"><thead><tr><th>Mecânico</th><th class="num">Horas</th><th class="num">× disponível</th><th class="num">OMs</th><th class="num">Dias trabalhados</th><th class="num">Dias com lançamento</th><th class="num">Lanç. com problema</th></tr></thead><tbody>' +
+      nomesP.map(function(n){ const p = pessoas[n]; const d = diasUteis * SAP_JORNADA_PADRAO; return '<tr><td>' + mtEsc(n) + '</td><td class="num"><b>' + indN(p.h, 1) + '</b></td><td class="num">' + sapPct(p.h, d) + '%</td><td class="num">' + Object.keys(p.oms).length + '</td><td class="num">' + Object.keys(p.dias).length + '</td><td class="num">' + Object.keys(p.lancs).length + '</td><td class="num">' + p.prob + ' de ' + p.n + '</td></tr>'; }).join('') + '</tbody></table>'
+      : '<i>Nenhuma confirmação importada.</i>') + '<div class="sap-nota">"× disponível" = horas ÷ (' + diasUteis + ' dias úteis × ' + indN(SAP_JORNADA_PADRAO, 1) + ' h). "Dias com lançamento" mostra em quantos dias diferentes as horas foram digitadas no SAP.</div></div>' +
+    '<div class="mt-box"><h4>🚜 Por equipamento</h4><table class="sap-tab"><thead><tr><th>Equip.</th><th class="num">OMs</th><th class="num">Corretivas</th><th class="num">Horas</th><th class="num">Custo real</th></tr></thead><tbody>' +
+      eqOrd.map(function(e){ const os = oms.filter(function(o){ return o.eq === e; }); return '<tr><td><b>' + mtEsc(e) + '</b><div class="sap-mini">' + mtEsc((os[0] || {}).eqDesc || '') + '</div></td><td class="num">' + os.length + '</td><td class="num">' + os.filter(function(o){ return o.tipo === 'PM02'; }).length + '</td><td class="num">' + indN(os.reduce(function(s, o){ return s + o.horas; }, 0), 1) + '</td><td class="num">' + sapMoeda(os.reduce(function(s, o){ return s + o.custoReal; }, 0)) + '</td></tr>'; }).join('') + '</tbody></table></div></div>';
+
+  /* por local de instalação */
+  const porLocal = {}; oms.forEach(function(o){ const k = o.local || '—'; (porLocal[k] = porLocal[k] || { n: 0, c: 0, h: 0, ab: 0 }); porLocal[k].n++; porLocal[k].c += o.custoReal; porLocal[k].h += o.horas; if (!o.encerrada) porLocal[k].ab++; });
+  h += '<div class="mt-box" style="margin-top:12px"><h4>🏭 Por local de instalação (contrato)</h4><table class="sap-tab"><thead><tr><th>Local</th><th class="num">OMs</th><th class="num">Sem encerrar</th><th class="num">Horas</th><th class="num">Custo real</th></tr></thead><tbody>' +
+    Object.keys(porLocal).sort().map(function(k){ const x = porLocal[k]; return '<tr><td>' + mtEsc(k) + '</td><td class="num">' + x.n + '</td><td class="num">' + x.ab + '</td><td class="num">' + indN(x.h, 1) + '</td><td class="num">' + sapMoeda(x.c) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+  el.innerHTML = h;
+  el.querySelectorAll('[data-sap-om]').forEach(function(tr){ tr.onclick = function(){ sapAbertoOM = sapAbertoOM === tr.dataset.sapOm ? '' : tr.dataset.sapOm; sapRender(); }; });
+}
+document.getElementById('sap-mes').onchange = function(){ sapMesSel = this.value; sapAbertoOM = ''; sapRender(); };
+document.getElementById('sap-local').onchange = function(){ sapLocalSel = this.value; sapRender(); };
+document.getElementById('sap-btn-importar').onclick = function(){ document.getElementById('sap-arquivos').click(); };
+document.getElementById('sap-arquivos').onchange = function(){ const fs = Array.prototype.slice.call(this.files || []); this.value = ''; if (fs.length) sapImportar(fs); };
+document.getElementById('sap-btn-excluir').onclick = async function(){
+  if (!usuarioEhAdmin(contaAtual)) return;
+  const m = sapMeses[sapMesSel];
+  if (!m) { alert('Não há dados do SAP em ' + indNomeMes(sapMesSel) + '.'); return; }
+  if (!confirm('Excluir os dados do SAP de ' + indNomeMes(sapMesSel) + ' (' + Object.keys(m.oms).length + ' OMs e ' + Object.keys(m.confs).length + ' confirmações)? Depois é só importar as planilhas de novo.')) return;
+  try { const id = await indResolverLista(); for (const it of (m.itemIds || [])) await apagarItemSimples(id, it); delete sapMeses[sapMesSel]; sapRender(); mtToast('🗑 Dados do SAP de ' + indNomeMes(sapMesSel) + ' excluídos'); }
+  catch (e) { alert('Não consegui excluir: ' + e.message); }
+};
+
 /* ===== Indicadores: cálculo ===== */
 /* =====================================================================
    INDICADORES DE MANUTENÇÃO — núcleo de cálculo (sem DOM)
