@@ -201,6 +201,7 @@
     <div id="aba-partediaria" style="display:none">
       <!-- Parte diária (lançamento do dia) -->
       <div id="pdn-raiz">
+        <div id="pdn-info" style="font-size:11px;color:var(--cinza);margin:-4px 0 8px 2px;text-align:left"></div>
         <div class="card" style="background:#eef3fb;border-color:#d3def0">
           <div class="equip-cabecalho">
             <div class="equip-foto-mini" id="pdn-equip-foto">🚜</div>
@@ -214,14 +215,6 @@
             <div class="campo"><label>Nº Ordem</label><input type="text" id="pdn-num-ordem" inputmode="numeric" autocomplete="off" placeholder="Nº…"></div>
             <div class="campo"><label>Descrição Ordem</label><input type="text" id="pdn-desc-ordem" list="pdn-lista-ordem" autocomplete="off" placeholder="Digite ou escolha…"><datalist id="pdn-lista-ordem"></datalist></div>
           </div>
-          <div class="grid2">
-            <div class="campo"><label>Nº Cliente</label><input type="text" id="pdn-cliente" autocomplete="off" placeholder="Nº…"></div>
-            <div class="campo"><label>Escala</label><select id="pdn-escala"><option value="">Selecione a escala…</option></select></div>
-          </div>
-          <div class="grid2">
-            <div class="campo"><label>Data</label><input type="text" id="pdn-data" disabled><div style="font-size:11.5px;color:var(--cinza);margin-top:3px">Hoje. Pra alterar, peça ao Escritório.</div></div>
-            <div class="campo"><label>Operador (obrigatório)</label><input type="text" id="pdn-operador" disabled><div style="font-size:11.5px;color:var(--cinza);margin-top:3px">Identificado pelo seu login.</div></div>
-          </div>
           <div id="pdn-bloco-inicio">
             <div class="grid2">
               <div class="campo"><label>Horímetro inicial</label><input type="text" id="pdn-hor-ini" inputmode="decimal" autocomplete="off" placeholder="ex: 5080,0"></div>
@@ -232,6 +225,11 @@
         </div>
         <div class="card" id="pdn-card-lanc" style="display:none">
           <h2 style="font-size:13px;letter-spacing:.6px;text-transform:uppercase">Lançamento do dia</h2>
+          <div id="pdn-timer-box" style="text-align:center;border-radius:14px;padding:14px 10px;margin-bottom:10px;background:#eaf6ee;border:1.5px solid #1e8a4c">
+            <div id="pdn-timer-rotulo" style="font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase"></div>
+            <div id="pdn-timer" style="font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:1px;line-height:1.15">00:00:00</div>
+            <div id="pdn-timer-sub" style="font-size:12px;color:var(--cinza);margin-top:2px"></div>
+          </div>
           <div id="pdn-segmentos"></div>
           <div id="pdn-atual" style="font-size:12.5px;color:var(--cinza);margin:8px 0"></div>
           <div id="pdn-parada-aberta"></div>
@@ -244,8 +242,9 @@
           </div>
           <div id="pdn-form-parada" style="display:none;border:1.5px dashed #c8a24a;border-radius:12px;padding:10px;margin-bottom:10px;background:#fffdf5">
             <div class="campo"><label>Motivo da parada</label><select id="pdn-parada-motivo"></select></div>
+            <div class="campo"><label>Horímetro agora</label><input type="text" id="pdn-parada-hor" inputmode="decimal" autocomplete="off" placeholder="horímetro no momento da parada"></div>
             <div class="campo" id="pdn-parada-outros-box" style="display:none"><label>Descreva o motivo</label><input type="text" id="pdn-parada-outros" autocomplete="off"></div>
-            <div style="display:flex;gap:8px"><button type="button" class="btn-secundario" id="pdn-parada-ok" style="padding:9px 14px;font-size:13px">Iniciar parada agora</button><button type="button" class="btn-secundario" id="pdn-parada-cancelar" style="padding:9px 14px;font-size:13px">Cancelar</button></div>
+            <div style="display:flex;gap:8px"><button type="button" class="btn-secundario" id="pdn-parada-ok" style="padding:9px 14px;font-size:13px">Iniciar parada (para o relógio)</button><button type="button" class="btn-secundario" id="pdn-parada-cancelar" style="padding:9px 14px;font-size:13px">Cancelar</button></div>
           </div>
           <div style="border:1px solid var(--linha);border-radius:12px;padding:10px 12px;background:#f6f9fd;font-size:13px">
             <div style="display:flex;justify-content:space-between"><span>Horas programadas</span><b id="pdn-t-prog">—</b></div>
@@ -375,7 +374,7 @@
         <div id="mnt-resumo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
         <div id="mnt-abertas-erro" style="display:none;margin-top:10px;font-size:12.5px;font-weight:700;color:#b42318"></div>
         <div id="mnt-abertas-lista" style="margin-top:10px"></div>
-        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v18 · 29/10/2026</div>
+        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v19 · 27/11/2026</div>
       </div>
       <div id="mnt-acao-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:14px">
         <div class="card" style="max-width:520px;width:100%;max-height:92vh;overflow:auto;margin:0">
@@ -1521,11 +1520,8 @@ function pdnPreencher(){
   const rot = function(f){ return f.nome.toUpperCase() + (f.descricao ? ' — ' + f.descricao.toUpperCase() : ''); };
   document.getElementById('pdn-lista-eq').innerHTML = frotas.map(function(f){ return '<option value="' + mntEsc(rot(f)) + '"></option>'; }).join('');
   document.getElementById('pdn-lista-ordem').innerHTML = pdnLocais().map(function(l){ return '<option value="' + mntEsc(l) + '"></option>'; }).join('');
-  document.getElementById('pdn-escala').innerHTML = '<option value="">Selecione a escala…</option>' + PDN_ESCALAS.map(function(e){ return '<option>' + e + '</option>'; }).join('');
   const tipos = (dadosIniciais && dadosIniciais.tiposParada && dadosIniciais.tiposParada.length) ? dadosIniciais.tiposParada : ['ALMOÇO', 'REVISÃO PREVENTIVA', 'MANUTENÇÃO CORRETIVA', 'PARADA TÉCNICA', 'EM DISPONIBILIDADE'];
   document.getElementById('pdn-parada-motivo').innerHTML = '<option value="">Selecione…</option>' + tipos.map(function(t){ return '<option>' + mntEsc(t) + '</option>'; }).join('') + '<option>OUTROS</option>';
-  const sessao = sessaoAtual();
-  document.getElementById('pdn-operador').value = sessao ? sessao.nome : '';
   pdnCarregar();
   pdnDesenhar();
 }
@@ -1554,12 +1550,12 @@ function pdnDesenhar(){
   const iniciado = !!(pdn && pdn.segs && pdn.segs.length);
   document.getElementById('pdn-bloco-inicio').style.display = iniciado ? 'none' : '';
   document.getElementById('pdn-card-lanc').style.display = iniciado ? '' : 'none';
-  ['pdn-equip', 'pdn-num-ordem', 'pdn-desc-ordem', 'pdn-cliente', 'pdn-escala'].forEach(function(id){ document.getElementById(id).disabled = iniciado; });
-  document.getElementById('pdn-data').value = pdnBR(iniciado ? pdn.data : pdnHoje());
+  ['pdn-equip', 'pdn-num-ordem', 'pdn-desc-ordem'].forEach(function(id){ document.getElementById(id).disabled = iniciado; });
+  const sess = sessaoAtual();
+  document.getElementById('pdn-info').textContent = (sess && sess.nome ? '👷 ' + sess.nome + ' · ' : '') + pdnBR(iniciado ? pdn.data : pdnHoje());
   if (iniciado) {
     document.getElementById('pdn-equip').value = pdn.equipRotulo || pdn.equip;
     document.getElementById('pdn-num-ordem').value = pdn.numOrdem; document.getElementById('pdn-desc-ordem').value = pdn.descOrdem;
-    document.getElementById('pdn-cliente').value = pdn.cliente; document.getElementById('pdn-escala').value = pdn.escala;
     document.getElementById('pdn-segmentos').innerHTML = '<div style="border:1px solid var(--linha);border-radius:10px;padding:8px 10px;background:#f6f9fd">' + pdn.segs.map(function(s){
       return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:4px 0">' +
         '<span>' + (s.status === 'Em operação' ? '🔵 ' : '🟢 ') + mntEsc(s.status) + ' · ' + pdnHora(s.ini) + '–' + (s.fim ? pdnHora(s.fim) : '…') + '</span>' +
@@ -1568,13 +1564,14 @@ function pdnDesenhar(){
     const ult = pdn.segs[pdn.segs.length - 1];
     document.getElementById('pdn-atual').innerHTML = (ult.status === 'Em operação' ? 'Em operação' : 'Em À disposição') + ' desde ' + pdnHora(ult.ini) + ' (horímetro ' + pdnFmtHor(ult.horIni) + ') · <b>' + pdnDur(Date.now() - ult.ini) + '</b>';
     const pa = pdn.paradas.find(function(p){ return !p.fim; });
-    document.getElementById('pdn-parada-aberta').innerHTML = pa ? '<div style="border:1.5px solid #c8a24a;background:#fffdf5;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px">⏸ <b>Parada:</b> ' + mntEsc(pa.motivo) + ' · desde ' + pdnHora(pa.ini) + ' · <b>' + pdnDur(Date.now() - pa.ini) + '</b> <button type="button" class="btn-secundario" id="pdn-encerrar-parada" style="padding:6px 12px;font-size:12px;margin-left:6px">Encerrar parada</button></div>' : '';
+    document.getElementById('pdn-parada-aberta').innerHTML = pa ? '<div style="border:1.5px solid #c8a24a;background:#fffdf5;border-radius:10px;padding:8px 10px;margin-bottom:10px;font-size:13px">⏸ <b>Parada:</b> ' + mntEsc(pa.motivo) + ' · desde ' + pdnHora(pa.ini) + ' · <b>' + pdnDur(Date.now() - pa.ini) + '</b> <button type="button" class="btn-secundario" id="pdn-encerrar-parada" style="padding:6px 12px;font-size:12px;margin-left:6px">▶ Voltar à atividade</button></div>' : '';
     const bt = document.getElementById('pdn-encerrar-parada');
     if (bt) bt.onclick = function(){ pa.fim = Date.now(); pdnGuardar(); pdnDesenhar(); };
     document.getElementById('pdn-trocar').textContent = '⇄ Passar para ' + (ult.status === 'Em operação' ? 'À disposição' : 'Em operação');
     document.getElementById('pdn-add-parada').disabled = !!pa;
     const t = pdnTotais();
     document.getElementById('pdn-t-prog').textContent = pdnFmtH(t.prog); document.getElementById('pdn-t-hor').textContent = t.hor == null ? '—' : pdnFmtH(t.hor); document.getElementById('pdn-t-par').textContent = pdnFmtH(t.par);
+    pdnTick();
   } else {
     document.getElementById('pdn-num-ordem').value = document.getElementById('pdn-num-ordem').value;
   }
@@ -1611,13 +1608,11 @@ document.getElementById('pdn-iniciar').onclick = function(){
   const dTxt = document.getElementById('pdn-desc-ordem').value.trim();
   const l = dTxt ? pdnAchaOrdemPorNome(dTxt) : pdnAchaOrdemPorNum(document.getElementById('pdn-num-ordem').value);
   if (!l) return pdnErro('Ordem não reconhecida — digite o nome ou escolha uma da lista.');
-  const escala = document.getElementById('pdn-escala').value;
-  if (!escala) return pdnErro('Selecione a escala.');
   const hor = pdnNum(document.getElementById('pdn-hor-ini').value);
   if (hor == null) return pdnErro('Informe o horímetro inicial.');
   const agora = Date.now();
   pdn = { data: pdnHoje(), equip: f.nome, equipRotulo: f.nome.toUpperCase() + (f.descricao ? ' — ' + f.descricao.toUpperCase() : ''), numOrdem: pdnNumDaOrdem(l), descOrdem: l,
-    cliente: document.getElementById('pdn-cliente').value.trim(), escala: escala, horIni: hor, fim: null,
+    cliente: '', escala: '', horIni: hor, fim: null,
     segs: [{ status: document.getElementById('pdn-status-ini').value, ini: agora, fim: null, horIni: hor, horFim: null }], paradas: [] };
   document.getElementById('pdn-hor-fim').value = '';
   pdnGuardar(); pdnDesenhar();
@@ -1630,14 +1625,18 @@ document.getElementById('pdn-parada-ok').onclick = function(){
   const m = document.getElementById('pdn-parada-motivo').value, o = document.getElementById('pdn-parada-outros').value.trim();
   if (!m) return pdnErro('Escolha o motivo da parada.');
   if (m === 'OUTROS' && !o) return pdnErro('Descreva o motivo da parada.');
+  const hp = pdnNum(document.getElementById('pdn-parada-hor').value), segAtual = pdn.segs[pdn.segs.length - 1];
+  if (hp == null) return pdnErro('Informe o horímetro no momento da parada.');
+  if (hp < segAtual.horIni) return pdnErro('O horímetro não pode ser menor que o do início do período (' + pdnFmtHor(segAtual.horIni) + ').');
   pdnErro('');
-  pdn.paradas.push({ motivo: m === 'OUTROS' ? 'OUTROS: ' + o : m, ini: Date.now(), fim: null });
+  pdn.paradas.push({ motivo: m === 'OUTROS' ? 'OUTROS: ' + o : m, ini: Date.now(), fim: null, hor: hp });
   document.getElementById('pdn-form-parada').style.display = 'none';
-  document.getElementById('pdn-parada-motivo').value = ''; document.getElementById('pdn-parada-outros').value = ''; document.getElementById('pdn-parada-outros-box').style.display = 'none';
+  document.getElementById('pdn-parada-motivo').value = ''; document.getElementById('pdn-parada-hor').value = ''; document.getElementById('pdn-parada-outros').value = ''; document.getElementById('pdn-parada-outros-box').style.display = 'none';
   pdnGuardar(); pdnDesenhar();
 };
 document.getElementById('pdn-trocar').onclick = function(){
   pdnErro('');
+  if (pdn.paradas.some(function(p){ return !p.fim; })) return pdnErro('Volte à atividade (encerre a parada) antes de trocar a situação.');
   const ult = pdn.segs[pdn.segs.length - 1], h = pdnNum(document.getElementById('pdn-hor-fim').value);
   if (h == null) return pdnErro('Informe o horímetro de agora no campo "Horímetro final" para trocar a situação.');
   if (h < ult.horIni) return pdnErro('O horímetro não pode ser menor que o do início do período (' + pdnFmtHor(ult.horIni) + ').');
@@ -1661,7 +1660,7 @@ document.getElementById('pdn-finalizar').onclick = async function(){
     data: pdn.data, equipamento: pdn.equip, numOrdem: pdn.numOrdem, descOrdem: pdn.descOrdem, numCliente: pdn.cliente, escala: pdn.escala,
     horimetroInicial: pdnFmtHor(pdn.horIni), horimetroFinal: pdnFmtHor(h), inicio: iso(pdn.segs[0].ini), fim: iso(agora),
     segmentos: pdn.segs.map(function(s){ return { status: s.status, inicio: iso(s.ini), fim: iso(s.fim), horimetroInicial: s.horIni, horimetroFinal: s.horFim }; }),
-    paradas: pdn.paradas.map(function(p){ return { motivo: p.motivo, inicio: iso(p.ini), fim: iso(p.fim) }; }),
+    paradas: pdn.paradas.map(function(p){ return { motivo: p.motivo, inicio: iso(p.ini), fim: iso(p.fim), horimetro: p.hor == null ? null : p.hor }; }),
     totais: { programadas: t.prog, horimetro: t.hor, paradas: t.par }
   };
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
@@ -1670,8 +1669,8 @@ document.getElementById('pdn-finalizar').onclick = async function(){
   if (r.ok) {
     try { localStorage.setItem('pdnUlt_' + pdn.equip.toUpperCase(), pdnFmtHor(h)); } catch (e) {}
     pdn = null; pdnGuardar();
-    ['pdn-equip', 'pdn-num-ordem', 'pdn-desc-ordem', 'pdn-cliente', 'pdn-hor-ini', 'pdn-hor-fim'].forEach(function(i){ document.getElementById(i).value = ''; });
-    document.getElementById('pdn-escala').value = ''; document.getElementById('pdn-equip').dataset.nome = ''; document.getElementById('pdn-equip-nome').value = '';
+    ['pdn-equip', 'pdn-num-ordem', 'pdn-desc-ordem', 'pdn-hor-ini', 'pdn-hor-fim'].forEach(function(i){ document.getElementById(i).value = ''; });
+    document.getElementById('pdn-equip').dataset.nome = ''; document.getElementById('pdn-equip-nome').value = '';
     atualizarFotoEquipamento('pdn-equip-foto', 'pdn-equip-nome', '');
     pdnDesenhar();
     pdnOk(r.online ? '✅ Lançamento finalizado e enviado!' : '💾 Sem internet — lançamento guardado no tablet e será enviado quando a conexão voltar.');
@@ -1680,7 +1679,33 @@ document.getElementById('pdn-finalizar').onclick = async function(){
     pdnErro(r.erro || 'Não foi possível enviar.');
   }
 };
-setInterval(function(){ if (pdn && pdn.segs && document.getElementById('aba-partediaria').style.display !== 'none') pdnDesenhar(); }, 30000);
+function pdnHMS(ms){ const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+/** Tempo líquido do período atual: desconta as paradas (a parada aberta congela o relógio da atividade). */
+function pdnLiquidoSeg(seg, agora){
+  const fim = seg.fim || agora;
+  let ms = fim - seg.ini;
+  pdn.paradas.forEach(function(p){ const a = Math.max(p.ini, seg.ini), b = Math.min(p.fim || agora, fim); if (b > a) ms -= (b - a); });
+  return Math.max(0, ms);
+}
+function pdnTick(){
+  if (!pdn || !pdn.segs || !pdn.segs.length) return;
+  const agora = Date.now(), ult = pdn.segs[pdn.segs.length - 1], pa = pdn.paradas.find(function(p){ return !p.fim; });
+  const box = document.getElementById('pdn-timer-box'), tm = document.getElementById('pdn-timer'), rot = document.getElementById('pdn-timer-rotulo'), sub = document.getElementById('pdn-timer-sub');
+  const totalPar = pdn.paradas.reduce(function(s, p){ return s + ((p.fim || agora) - p.ini); }, 0);
+  if (pa) {
+    box.style.background = '#fff6e0'; box.style.borderColor = '#c8a24a'; tm.style.color = '#8a6300'; rot.style.color = '#8a6300';
+    rot.textContent = '⏸ Parado — ' + pa.motivo; tm.textContent = pdnHMS(agora - pa.ini);
+    sub.textContent = ult.status + ' parada em ' + pdnHMS(pdnLiquidoSeg(ult, agora)) + ' · total parado hoje ' + pdnHMS(totalPar);
+  } else {
+    const op = ult.status === 'Em operação';
+    box.style.background = op ? '#e8f0fb' : '#eaf6ee'; box.style.borderColor = op ? '#3a6fc4' : '#1e8a4c'; tm.style.color = op ? '#234a8a' : '#17653a'; rot.style.color = tm.style.color;
+    rot.textContent = (op ? '🔵 Em operação' : '🟢 À disposição'); tm.textContent = pdnHMS(pdnLiquidoSeg(ult, agora));
+    sub.textContent = 'desde ' + pdnHora(ult.ini) + (totalPar ? ' · total parado hoje ' + pdnHMS(totalPar) : '');
+  }
+  const t = pdnTotais();
+  document.getElementById('pdn-t-prog').textContent = pdnFmtH(t.prog); document.getElementById('pdn-t-par').textContent = pdnFmtH(t.par);
+}
+setInterval(function(){ if (pdn && pdn.segs && document.getElementById('aba-partediaria').style.display !== 'none') pdnTick(); }, 1000);
 document.getElementById('pdn-hor-fim').addEventListener('input', function(){ if (pdn) { const t = pdnTotais(); document.getElementById('pdn-t-hor').textContent = t.hor == null ? '—' : pdnFmtH(t.hor); } });
 
 /* =====================================================================
