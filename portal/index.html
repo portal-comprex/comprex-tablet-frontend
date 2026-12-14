@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 122</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 123</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -4271,8 +4271,10 @@ const CONFIG = {
   apiTabletBase: ''
 };
 let configuracoesIds = {}; // chave (Título) -> id do item na lista Configuracoes
+let configuracoesFalhou = '';   // preenchido quando a lista Configuracoes não pôde ser lida (quase sempre: conta sem permissão de leitura no SharePoint)
 async function carregarConfiguracoes(){
   if (!LISTA_CONFIGURACOES_ID) return;
+  configuracoesFalhou = '';
   try {
     const d = await graphGet(GRAPH + '/sites/' + SITE_ID + '/lists/' + LISTA_CONFIGURACOES_ID + '/items?$expand=fields&$top=999');
     const porChave = {};
@@ -4328,6 +4330,7 @@ async function carregarConfiguracoes(){
       CONFIG.observacaoObrigatoriaParteDiaria = /^sim$/i.test(porChave['OBSERVACAO_OBRIGATORIA_PARTE_DIARIA']);
     }
   } catch(err) {
+    configuracoesFalhou = String(err && err.message || 'erro');
     console.warn('Não foi possível carregar a lista Configuracoes — usando valores padrão. Detalhe: ' + err.message);
   }
 }
@@ -4467,7 +4470,13 @@ async function entrarComoLogado(conta){
   if (nivel === 'bloqueado') {
     document.getElementById('login-gate').style.display = 'none';
     document.getElementById('app-shell').style.display = 'none';
-    document.getElementById('acesso-negado-email').textContent = conta.username || '';
+    const codErro = (/Erro (\d{3})/.exec(configuracoesFalhou) || [])[1];
+    document.getElementById('acesso-negado-email').textContent = (conta.username || '') + (configuracoesFalhou ? ' · erro ' + (codErro || 'de leitura') : '');
+    const h2Negado = document.querySelector('#acesso-negado-gate h2');
+    if (h2Negado) h2Negado.textContent = configuracoesFalhou ? '🔒 Sem acesso aos dados do portal' : '🚫 Acesso não autorizado';
+    document.getElementById('acesso-negado-texto').textContent = configuracoesFalhou
+      ? 'Sua conta entrou na Microsoft, mas não conseguiu ler os dados do portal no SharePoint. Provavelmente falta a permissão de leitura no site. Peça a liberação a um administrador e, depois, use "Sair / trocar de conta" para entrar de novo.'
+      : 'Sua conta não tem permissão para usar este sistema.';
     document.getElementById('acesso-negado-gate').style.display = 'flex';
     return; // não chama iniciarAplicacao() — a pessoa não entra em nada
   }
