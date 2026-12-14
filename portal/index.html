@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 119</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 120</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -7121,7 +7121,8 @@ function locAbrirModalMover(eq){
   // Fora do menu "Mover Equip./Implemento", mover/editar por aqui (Localização Atual,
   // Status dos Equipamentos, etc.) é uma ação de admin — usuário comum só visualiza.
   if (!usuarioEhAdmin(contaAtual)) {
-    alert('Somente administradores podem mover ou editar o status por aqui. Para mover um equipamento, use "Mover Equip./Implemento".');
+    const podeMoverPeloMenu = tokensAcessoAtual === null || tokensAcessoAtual.indexOf('rastreamento') !== -1 || tokensAcessoAtual.indexOf('rastreamento/rastreamento') !== -1;
+    alert(podeMoverPeloMenu ? 'Somente administradores podem mover ou editar o status por aqui. Para mover um equipamento, use "Mover Equip./Implemento".' : 'Seu acesso é somente para visualizar a localização e as movimentações dos equipamentos. Para mover ou editar, fale com um administrador.');
     return;
   }
   locMoverEquipAlvo = eq;
