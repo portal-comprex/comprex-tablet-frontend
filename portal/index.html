@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 118</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 119</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6862,12 +6862,32 @@ async function emRegistrarEnvio(de, ate){
   try { await salvarConfiguracaoChave(EM_CHAVE_ENVIO, JSON.stringify(reg)); return reg; }
   catch (e) { mtToast('⚠️ E-mail preparado, mas não consegui registrar o envio: ' + e.message); return null; }
 }
+const EM_CHAVE_DEST = 'EMAIL_DIA_DESTINATARIOS';
+/** Destinatários do e-mail do dia, guardados na lista Configuracoes para valerem em qualquer computador: { para, cc, por, quando }. */
+async function emLerDestinatarios(){
+  const d = await graphGet(GRAPH + '/sites/' + SITE_ID + '/lists/' + LISTA_CONFIGURACOES_ID + '/items?$expand=fields&$top=999');
+  const it = (d.value || []).find(function(i){ return String(i.fields.Title || '').trim().toUpperCase() === EM_CHAVE_DEST; });
+  if (!it) return null;
+  configuracoesIds[EM_CHAVE_DEST] = it.id;
+  try { const v = JSON.parse(it.fields.Valor || 'null'); return v && typeof v === 'object' ? v : null; } catch (e) { return null; }
+}
+/** Texto de e-mails (separados por ; , espaço ou quebra de linha) -> { ok: 'a@x; b@y', ruins: [endereços inválidos] }. */
+function emListaEmails(txt){
+  const vistos = {}, ok = [], ruins = [];
+  String(txt || '').split(/[;,\s]+/).filter(Boolean).forEach(function(e){
+    const k = e.toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { ruins.push(e); return; }
+    if (!vistos[k]) { vistos[k] = 1; ok.push(k); }
+  });
+  return { ok: ok.join('; '), ruins: ruins };
+}
 async function emAbrirModal(){
   if (!usuarioEhAdmin(contaAtual)) { alert('Só administradores podem enviar o e-mail do dia.'); return; }
   const btn = document.getElementById('status-eq-email-dia'); const rot = btn.textContent; btn.disabled = true; btn.textContent = 'Carregando…';
   try { await Promise.all([garantirDadosMovimentacoes(true), garantirDadosFrotaExtra()]); }
   catch (err) { alert('Não foi possível carregar as movimentações: ' + err.message); btn.disabled = false; btn.textContent = rot; return; }
   let ultimoEnvio = null; try { ultimoEnvio = await emLerUltimoEnvio(); } catch (e) { /* sem registro, segue */ }
+  let destPortal = null; try { destPortal = await emLerDestinatarios(); } catch (e) { /* sem lista no portal: usa o que está guardado neste computador */ }
   btn.disabled = false; btn.textContent = rot;
   const per = emPeriodoPadrao();
   const sv = function(k){ try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -6880,8 +6900,9 @@ async function emAbrirModal(){
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px">' +
         '<div class="campo"><label>De (data)</label><input type="date" id="em-de" value="' + per.de + '"></div>' +
         '<div class="campo"><label>Até (data)</label><input type="date" id="em-ate" value="' + per.ate + '"></div>' +
-        '<div class="campo" style="grid-column:1 / -1"><label>Para (separe com ponto e vírgula)</label><input type="text" id="em-para" value="' + frotaEsc(sv('emailDiaPara')) + '" placeholder="nome@comprex.com.br; outro@comprex.com.br"></div>' +
-        '<div class="campo" style="grid-column:1 / -1"><label>Cópia (Cc)</label><input type="text" id="em-cc" value="' + frotaEsc(sv('emailDiaCc')) + '" placeholder="opcional"></div>' +
+        '<div class="campo" style="grid-column:1 / -1"><label>Para (separe com ponto e vírgula)</label><input type="text" id="em-para" value="' + frotaEsc(destPortal ? (destPortal.para || '') : sv('emailDiaPara')) + '" placeholder="nome@comprex.com.br; outro@comprex.com.br"></div>' +
+        '<div class="campo" style="grid-column:1 / -1"><label>Cópia (Cc)</label><input type="text" id="em-cc" value="' + frotaEsc(destPortal ? (destPortal.cc || '') : sv('emailDiaCc')) + '" placeholder="opcional"></div>' +
+        '<div style="grid-column:1 / -1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:-2px"><button type="button" class="rel-btn-secundario" id="em-salvar-dest">💾 Salvar destinatários no portal</button><span id="em-dest-info" style="font-size:12px;color:var(--cinza)">' + (destPortal ? 'Lista do portal — salva por <b>' + frotaEsc(destPortal.por || '—') + '</b> em ' + emQuandoTxt(destPortal.quando) + '. Vale para todos os administradores.' : 'Lista só deste computador. Salve no portal para valer para todos os administradores.') + '</span></div>' +
         '<div class="campo" style="grid-column:1 / -1"><label>Assunto</label><input type="text" id="em-assunto" value="' + frotaEsc(emAssunto(per.de, per.ate)) + '"></div>' +
       '</div>' +
       '<div style="font-size:12px;color:var(--cinza);margin-bottom:6px">Prévia — você pode ajustar o texto aqui antes de copiar. Ao enviar, sua assinatura do Outlook entra sozinha.</div>' +
@@ -6913,6 +6934,21 @@ async function emAbrirModal(){
   el('em-fechar').onclick = function(){ ov.remove(); };
   ov.onclick = function(e){ if (e.target === ov) ov.remove(); };
   const salvar = function(){ try { localStorage.setItem('emailDiaPara', el('em-para').value); localStorage.setItem('emailDiaCc', el('em-cc').value); } catch (e) {} };
+  el('em-salvar-dest').onclick = async function(){
+    const p = emListaEmails(el('em-para').value), c = emListaEmails(el('em-cc').value);
+    const ruins = p.ruins.concat(c.ruins);
+    if (ruins.length) { alert('Estes endereços parecem errados: ' + ruins.join(', ')); return; }
+    if (!p.ok && !c.ok) { alert('Preencha o Para ou o Cc antes de salvar.'); return; }
+    const b = this; b.disabled = true;
+    try {
+      const reg = { para: p.ok, cc: c.ok, por: (contaAtual && (contaAtual.name || contaAtual.username)) || '', quando: new Date().toISOString() };
+      await salvarConfiguracaoChave(EM_CHAVE_DEST, JSON.stringify(reg));
+      destPortal = reg; el('em-para').value = p.ok; el('em-cc').value = c.ok;
+      el('em-dest-info').innerHTML = 'Lista do portal — salva por <b>' + frotaEsc(reg.por) + '</b> em ' + emQuandoTxt(reg.quando) + '. Vale para todos os administradores.';
+      mtToast('✅ Destinatários salvos no portal');
+    } catch (e) { mtToast('⚠️ Não consegui salvar os destinatários: ' + e.message); }
+    finally { b.disabled = false; }
+  };
   const copiar = async function(){
     const html = el('em-previa').innerHTML, txt = el('em-previa').innerText;
     try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([txt], { type: 'text/plain' }) })]); return true; }
