@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 25/11/2026 · 117</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 118</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6550,6 +6550,13 @@ document.getElementById('mov-salvar').onclick = async function(){
     movMostrarErro('Você só pode mover equipamentos da sua localidade. "' + (localItemPrincipal || 'Sem local registrado') + '" é somente leitura para você.');
     return;
   }
+  /* Trava: movimentação que não muda nada (mesmo local e mesmo status) não é gravada — evita registro repetido no histórico. */
+  const movMudaItem = function(nome){ return normLocal(frotaLocalAtual[nome] || '') !== normLocal(novoLocalInformado) || (frotaStatusAtual[nome] || 'EM OPERAÇÃO') !== novoStatus; };
+  const movVinculoMuda = !!eq && impl !== (frotaItemVinculado[eq] || '');
+  if (!(eq && movMudaItem(eq)) && !(impl && movMudaItem(impl)) && !movVinculoMuda && !implQueSai) {
+    movMostrarErro('Nada mudou: ' + [eq, impl].filter(Boolean).join(' e ') + (eq && impl ? ' já estão' : ' já está') + ' em ' + novoLocalInformado + ' com o status "' + novoStatus + '". Se a movimentação já foi lançada, não precisa lançar de novo.');
+    return;
+  }
   const btn = this;
   btn.disabled = true; btn.textContent = 'Salvando…';
   try {
@@ -6562,6 +6569,7 @@ document.getElementById('mov-salvar').onclick = async function(){
       const idItem = frotaIdsExtra[nomeItem] || frotasIds[nomeItem];
       const origemItem = frotaLocalAtual[nomeItem] || '—';
       const statusAntesItem = frotaStatusAtual[nomeItem] || 'EM OPERAÇÃO';
+      if (!movMudaItem(nomeItem)) return;   // este item já está no destino, com o mesmo status: sem registro repetido
       await atualizarCamposItem(LISTA_FROTA_ID, idItem, { LocalAtual: novoLocalInformado, StatusAtual: novoStatus });
       frotaLocalAtual[nomeItem] = novoLocalInformado;
       frotaStatusAtual[nomeItem] = novoStatus;
