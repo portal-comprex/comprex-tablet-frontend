@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 123</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 14/12/2026 · 124</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6355,6 +6355,7 @@ function frotaLinhasHtml(eq){
 }
 let frotaTipoItem = {};      // nome -> 'equipamento' ou 'implemento'
 let frotaIdsExtra = {};      // equipamento -> id do item na lista Frota
+let frotaFichaTecnica = {};   // nome -> { marca, modelo, ano, serie, aquisicao } (colunas Marca, Modelo, Ano, NumeroSerie, DataAquisicao da lista Frota)
 let frotaDescricao = {};     // nome -> descrição curta (ex.: "ESCAVADEIRA HIDRA. DOOSAN DX530LC")
 let frotaObservacaoManutencao = {}; // equipamento -> motivo da manutenção (texto livre)
 let frotaPrevisaoReparo = {};       // equipamento -> data prevista de reparo (AAAA-MM-DD)
@@ -6385,6 +6386,7 @@ async function garantirDadosFrotaExtra(forcar){
     frotaTipoItem[nome] = (f.TipoItem === 'implemento') ? 'implemento' : 'equipamento';
     frotaIdsExtra[nome] = item.id;
     frotaDescricao[nome] = f.Descricao || '';
+    frotaFichaTecnica[nome] = { marca: f.Marca || '', modelo: f.Modelo || '', ano: f.Ano || '', serie: f.NumeroSerie || '', aquisicao: f.DataAquisicao ? String(f.DataAquisicao).split('T')[0] : '' };
     frotaObservacaoManutencao[nome] = f.ObservacaoManutencao || '';
     frotaPrevisaoReparo[nome] = f.PrevisaoReparo ? String(f.PrevisaoReparo).split('T')[0] : '';
     frotaTipoManutencao[nome] = f.TipoManutencao || '';
@@ -15076,6 +15078,17 @@ function renderizarSecaoCadastroEquip(){
         '<div class="oc-info-item"><label>Regime de trabalho</label><div class="valor">' + frotaEsc(frotaRegimeTrabalho[equip] || '8h') + '</div></div>' +
         (ehImplemento ? '' : '<div class="oc-info-item" style="grid-column:1 / -1"><label>Linhas (opera com)</label><div class="valor">' + (frotaLinhasDe(equip) ? frotaLinhasLista(equip).map(function(x){ return '<span style="display:inline-block;background:#e4f3e8;color:#1b6b34;border-radius:10px;padding:2px 9px;margin:0 4px 4px 0;font-size:12px">' + frotaEsc(x) + '</span>'; }).join('') : '<i style="opacity:.6;font-weight:400">Não informado — clique em Editar</i>') + '</div></div>') +
         '<div class="oc-info-item"><label>' + vinculadoLabel + '</label><div class="valor" style="text-transform:uppercase">' + (vinculado ? frotaEsc(vinculado) : '—') + '</div></div>' +
+        (function(){
+          const ft = frotaFichaTecnica[equip] || {};
+          if (ehImplemento && !(ft.marca || ft.modelo || ft.ano || ft.serie || ft.aquisicao)) return '';
+          const v = function(x){ return x ? frotaEsc(x) : '—'; };
+          const dt = ft.aquisicao && /^\d{4}-\d{2}-\d{2}$/.test(ft.aquisicao) ? ft.aquisicao.split('-').reverse().join('/') : '';
+          return '<div class="oc-info-item"><label>Marca</label><div class="valor">' + v(ft.marca) + '</div></div>' +
+                 '<div class="oc-info-item"><label>Modelo</label><div class="valor">' + v(ft.modelo) + '</div></div>' +
+                 '<div class="oc-info-item"><label>Ano</label><div class="valor">' + v(ft.ano) + '</div></div>' +
+                 '<div class="oc-info-item"><label>Nº de série</label><div class="valor">' + v(ft.serie) + '</div></div>' +
+                 '<div class="oc-info-item"><label>Data de aquisição</label><div class="valor">' + v(dt) + '</div></div>';
+        })() +
         '<div class="oc-info-item"><label>Descrição</label><div class="valor" style="text-transform:uppercase">' + (frotaDescricao[equip] ? frotaEsc(frotaDescricao[equip]) : '<i style="opacity:.6;font-weight:400;text-transform:none">Sem descrição cadastrada</i>') + '</div></div>' +
       '</div>';
     return;
