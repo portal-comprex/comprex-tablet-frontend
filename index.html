@@ -93,15 +93,28 @@
   .item-check.pulso{animation:chkPulso .45s ease-out}
   .item-check.pendente-alerta{border-color:var(--ru);background:#fff5f4}
   .chk-secao{font-size:13px;font-weight:800;color:var(--azul,#1f3a6b);margin:14px 2px 8px;padding-top:10px;border-top:2px solid var(--linha)}
-  .item-check{border:1.5px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:10px}
-  .item-check .item-titulo{font-size:13px;font-weight:700;margin-bottom:10px}
-  .item-opcoes{display:flex;flex-wrap:wrap;gap:8px}
+  .item-check{border:1.5px solid var(--linha);border-radius:12px;padding:0;margin-bottom:10px;overflow:hidden;background:#fff}
+  /* pergunta = faixa azul-petróleo claro; respostas = área creme embaixo */
+  .item-check .item-titulo{font-size:13px;font-weight:800;margin:0;padding:10px 12px;background:var(--cream);color:var(--navy);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .item-opcoes{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px;background:#fbf7ec}
+  .item-check.impeditivo{border-color:var(--ru);border-left:6px solid var(--ru)}
+  .item-check.impeditivo .item-titulo{background:#fde8e6;color:#8f2418}
+  .item-check .tag-imp{font-size:10px;font-weight:800;letter-spacing:.4px;background:var(--ru);color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .chk-divisor{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:13px;font-weight:800;color:var(--navy);letter-spacing:.4px;text-transform:uppercase}
+  .chk-divisor::before,.chk-divisor::after{content:"";flex:1;height:2px;background:var(--navy);opacity:.25}
+  .chk-compacto{padding:12px 14px}
+  .chk-compacto .equip-foto-mini{width:40px;height:40px;font-size:20px}
+  .chk-compacto .equip-cabecalho{margin-bottom:8px}
+  .chk-compacto .campo input,.chk-compacto .campo select{padding:9px 12px}
+  .chk-compacto .campo label{margin-bottom:3px;font-size:11px}
+  #app-data{font-size:11.5px;font-weight:700;opacity:.85;margin-left:8px;white-space:nowrap}
   .opt{padding:9px 14px;border-radius:20px;border:1.5px solid var(--linha);background:#fff;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--tinta)}
   .opt.sel-ok{background:var(--ok);border-color:var(--ok);color:#fff}
   .opt.sel-at{background:var(--at);border-color:var(--at);color:#fff}
   .opt.sel-ru{background:var(--ru);border-color:var(--ru);color:#fff}
   .opt.sel-na{background:var(--na);border-color:var(--na);color:#fff}
   .item-check.respondido{border-color:#cfe8d2}
+  .item-check.impeditivo.respondido{border-color:var(--ru)}
   .item-extra-data{border:1.5px solid var(--linha);border-radius:12px;padding:12px;margin:-2px 0 10px}
   .item-extra-data label{display:block;font-size:12px;font-weight:700;color:var(--cinza);margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px}
   .item-extra-data label .obrig{color:var(--ru)}
@@ -161,7 +174,7 @@
 <!-- ================= APP ================= -->
 <div class="tela" id="tela-app">
   <header>
-    <div class="titulo" id="app-titulo-operador">Operador</div>
+    <div class="titulo"><span id="app-titulo-operador">Operador</span><span id="app-data"></span></div>
     <div class="pendencias-badge" id="pendencias-badge" title="Clique para sincronizar agora">⏳ 0 pendente(s)</div>
     <div class="status-conexao online" id="status-conexao"><span class="ponto"></span><span id="status-conexao-txt">Online</span></div>
     <button class="btn-header" id="btn-sair">Sair</button>
@@ -174,47 +187,44 @@
   <main>
     <!-- -------- CHECKLIST -------- -->
     <div id="aba-checklist">
-      <div class="card">
-        <h2>Dados do equipamento</h2>
+      <div class="card chk-compacto">
         <div class="equip-cabecalho">
           <div class="equip-foto-mini" id="chk-equip-foto">🚜</div>
           <div class="campo" style="margin-bottom:0">
             <label>Equipamento</label>
-            <select id="chk-equipamento"><option value="">Selecione…</option></select>
+            <input type="text" id="chk-busca-eq" list="chk-lista-eq" autocomplete="off" placeholder="🔍 Digite o código ou modelo…">
+            <datalist id="chk-lista-eq"></datalist>
+            <select id="chk-equipamento" style="display:none"><option value="">Selecione…</option></select>
           </div>
         </div>
         <div class="grid2">
-          <div class="campo">
+          <div class="campo" style="margin-bottom:0">
             <label>Horímetro</label>
             <input type="text" id="chk-horimetro" inputmode="numeric" placeholder="ex: 1024,5">
           </div>
-          <div class="campo">
+          <div class="campo" style="margin-bottom:0">
             <label>Local</label>
             <select id="chk-local"><option value="">Selecione…</option></select>
           </div>
         </div>
-        <div class="grid2">
-          <div class="campo">
-            <label>Data</label>
-            <input type="text" id="chk-data" readonly>
-          </div>
-          <div></div>
-        </div>
-        <div class="campo">
-          <label>Observação (opcional)</label>
-          <textarea id="chk-observacao" placeholder="Alguma observação geral sobre o equipamento…"></textarea>
-        </div>
+        <input type="hidden" id="chk-data">
       </div>
       <div class="progresso-wrap"><div class="progresso-fill" id="chk-progresso" style="width:0%"></div></div>
+      <div class="chk-divisor" id="chk-eq-divisor"><span id="chk-eq-div-txt">Checklist do equipamento</span></div>
       <div class="chk-cab" id="chk-eq-cab"><span id="chk-eq-titulo">🚜 Equipamento</span><span class="chk-cont" id="chk-eq-cont">0/0</span></div>
       <div class="chk-mini"><div id="chk-eq-mini"></div></div>
       <div id="chk-itens"></div>
-      <div id="chk-impl-wrap" class="chk-impl-card" style="display:none">
+      <div class="chk-divisor" id="chk-impl-divisor" style="display:none"><span id="chk-impl-div-txt">Checklist do implemento</span></div>
+      <div id="chk-impl-wrap" class="chk-impl-card" style="display:none;margin-top:0">
         <div class="chk-impl-cab" id="chk-impl-cab"><span id="chk-impl-titulo"></span><span class="chk-cont" id="chk-impl-cont">0/0</span></div>
         <div class="chk-impl-corpo">
           <div class="chk-mini"><div id="chk-impl-mini"></div></div>
           <div id="chk-itens-impl"></div>
         </div>
+      </div>
+      <div class="campo" style="margin-top:16px">
+        <label>Observação (opcional)</label>
+        <textarea id="chk-observacao" placeholder="Alguma observação geral sobre o equipamento…"></textarea>
       </div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso" title="Toque para ir ao item pendente"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
@@ -398,7 +408,7 @@
         <div id="mnt-resumo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
         <div id="mnt-abertas-erro" style="display:none;margin-top:10px;font-size:12.5px;font-weight:700;color:#b42318"></div>
         <div id="mnt-abertas-lista" style="margin-top:10px"></div>
-        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v21 · 15/12/2026</div>
+        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v22 · 15/12/2026</div>
       </div>
       <div id="mnt-acao-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:14px">
         <div class="card" style="max-width:520px;width:100%;max-height:92vh;overflow:auto;margin:0">
@@ -687,6 +697,39 @@ async function carregarDadosIniciais(){
   dadosIniciais = dadosCache();
   meuUltimoEquipamento = (dadosIniciais && dadosIniciais.meuUltimoEquipamento) || '';
 }
+// Local do cadastro do equipamento -> combo de Local (comparando sem diferença de maiúsculas/acentos/espaços).
+function chkPreencherLocal(local){
+  const sel = document.getElementById('chk-local');
+  if (!sel || !local) return;
+  const n = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  const op = Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(local); });
+  if (op) { sel.value = op.value; atualizarValidacaoChecklist(); }
+}
+// Busca do equipamento (digitar código/modelo): o <select> escondido continua sendo a fonte do valor.
+function chkLigarBusca(frotas){
+  const n = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  const rotulo = function(f){ return f.nome.toUpperCase() + (f.descricao ? ' — ' + f.descricao.toUpperCase() : ''); };
+  const eh = function(f){ return String(f.tipoItem || '').toLowerCase() === 'implemento'; };
+  const nat = function(a, b){ return String(a.nome).localeCompare(String(b.nome), 'pt-BR', { numeric: true, sensitivity: 'base' }); };
+  const todos = frotas.filter(function(f){ return !eh(f); }).sort(nat).concat(frotas.filter(eh).sort(nat));
+  const sel = document.getElementById('chk-equipamento'), busca = document.getElementById('chk-busca-eq');
+  document.getElementById('chk-lista-eq').innerHTML = todos.map(function(f){ return '<option value="' + rotulo(f).replace(/"/g, '&quot;') + '"></option>'; }).join('');
+  const aplicar = function(){
+    const q = n(busca.value).trim();
+    let ach = todos.find(function(f){ return n(rotulo(f)) === q || n(f.nome) === q; });
+    if (!ach && q) { const cand = todos.filter(function(f){ return n(rotulo(f)).indexOf(q) !== -1; }); if (cand.length === 1) ach = cand[0]; }
+    const novo = ach ? ach.nome : '';
+    if (sel.value !== novo) { sel.value = novo; sel.dispatchEvent(new Event('change')); }
+  };
+  busca.oninput = aplicar;
+  busca.onchange = function(){ aplicar(); const f = sel.value && todos.find(function(x){ return x.nome === sel.value; }); if (f) busca.value = rotulo(f); };
+  busca.onfocus = function(){ busca.select(); };
+  // quando o select muda por outro caminho (pré-seleção do último equipamento, limpar), reflete no campo de busca
+  sel.addEventListener('change', function(){
+    const f = sel.value && todos.find(function(x){ return x.nome === sel.value; });
+    busca.value = f ? rotulo(f) : (sel.value ? busca.value : '');
+  });
+}
 function preencherSelects(){
   if (!dadosIniciais) return;
   const frotas = dadosIniciais.frotas || [];
@@ -700,6 +743,7 @@ function preencherSelects(){
       return '<option value="' + f.nome + '">' + f.nome.toUpperCase() + (f.descricao ? ' — ' + f.descricao.toUpperCase() : '') + '</option>';
     }).join('');
   });
+  chkLigarBusca(frotas);
   ['chk-local', 'pd-local'].forEach(function(id){
     const sel = document.getElementById(id);
     sel.innerHTML = '<option value="">Selecione…</option>' + locais.map(function(l){
@@ -708,7 +752,7 @@ function preencherSelects(){
   });
   document.getElementById('chk-equipamento').onchange = function(){
     const f = frotas.find(function(x){ return x.nome === this.value; }.bind(this));
-    if (f && f.local) document.getElementById('chk-local').value = f.local;
+    chkPreencherLocal(f ? f.local : '');
   };
   document.getElementById('pd-equipamento').onchange = function(){
     const f = frotas.find(function(x){ return x.nome === this.value; }.bind(this));
@@ -735,7 +779,9 @@ let chkRespostas = {}; // índice do item -> { valor, severidade }
 function atualizarDataChecklist(){
   const hoje = new Date();
   const campo = document.getElementById('chk-data');
-  if (campo) campo.value = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
+  const txtData = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
+  if (campo) campo.value = txtData;
+  const ad = document.getElementById('app-data'); if (ad) ad.textContent = '📅 ' + txtData;
 }
 /* ---- Perfis de checklist por modelo/tipo (lista ItensChecklist, coluna Perfil) ---- */
 let chkPerfis = null; // { perfis: [{nome, palavras, itens, extraData}], frota: {codigo: {...}} }
@@ -793,7 +839,9 @@ function chkHtmlItens(def, prefixo){
     const opcoes = item[1].map(function(op){
       return '<button type="button" class="opt" data-grp="' + prefixo + '" data-idx="' + i + '" data-valor="' + op[0].replace(/"/g,'&quot;') + '" data-sev="' + op[1] + '">' + op[0] + '</button>';
     }).join('');
-    let html = '<div class="item-check" id="chk-' + prefixo + '-item-' + i + '"><div class="item-titulo">' + item[0] + '</div><div class="item-opcoes">' + opcoes + '</div></div>';
+    const imp = /impeditivo/i.test(item[0]);
+    const tituloVis = item[0].replace(/\s*\(\s*ITEM\s+IMPEDITIVO\s*\)/i, '');
+    let html = '<div class="item-check' + (imp ? ' impeditivo' : '') + '" id="chk-' + prefixo + '-item-' + i + '" data-titulo="' + item[0].replace(/"/g,'&quot;') + '"><div class="item-titulo"><span>' + tituloVis + '</span>' + (imp ? '<span class="tag-imp">⛔ IMPEDITIVO</span>' : '') + '</div><div class="item-opcoes">' + opcoes + '</div></div>';
     if (extra && extra.label === item[0]) {
       html += '<div class="item-extra-data" id="chk-' + prefixo + '-extra-wrap">' +
         '<label>' + (extra.rotulo || 'Data') + ' <span class="obrig" id="chk-' + prefixo + '-extra-obrig">*</span></label>' +
@@ -829,7 +877,7 @@ function chkLigarItens(cont, def, prefixo, respostas){
       item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
       item.classList.remove('pendente-alerta');
       item.classList.remove('pulso'); void item.offsetWidth; item.classList.add('pulso');
-      const ehExtra = extra && extra.label === item.querySelector('.item-titulo').textContent;
+      const ehExtra = extra && extra.label === item.getAttribute('data-titulo');
       if (ehExtra) atualizarCampoExtraData(prefixo, btn.dataset.valor);
       atualizarProgressoChecklist();
       if (!(ehExtra && !(document.getElementById('chk-' + prefixo + '-extra') || {}).disabled)) chkIrParaProximo(prefixo, i);
@@ -853,8 +901,11 @@ function renderizarItensChecklist(){
     c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
     chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
     wrap.style.display = 'block'; wrap.classList.remove('fechado');
+    document.getElementById('chk-impl-divisor').style.display = 'flex';
+    document.getElementById('chk-impl-div-txt').textContent = 'Checklist do implemento — ' + ctx.impl.perfil;
   } else {
     wrap.style.display = 'none';
+    document.getElementById('chk-impl-divisor').style.display = 'none';
     document.getElementById('chk-itens-impl').innerHTML = '';
   }
   atualizarProgressoChecklist();
@@ -885,7 +936,7 @@ function atualizarProgressoChecklist(){
   document.getElementById('chk-eq-cont').textContent = nEq + '/' + totEq;
   document.getElementById('chk-eq-mini').style.width = pEq + '%';
   document.getElementById('chk-eq-cab').classList.toggle('completo', totEq > 0 && nEq === totEq);
-  document.getElementById('chk-eq-titulo').textContent = ctx.eq.perfil ? '🚜 Equipamento — ' + ctx.eq.perfil : '🚜 Equipamento';
+  document.getElementById('chk-eq-titulo').textContent = ctx.eq.perfil ? '🚜 ' + ctx.eq.perfil : '🚜 Itens gerais';
   document.getElementById('chk-impl-cont').textContent = nImpl + '/' + totImpl;
   document.getElementById('chk-impl-mini').style.width = pImpl + '%';
   document.getElementById('chk-impl-cab').classList.toggle('completo', totImpl > 0 && nImpl === totImpl);
@@ -1000,6 +1051,7 @@ document.getElementById('pd-equipamento').addEventListener('change', function(){
 
 function limparFormularioChecklist(){
   document.getElementById('chk-equipamento').value = '';
+  const bq = document.getElementById('chk-busca-eq'); if (bq) bq.value = '';
   document.getElementById('chk-horimetro').value = '';
   document.getElementById('chk-local').value = '';
   document.getElementById('chk-observacao').value = '';
@@ -2172,6 +2224,7 @@ async function iniciarApp(){
   document.getElementById('tela-login').classList.remove('ativa');
   document.getElementById('tela-app').classList.add('ativa');
   document.getElementById('app-titulo-operador').textContent = '👷 ' + sessao.nome;
+  atualizarDataChecklist();
   atualizarStatusConexao();
   atualizarStatusApropriacao();
   await carregarDadosIniciais();
