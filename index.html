@@ -78,6 +78,7 @@
   .card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-bottom:16px}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);margin:0 0 14px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chk-secao{font-size:13px;font-weight:800;color:var(--azul,#1f3a6b);margin:14px 2px 8px;padding-top:10px;border-top:2px solid var(--linha)}
   .item-check{border:1.5px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:10px}
   .item-check .item-titulo{font-size:13px;font-weight:700;margin-bottom:10px}
   .item-opcoes{display:flex;flex-wrap:wrap;gap:8px}
@@ -192,6 +193,10 @@
       </div>
       <div class="progresso-wrap"><div class="progresso-fill" id="chk-progresso" style="width:0%"></div></div>
       <div id="chk-itens"></div>
+      <div id="chk-impl-wrap" style="display:none">
+        <div class="chk-secao" id="chk-impl-titulo"></div>
+        <div id="chk-itens-impl"></div>
+      </div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
@@ -374,7 +379,7 @@
         <div id="mnt-resumo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
         <div id="mnt-abertas-erro" style="display:none;margin-top:10px;font-size:12.5px;font-weight:700;color:#b42318"></div>
         <div id="mnt-abertas-lista" style="margin-top:10px"></div>
-        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v19 · 27/11/2026</div>
+        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v20 · 15/12/2026</div>
       </div>
       <div id="mnt-acao-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:14px">
         <div class="card" style="max-width:520px;width:100%;max-height:92vh;overflow:auto;margin:0">
@@ -713,44 +718,112 @@ function atualizarDataChecklist(){
   const campo = document.getElementById('chk-data');
   if (campo) campo.value = String(hoje.getDate()).padStart(2,'0') + '/' + String(hoje.getMonth()+1).padStart(2,'0') + '/' + hoje.getFullYear();
 }
-function renderizarItensChecklist(){
-  atualizarDataChecklist();
-  const def = (dadosIniciais && dadosIniciais.checklist) || { itens: [], extraData: null };
+/* ---- Perfis de checklist por modelo/tipo (lista ItensChecklist, coluna Perfil) ---- */
+let chkPerfis = null; // { perfis: [{nome, palavras, itens, extraData}], frota: {codigo: {...}} }
+let chkRespostasImpl = {};
+let chkCtx = { eq: null, impl: null }; // contexto atual: {def, perfil} / {def, perfil, codigo, descricao}
+function chkNorm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+async function carregarPerfisChecklist(){
+  const sessao = sessaoAtual();
+  if (navigator.onLine && sessao) {
+    try {
+      const r = await fetch(API_BASE + '/checklist/perfis', { headers: { Authorization: 'Bearer ' + sessao.token } });
+      if (r.ok) {
+        chkPerfis = await r.json();
+        try { localStorage.setItem('chkPerfisCache', JSON.stringify(chkPerfis)); } catch(e){}
+        return;
+      }
+    } catch (e) { /* cai pro cache */ }
+  }
+  try { chkPerfis = JSON.parse(localStorage.getItem('chkPerfisCache') || 'null'); } catch(e){ chkPerfis = null; }
+}
+// perfil cuja palavra-chave aparece em marca+modelo+descrição; a palavra mais longa vence (modelo > tipo)
+function chkAcharPerfil(info){
+  if (!chkPerfis || !info) return null;
+  const texto = chkNorm([info.marca, info.modelo, info.descricao].join(' '));
+  let melhor = null, tam = 0;
+  (chkPerfis.perfis || []).forEach(function(p){
+    (p.palavras || []).forEach(function(w){
+      const k = chkNorm(w);
+      if (k && texto.indexOf(k) >= 0 && k.length > tam) { melhor = p; tam = k.length; }
+    });
+  });
+  return melhor;
+}
+function chkResolverContexto(){
+  const geral = (dadosIniciais && dadosIniciais.checklist) || { itens: [], extraData: null };
+  const cod = document.getElementById('chk-equipamento').value;
+  const frota = (chkPerfis && chkPerfis.frota) || {};
+  const info = cod ? frota[cod] : null;
+  const perfil = chkAcharPerfil(info);
+  const ctx = { eq: { def: perfil ? { itens: perfil.itens, extraData: perfil.extraData } : geral, perfil: perfil ? perfil.nome : '' }, impl: null };
+  if (info && info.itemVinculado) {
+    const cods = info.itemVinculado.split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    for (let k = 0; k < cods.length && !ctx.impl; k++) {
+      const inf = frota[cods[k]];
+      const pf = inf ? chkAcharPerfil(inf) : null;
+      if (pf) ctx.impl = { def: { itens: pf.itens, extraData: pf.extraData }, perfil: pf.nome, codigo: cods[k], descricao: inf.descricao || '' };
+    }
+  }
+  chkCtx = ctx;
+  return ctx;
+}
+function chkHtmlItens(def, prefixo){
   const extra = def.extraData;
-  const cont = document.getElementById('chk-itens');
-  chkRespostas = {};
-  cont.innerHTML = (def.itens || []).map(function(item, i){
+  return (def.itens || []).map(function(item, i){
     const opcoes = item[1].map(function(op){
-      return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + op[0].replace(/"/g,'&quot;') + '" data-sev="' + op[1] + '">' + op[0] + '</button>';
+      return '<button type="button" class="opt" data-grp="' + prefixo + '" data-idx="' + i + '" data-valor="' + op[0].replace(/"/g,'&quot;') + '" data-sev="' + op[1] + '">' + op[0] + '</button>';
     }).join('');
-    let html = '<div class="item-check" id="chk-item-' + i + '"><div class="item-titulo">' + item[0] + '</div><div class="item-opcoes">' + opcoes + '</div></div>';
+    let html = '<div class="item-check" id="chk-' + prefixo + '-item-' + i + '"><div class="item-titulo">' + item[0] + '</div><div class="item-opcoes">' + opcoes + '</div></div>';
     if (extra && extra.label === item[0]) {
-      html += '<div class="item-extra-data" id="chk-extra-data-wrap">' +
-        '<label>' + (extra.rotulo || 'Data') + ' <span class="obrig" id="chk-extra-data-obrig">*</span></label>' +
-        '<input type="date" id="chk-extra-data"></div>';
+      html += '<div class="item-extra-data" id="chk-' + prefixo + '-extra-wrap">' +
+        '<label>' + (extra.rotulo || 'Data') + ' <span class="obrig" id="chk-' + prefixo + '-extra-obrig">*</span></label>' +
+        '<input type="date" id="chk-' + prefixo + '-extra"></div>';
     }
     return html;
   }).join('');
+}
+function chkLigarItens(cont, def, prefixo, respostas){
+  const extra = def.extraData;
   cont.querySelectorAll('.opt').forEach(function(btn){
     btn.onclick = function(){
       const i = btn.dataset.idx;
-      chkRespostas[i] = { valor: btn.dataset.valor, severidade: btn.dataset.sev };
-      const item = document.getElementById('chk-item-' + i);
+      respostas[i] = { valor: btn.dataset.valor, severidade: btn.dataset.sev };
+      const item = document.getElementById('chk-' + prefixo + '-item-' + i);
       item.classList.add('respondido');
       item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
-      if (extra && extra.label === item.querySelector('.item-titulo').textContent) atualizarCampoExtraData(btn.dataset.valor);
+      if (extra && extra.label === item.querySelector('.item-titulo').textContent) atualizarCampoExtraData(prefixo, btn.dataset.valor);
       atualizarProgressoChecklist();
     };
   });
-  const campoExtra = document.getElementById('chk-extra-data');
+  const campoExtra = document.getElementById('chk-' + prefixo + '-extra');
   if (campoExtra) campoExtra.addEventListener('input', atualizarProgressoChecklist);
+}
+function renderizarItensChecklist(){
+  atualizarDataChecklist();
+  const ctx = chkResolverContexto();
+  chkRespostas = {}; chkRespostasImpl = {};
+  const cont = document.getElementById('chk-itens');
+  cont.innerHTML = chkHtmlItens(ctx.eq.def, 'eq');
+  chkLigarItens(cont, ctx.eq.def, 'eq', chkRespostas);
+  const wrap = document.getElementById('chk-impl-wrap');
+  if (ctx.impl) {
+    document.getElementById('chk-impl-titulo').textContent = '🔧 Implemento: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
+    const c2 = document.getElementById('chk-itens-impl');
+    c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
+    chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+    document.getElementById('chk-itens-impl').innerHTML = '';
+  }
   atualizarProgressoChecklist();
 }
-function atualizarCampoExtraData(valorSelecionado){
-  const def = (dadosIniciais && dadosIniciais.checklist) || {};
-  const extra = def.extraData;
-  const campo = document.getElementById('chk-extra-data');
-  const obrig = document.getElementById('chk-extra-data-obrig');
+function atualizarCampoExtraData(prefixo, valorSelecionado){
+  const ctx = prefixo === 'impl' ? chkCtx.impl : chkCtx.eq;
+  const extra = ctx && ctx.def && ctx.def.extraData;
+  const campo = document.getElementById('chk-' + prefixo + '-extra');
+  const obrig = document.getElementById('chk-' + prefixo + '-extra-obrig');
   if (!extra || !campo) return;
   if (extra.opcionalSe && valorSelecionado === extra.opcionalSe) {
     campo.value = '';
@@ -762,31 +835,34 @@ function atualizarCampoExtraData(valorSelecionado){
   }
 }
 function atualizarProgressoChecklist(){
-  const def = (dadosIniciais && dadosIniciais.checklist) || { itens: [] };
-  const total = (def.itens || []).length;
-  const respondidos = Object.keys(chkRespostas).length;
+  const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
+  const total = (ctx.eq.def.itens || []).length + (ctx.impl ? ctx.impl.def.itens.length : 0);
+  const respondidos = Object.keys(chkRespostas).length + Object.keys(chkRespostasImpl).length;
   const pct = total ? Math.round(respondidos / total * 100) : 0;
   document.getElementById('chk-progresso').style.width = pct + '%';
   atualizarValidacaoChecklist();
 }
+function chkExtraOk(def, prefixo){
+  if (!def.extraData) return true;
+  const campo = document.getElementById('chk-' + prefixo + '-extra');
+  return !!(campo && (campo.disabled || campo.value));
+}
 function validarChecklistCompleto(){
-  const def = (dadosIniciais && dadosIniciais.checklist) || { itens: [] };
+  const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
   const equipamento = document.getElementById('chk-equipamento').value;
   const horimetro = document.getElementById('chk-horimetro').value.trim();
   const local = document.getElementById('chk-local').value;
-  const totalItens = (def.itens || []).length;
-  const itensOk = totalItens > 0 && Object.keys(chkRespostas).length === totalItens;
-  let extraOk = true;
-  if (def.extraData) {
-    const campo = document.getElementById('chk-extra-data');
-    extraOk = !!(campo && (campo.disabled || campo.value));
-  }
+  const totalEq = (ctx.eq.def.itens || []).length;
+  const totalImpl = ctx.impl ? ctx.impl.def.itens.length : 0;
+  const nEq = Object.keys(chkRespostas).length, nImpl = Object.keys(chkRespostasImpl).length;
+  const itensOk = totalEq > 0 && nEq === totalEq && nImpl === totalImpl;
+  const extraOk = chkExtraOk(ctx.eq.def, 'eq') && (!ctx.impl || chkExtraOk(ctx.impl.def, 'impl'));
   let mensagem;
   if (!equipamento) mensagem = 'Selecione o equipamento para começar.';
   else if (!horimetro) mensagem = 'Informe o horímetro.';
   else if (!local) mensagem = 'Selecione o local.';
-  else if (!itensOk) mensagem = 'Responda todos os itens do checklist (' + Object.keys(chkRespostas).length + '/' + totalItens + ').';
-  else if (!extraOk) mensagem = 'Informe ' + (def.extraData.rotulo || 'a data').toLowerCase() + '.';
+  else if (!itensOk) mensagem = 'Responda todos os itens do checklist (' + (nEq + nImpl) + '/' + (totalEq + totalImpl) + ').';
+  else if (!extraOk) mensagem = 'Informe ' + (((ctx.eq.def.extraData && !chkExtraOk(ctx.eq.def, 'eq')) ? ctx.eq.def.extraData.rotulo : (ctx.impl && ctx.impl.def.extraData && ctx.impl.def.extraData.rotulo)) || 'a data').toLowerCase() + '.';
   else mensagem = 'Tudo pronto — pode finalizar a inspeção.';
   const completo = !!(equipamento && horimetro && local && itensOk && extraOk);
   return { completo: completo, mensagem: mensagem };
@@ -841,7 +917,7 @@ function atualizarFotoEquipamento(elFotoId, selectId, nomeEquip){
 function atualizarFotoEquipamentoChecklist(nomeEquip){ atualizarFotoEquipamento('chk-equip-foto', 'chk-equipamento', nomeEquip); }
 function atualizarFotoEquipamentoParteDiaria(nomeEquip){ atualizarFotoEquipamento('pd-equip-foto', 'pd-equipamento', nomeEquip); }
 document.getElementById('chk-equipamento').addEventListener('change', function(){
-  atualizarValidacaoChecklist();
+  renderizarItensChecklist();
   atualizarFotoEquipamentoChecklist(this.value);
   salvarMeuUltimoEquipamento(this.value);
 });
@@ -880,26 +956,42 @@ document.getElementById('chk-enviar').onclick = async function(){
     erroEl.style.display = 'block';
     return;
   }
-  const def = (dadosIniciais && dadosIniciais.checklist) || { itens: [] };
+  const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
+  const def = ctx.eq.def;
   const dadosPorRotulo = {
     Equipamento: document.getElementById('chk-equipamento').value,
     Horimetro: document.getElementById('chk-horimetro').value.trim(),
     Local: document.getElementById('chk-local').value,
     Observacao: document.getElementById('chk-observacao').value.trim()
   };
-  if (def.extraData) {
-    const campoExtra = document.getElementById('chk-extra-data');
-    if (campoExtra && !campoExtra.disabled && campoExtra.value) {
-      dadosPorRotulo['DATA DE VALIDADE DO EXTINTOR'] = campoExtra.value + 'T00:00:00Z';
-    }
+  const campoExtra = document.getElementById('chk-eq-extra');
+  if (def.extraData && campoExtra && !campoExtra.disabled && campoExtra.value && !ctx.eq.perfil) {
+    dadosPorRotulo['DATA DE VALIDADE DO EXTINTOR'] = campoExtra.value + 'T00:00:00Z';
   }
   (def.itens || []).forEach(function(item, i){
     if (chkRespostas[i]) dadosPorRotulo[item[0]] = chkRespostas[i].valor;
   });
+  function coletar(d, resp, prefixo){
+    const lista = (d.itens || []).map(function(item, i){
+      return { item: item[0], valor: resp[i] ? resp[i].valor : '', sev: resp[i] ? resp[i].severidade : '' };
+    });
+    const ce = document.getElementById('chk-' + prefixo + '-extra');
+    if (d.extraData && ce && !ce.disabled && ce.value) lista.push({ item: d.extraData.rotulo || 'Data', valor: ce.value, sev: 'info' });
+    return lista;
+  }
+  const detalhes = {
+    equipamento: dadosPorRotulo.Equipamento, data: new Date().toISOString().slice(0, 10),
+    horimetro: dadosPorRotulo.Horimetro, local: dadosPorRotulo.Local, observacao: dadosPorRotulo.Observacao,
+    perfil: ctx.eq.perfil || 'GERAL', respostas: coletar(def, chkRespostas, 'eq'),
+    implemento: ctx.impl ? ctx.impl.codigo : '', perfilImplemento: ctx.impl ? ctx.impl.perfil : '',
+    respostasImplemento: ctx.impl ? coletar(ctx.impl.def, chkRespostasImpl, 'impl') : []
+  };
+  const temDetalhes = !!(ctx.eq.perfil || ctx.impl);
   const btn = this;
   btn.disabled = true; btn.textContent = 'Enviando…';
   const resultado = await enviarOuEnfileirar('checklist', { dadosPorRotulo: dadosPorRotulo });
   btn.textContent = 'Finalizar inspeção';
+  if (resultado.ok && temDetalhes) { try { await enviarOuEnfileirar('checklist/detalhes', detalhes); } catch (e) {} }
   if (resultado.ok) {
     okEl.textContent = resultado.online ? '✅ Checklist enviado com sucesso!' : '💾 Sem internet — checklist salvo no tablet e será enviado automaticamente quando a conexão voltar.';
     okEl.style.display = 'block';
@@ -2023,6 +2115,7 @@ async function iniciarApp(){
   atualizarStatusConexao();
   atualizarStatusApropriacao();
   await carregarDadosIniciais();
+  await carregarPerfisChecklist();
   aplicarAbasDoLogin();
   preencherSelects();
   mntPreencher();
