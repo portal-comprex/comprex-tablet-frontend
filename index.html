@@ -78,6 +78,20 @@
   .card{background:var(--card);border:1px solid var(--linha);border-radius:14px;padding:18px;margin-bottom:16px}
   .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.4px;color:var(--navy);margin:0 0 14px}
   .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .chk-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 8px;font-size:13px;font-weight:800;color:var(--navy)}
+  .chk-cab .chk-cont{font-size:11.5px;font-weight:800;background:var(--cream);color:var(--navy);border-radius:12px;padding:4px 10px;white-space:nowrap;transition:background .2s,color .2s}
+  .chk-cab.completo .chk-cont{background:var(--ok);color:#fff}
+  .chk-impl-card{margin-top:22px;border:2px solid var(--navy);border-radius:16px;background:#fff;box-shadow:0 4px 14px rgba(15,46,52,.12);overflow:hidden}
+  .chk-impl-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;background:var(--navy-gradient);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer}
+  .chk-impl-cab .chk-cont{font-size:11.5px;background:rgba(255,255,255,.18);border-radius:12px;padding:4px 10px;white-space:nowrap}
+  .chk-impl-cab.completo{background:var(--ok)}
+  .chk-impl-corpo{padding:12px 12px 2px}
+  .chk-impl-card.fechado .chk-impl-corpo{display:none}
+  .chk-mini{height:5px;background:#eef0f1;border-radius:4px;overflow:hidden;margin:0 2px 10px}
+  .chk-mini>div{height:100%;background:var(--navy);width:0;transition:width .25s}
+  @keyframes chkPulso{0%{box-shadow:0 0 0 0 rgba(46,125,70,.45)}100%{box-shadow:0 0 0 10px rgba(46,125,70,0)}}
+  .item-check.pulso{animation:chkPulso .45s ease-out}
+  .item-check.pendente-alerta{border-color:var(--ru);background:#fff5f4}
   .chk-secao{font-size:13px;font-weight:800;color:var(--azul,#1f3a6b);margin:14px 2px 8px;padding-top:10px;border-top:2px solid var(--linha)}
   .item-check{border:1.5px solid var(--linha);border-radius:12px;padding:12px;margin-bottom:10px}
   .item-check .item-titulo{font-size:13px;font-weight:700;margin-bottom:10px}
@@ -192,12 +206,17 @@
         </div>
       </div>
       <div class="progresso-wrap"><div class="progresso-fill" id="chk-progresso" style="width:0%"></div></div>
+      <div class="chk-cab" id="chk-eq-cab"><span id="chk-eq-titulo">🚜 Equipamento</span><span class="chk-cont" id="chk-eq-cont">0/0</span></div>
+      <div class="chk-mini"><div id="chk-eq-mini"></div></div>
       <div id="chk-itens"></div>
-      <div id="chk-impl-wrap" style="display:none">
-        <div class="chk-secao" id="chk-impl-titulo"></div>
-        <div id="chk-itens-impl"></div>
+      <div id="chk-impl-wrap" class="chk-impl-card" style="display:none">
+        <div class="chk-impl-cab" id="chk-impl-cab"><span id="chk-impl-titulo"></span><span class="chk-cont" id="chk-impl-cont">0/0</span></div>
+        <div class="chk-impl-corpo">
+          <div class="chk-mini"><div id="chk-impl-mini"></div></div>
+          <div id="chk-itens-impl"></div>
+        </div>
       </div>
-      <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso"></div>
+      <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso" title="Toque para ir ao item pendente"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
       <div class="ok-msg" id="chk-ok"></div>
@@ -379,7 +398,7 @@
         <div id="mnt-resumo" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"></div>
         <div id="mnt-abertas-erro" style="display:none;margin-top:10px;font-size:12.5px;font-weight:700;color:#b42318"></div>
         <div id="mnt-abertas-lista" style="margin-top:10px"></div>
-        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v20 · 15/12/2026</div>
+        <div style="margin-top:10px;font-size:10px;color:var(--cinza);opacity:.7">Tablet · Manutenção v21 · 15/12/2026</div>
       </div>
       <div id="mnt-acao-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:14px">
         <div class="card" style="max-width:520px;width:100%;max-height:92vh;overflow:auto;margin:0">
@@ -783,6 +802,22 @@ function chkHtmlItens(def, prefixo){
     return html;
   }).join('');
 }
+// Depois de responder, leva a tela suavemente pro próximo item sem resposta (equipamento → implemento).
+function chkIrParaProximo(prefixo, idxAtual){
+  setTimeout(function(){
+    const lista = prefixo === 'impl' ? chkCtx.impl.def.itens : chkCtx.eq.def.itens;
+    const resp = prefixo === 'impl' ? chkRespostasImpl : chkRespostas;
+    let alvo = null;
+    for (let k = Number(idxAtual) + 1; k < lista.length; k++) { if (!resp[k]) { alvo = document.getElementById('chk-' + prefixo + '-item-' + k); break; } }
+    if (!alvo && prefixo === 'eq' && chkCtx.impl) {
+      const card = document.getElementById('chk-impl-wrap');
+      card.classList.remove('fechado');
+      for (let k = 0; k < chkCtx.impl.def.itens.length; k++) { if (!chkRespostasImpl[k]) { alvo = document.getElementById('chk-impl-item-' + k); break; } }
+      if (!alvo) alvo = card;
+    }
+    if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, 260);
+}
 function chkLigarItens(cont, def, prefixo, respostas){
   const extra = def.extraData;
   cont.querySelectorAll('.opt').forEach(function(btn){
@@ -792,13 +827,18 @@ function chkLigarItens(cont, def, prefixo, respostas){
       const item = document.getElementById('chk-' + prefixo + '-item-' + i);
       item.classList.add('respondido');
       item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
-      if (extra && extra.label === item.querySelector('.item-titulo').textContent) atualizarCampoExtraData(prefixo, btn.dataset.valor);
+      item.classList.remove('pendente-alerta');
+      item.classList.remove('pulso'); void item.offsetWidth; item.classList.add('pulso');
+      const ehExtra = extra && extra.label === item.querySelector('.item-titulo').textContent;
+      if (ehExtra) atualizarCampoExtraData(prefixo, btn.dataset.valor);
       atualizarProgressoChecklist();
+      if (!(ehExtra && !(document.getElementById('chk-' + prefixo + '-extra') || {}).disabled)) chkIrParaProximo(prefixo, i);
     };
   });
   const campoExtra = document.getElementById('chk-' + prefixo + '-extra');
   if (campoExtra) campoExtra.addEventListener('input', atualizarProgressoChecklist);
 }
+document.getElementById('chk-impl-cab').addEventListener('click', function(){ document.getElementById('chk-impl-wrap').classList.toggle('fechado'); });
 function renderizarItensChecklist(){
   atualizarDataChecklist();
   const ctx = chkResolverContexto();
@@ -808,11 +848,11 @@ function renderizarItensChecklist(){
   chkLigarItens(cont, ctx.eq.def, 'eq', chkRespostas);
   const wrap = document.getElementById('chk-impl-wrap');
   if (ctx.impl) {
-    document.getElementById('chk-impl-titulo').textContent = '🔧 Implemento: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
+    document.getElementById('chk-impl-titulo').textContent = '🔧 IMPLEMENTO: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
     const c2 = document.getElementById('chk-itens-impl');
     c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
     chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
-    wrap.style.display = 'block';
+    wrap.style.display = 'block'; wrap.classList.remove('fechado');
   } else {
     wrap.style.display = 'none';
     document.getElementById('chk-itens-impl').innerHTML = '';
@@ -836,10 +876,19 @@ function atualizarCampoExtraData(prefixo, valorSelecionado){
 }
 function atualizarProgressoChecklist(){
   const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
-  const total = (ctx.eq.def.itens || []).length + (ctx.impl ? ctx.impl.def.itens.length : 0);
-  const respondidos = Object.keys(chkRespostas).length + Object.keys(chkRespostasImpl).length;
+  const totEq = (ctx.eq.def.itens || []).length, totImpl = ctx.impl ? ctx.impl.def.itens.length : 0;
+  const nEq = Object.keys(chkRespostas).length, nImpl = Object.keys(chkRespostasImpl).length;
+  const total = totEq + totImpl, respondidos = nEq + nImpl;
   const pct = total ? Math.round(respondidos / total * 100) : 0;
   document.getElementById('chk-progresso').style.width = pct + '%';
+  const pEq = totEq ? Math.round(nEq / totEq * 100) : 0, pImpl = totImpl ? Math.round(nImpl / totImpl * 100) : 0;
+  document.getElementById('chk-eq-cont').textContent = nEq + '/' + totEq;
+  document.getElementById('chk-eq-mini').style.width = pEq + '%';
+  document.getElementById('chk-eq-cab').classList.toggle('completo', totEq > 0 && nEq === totEq);
+  document.getElementById('chk-eq-titulo').textContent = ctx.eq.perfil ? '🚜 Equipamento — ' + ctx.eq.perfil : '🚜 Equipamento';
+  document.getElementById('chk-impl-cont').textContent = nImpl + '/' + totImpl;
+  document.getElementById('chk-impl-mini').style.width = pImpl + '%';
+  document.getElementById('chk-impl-cab').classList.toggle('completo', totImpl > 0 && nImpl === totImpl);
   atualizarValidacaoChecklist();
 }
 function chkExtraOk(def, prefixo){
@@ -884,6 +933,17 @@ function aplicarMascaraHorimetro(campo){
 }
 document.getElementById('chk-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); atualizarValidacaoChecklist(); });
 document.getElementById('chk-local').addEventListener('change', atualizarValidacaoChecklist);
+// Tocar no aviso ("Responda todos os itens...") leva ao primeiro item pendente e o destaca.
+document.getElementById('chk-aviso').addEventListener('click', function(){
+  const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
+  let alvo = null;
+  (ctx.eq.def.itens || []).forEach(function(_, k){ const el = document.getElementById('chk-eq-item-' + k); if (el && !chkRespostas[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
+  if (ctx.impl) {
+    document.getElementById('chk-impl-wrap').classList.remove('fechado');
+    ctx.impl.def.itens.forEach(function(_, k){ const el = document.getElementById('chk-impl-item-' + k); if (el && !chkRespostasImpl[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
+  }
+  if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
 
 const cacheFotoEquipamento = {};
 async function buscarFotoEquipamento(nomeEquip){
