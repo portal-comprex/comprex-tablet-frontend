@@ -190,7 +190,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v25 · 15/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v26 · 15/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -245,6 +245,10 @@
         <div class="chk-cab" id="chk-eq-cab"><span id="chk-eq-titulo">🚜 Equipamento</span><span class="chk-cont" id="chk-eq-cont">0/0</span></div>
         <div class="chk-mini"><div id="chk-eq-mini"></div></div>
         <div id="chk-itens"></div>
+        <div class="campo" style="margin-top:14px">
+          <label>Observação do equipamento (opcional)</label>
+          <textarea id="chk-observacao" placeholder="Alguma observação sobre o equipamento…"></textarea>
+        </div>
         <button type="button" class="btn-primario" id="chk-proximo" style="display:none;margin-top:6px" disabled>Continuar para o implemento →</button>
       </div>
       <div id="chk-bloco-impl" style="display:none">
@@ -256,13 +260,13 @@
             <div id="chk-itens-impl"></div>
           </div>
         </div>
+        <div class="campo" style="margin-top:14px">
+          <label>Observação do implemento (opcional)</label>
+          <textarea id="chk-observacao-impl" placeholder="Alguma observação sobre o implemento…"></textarea>
+        </div>
         <button type="button" class="btn-sec-voltar" id="chk-voltar">← Voltar ao equipamento</button>
       </div>
       <div id="chk-final">
-        <div class="campo" style="margin-top:16px">
-          <label>Observação (opcional)</label>
-          <textarea id="chk-observacao" placeholder="Alguma observação geral sobre o equipamento…"></textarea>
-        </div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso" title="Toque para ir ao item pendente"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
@@ -520,7 +524,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v25 · 15/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v26 · 15/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -952,7 +956,7 @@ function chkIrParaProximo(prefixo, idxAtual){
     let alvo = null;
     for (let k = Number(idxAtual) + 1; k < lista.length; k++) { if (!resp[k]) { alvo = document.getElementById('chk-' + prefixo + '-item-' + k); break; } }
     if (!alvo && prefixo === 'eq' && chkCtx.impl) alvo = document.getElementById('chk-proximo');
-    if (!alvo && prefixo === 'impl') alvo = document.getElementById('chk-observacao');
+    if (!alvo && prefixo === 'impl') alvo = document.getElementById('chk-observacao-impl');
     if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 260);
 }
@@ -1161,6 +1165,7 @@ function limparFormularioChecklist(){
   document.getElementById('chk-horimetro').value = '';
   document.getElementById('chk-local').value = '';
   document.getElementById('chk-observacao').value = '';
+  document.getElementById('chk-observacao-impl').value = '';
   atualizarFotoEquipamentoChecklist('');
   renderizarItensChecklist();
 }
@@ -1200,6 +1205,7 @@ document.getElementById('chk-enviar').onclick = async function(){
   const detalhes = {
     equipamento: dadosPorRotulo.Equipamento, data: new Date().toISOString().slice(0, 10),
     horimetro: dadosPorRotulo.Horimetro, local: dadosPorRotulo.Local, observacao: dadosPorRotulo.Observacao,
+    observacaoImplemento: document.getElementById('chk-observacao-impl').value.trim(),
     perfil: ctx.eq.perfil || 'GERAL', respostas: coletar(def, chkRespostas, 'eq'),
     implemento: ctx.impl ? ctx.impl.codigo : '', perfilImplemento: ctx.impl ? ctx.impl.perfil : '',
     respostasImplemento: ctx.impl ? coletar(ctx.impl.def, chkRespostasImpl, 'impl') : []
