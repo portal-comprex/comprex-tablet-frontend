@@ -2193,7 +2193,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 130</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 132</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -5979,9 +5979,15 @@ async function ckeCarregar(){
   let url = ckeBase() + '/items?$expand=fields&$top=999', todas = [];
   while (url) { const d = await graphGet(url); todas = todas.concat(d.value || []); url = d['@odata.nextLink'] || null; }
   const grupos = {};
+  // mesma regra do backend: título "TESOURA - algo" pertence ao perfil TESOURA (se o prefixo aparece em 2+ itens), mesmo com a coluna Perfil errada
+  const contaPref = {};
+  const perfilBruto = function(f){ let pf = ckeTxt(ckeValor(f, 'Perfil')); if (!pf) { const ep = ckeTxt(ckeValor(f, 'EhItemDeParada')); if (ep && !/^(sim|nao|não|true|false|0|1)$/i.test(ep)) pf = ep; } return pf; };
+  todas.forEach(function(it){ const f = it.fields || {}; if (!perfilBruto(f)) return; const m = ckeTxt(f.Title).match(/^([A-Za-zÀ-ú0-9]+)\s+-\s+/); if (m) { const k = m[1].toUpperCase(); contaPref[k] = (contaPref[k] || 0) + 1; } });
   todas.forEach(function(it){
     const f = it.fields || {};
-    const perfil = ckeTxt(ckeValor(f, 'Perfil'));
+    let perfil = perfilBruto(f);
+    const mp = perfil && ckeTxt(f.Title).match(/^([A-Za-zÀ-ú0-9]+)\s+-\s+/);
+    if (mp && contaPref[mp[1].toUpperCase()] >= 2) perfil = mp[1].toUpperCase();
     if (!perfil || !ckeTxt(f.Title)) return;
     let titulo = ckeTxt(f.Title);
     const imp = /\(\s*ITEM\s+IMPEDITIVO\s*\)/i.test(titulo) || /impeditivo/i.test(titulo);
