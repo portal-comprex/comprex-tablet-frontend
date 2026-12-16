@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 125</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 126</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3911,6 +3911,10 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
         <input type="text" id="tablet-api-base" placeholder="https://seu-function-app.azurewebsites.net/api">
       </div>
       <h4 style="margin:0 0 10px">Operadores cadastrados</h4>
+      <div style="display:flex;gap:8px;align-items:center;margin:0 0 8px">
+        <input type="text" id="tablet-login-busca" placeholder="🔍 Pesquisar por nome ou usuário…" autocomplete="off" style="flex:1;padding:9px 12px;border:1.5px solid var(--linha,#d8dde3);border-radius:10px;font-size:13px">
+        <span id="tablet-login-busca-cont" style="font-size:11.5px;color:var(--cinza);white-space:nowrap"></span>
+      </div>
       <div id="tablet-login-lista"><div class="lista-vazia-dash">Carregando…</div></div>
       <div style="border:1px dashed var(--linha);border-radius:8px;padding:12px;margin-top:16px">
         <div style="font-size:12px;font-weight:700;color:var(--navy-t,var(--navy));margin-bottom:10px">+ Criar novo login de tablet</div>
@@ -5799,6 +5803,22 @@ function tabletAbasHtml(op){
     return '<label style="display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:600;text-transform:none;letter-spacing:0"><input type="checkbox" data-tablet-aba="' + a[0] + '" data-op="' + op.id + '"' + (abas.indexOf(a[0]) !== -1 ? ' checked' : '') + '> ' + a[1] + '</label>';
   }).join('') + '</span>';
 }
+function tabletLoginFiltrar(){
+  const campo = document.getElementById('tablet-login-busca'); if (!campo) return;
+  const n = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  const q = n(campo.value).trim();
+  const linhas = document.querySelectorAll('#tablet-login-lista .acessos-linha');
+  let vis = 0;
+  linhas.forEach(function(l){
+    const alvo = l.firstElementChild ? l.firstElementChild.querySelector('b') : null;
+    const usr = l.firstElementChild ? l.firstElementChild.textContent.split('usuário:')[1] || '' : '';
+    const ok = !q || n((alvo ? alvo.textContent : '') + ' ' + usr.split('\n')[0]).indexOf(q) !== -1 || n(l.firstElementChild ? l.firstElementChild.textContent : '').indexOf(q) !== -1;
+    l.style.display = ok ? '' : 'none'; if (ok) vis++;
+  });
+  const c = document.getElementById('tablet-login-busca-cont');
+  if (c) c.textContent = linhas.length ? (q ? vis + ' de ' + linhas.length : linhas.length + ' login(s)') : '';
+}
+document.getElementById('tablet-login-busca').addEventListener('input', tabletLoginFiltrar);
 async function tabletLoginCarregarLista(){
   const cont = document.getElementById('tablet-login-lista');
   cont.innerHTML = '<div class="lista-vazia-dash">Carregando…</div>';
@@ -5820,6 +5840,7 @@ async function tabletLoginCarregarLista(){
           '<button type="button" class="rel-btn-secundario" data-tablet-remover="' + op.id + '" data-nome="' + frotaEsc(op.nome) + '" style="padding:6px 10px;font-size:11.5px;color:var(--ru-t,var(--ru));border-color:var(--ru)">Remover</button>' +
         '</span></div>';
     }).join('');
+    tabletLoginFiltrar();
     cont.querySelectorAll('[data-tablet-aba]').forEach(function(cb){
       cb.onchange = async function(){
         const id = cb.dataset.op;
