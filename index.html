@@ -195,7 +195,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v29 · 16/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v30 · 16/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -573,7 +573,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v29 · 16/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v30 · 16/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -929,7 +929,9 @@ document.getElementById('chk-proximo').addEventListener('click', function(){ chk
 document.getElementById('chk-voltar').addEventListener('click', function(){ chkMostrarPasso('eq', true); });
 let chkCtx = { eq: null, impl: null }; // contexto atual: {def, perfil} / {def, perfil, codigo, descricao}
 function chkNorm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+let chkPerfisUltimo = 0;
 async function carregarPerfisChecklist(){
+  chkPerfisUltimo = Date.now();
   try { await carregarPerfisChecklistBase(); } finally {
     // se o operador já escolheu o equipamento antes dos perfis chegarem, refaz a lista
     try { if (chkCtx && chkCtx.semPerfil && chkPerfis) renderizarItensChecklist(); } catch(e){}
@@ -1050,6 +1052,8 @@ function renderizarItensChecklist(){
     el.style.display = el.textContent ? 'block' : 'none';
     chkCtx.modeloTxt = txt || desc;
   })();
+  // equipamento sem perfil: pode ser que o checklist tenha sido cadastrado depois do tablet abrir — recarrega os perfis (no máx. 1x a cada 15 s)
+  if (ctx.semPerfil && navigator.onLine && Date.now() - chkPerfisUltimo > 15000) carregarPerfisChecklist();
   const cont = document.getElementById('chk-itens');
   cont.innerHTML = ctx.semPerfil
     ? '<div style="padding:16px 12px;margin:8px 0;border:1.5px dashed #d92d20;border-radius:12px;background:#fef3f2;color:#b42318;font-weight:700;font-size:14px">⚠️ Este equipamento ainda não tem checklist cadastrado. Avise o planejamento de manutenção.</div>'
