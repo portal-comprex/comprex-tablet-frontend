@@ -195,7 +195,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v28 · 16/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v29 · 16/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -573,7 +573,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v28 · 16/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v29 · 16/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -930,6 +930,12 @@ document.getElementById('chk-voltar').addEventListener('click', function(){ chkM
 let chkCtx = { eq: null, impl: null }; // contexto atual: {def, perfil} / {def, perfil, codigo, descricao}
 function chkNorm(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
 async function carregarPerfisChecklist(){
+  try { await carregarPerfisChecklistBase(); } finally {
+    // se o operador já escolheu o equipamento antes dos perfis chegarem, refaz a lista
+    try { if (chkCtx && chkCtx.semPerfil && chkPerfis) renderizarItensChecklist(); } catch(e){}
+  }
+}
+async function carregarPerfisChecklistBase(){
   const sessao = sessaoAtual();
   if (navigator.onLine && sessao) {
     try {
@@ -957,12 +963,12 @@ function chkAcharPerfil(info){
   return melhor;
 }
 function chkResolverContexto(){
-  const geral = (dadosIniciais && dadosIniciais.checklist) || { itens: [], extraData: null };
+  const geral = { itens: [], extraData: null }; // não existe mais checklist geral: só por perfil do equipamento
   const cod = document.getElementById('chk-equipamento').value;
   const frota = (chkPerfis && chkPerfis.frota) || {};
   const info = cod ? frota[cod] : null;
   const perfil = chkAcharPerfil(info);
-  const ctx = { eq: { def: perfil ? { itens: perfil.itens, extraData: perfil.extraData } : geral, perfil: perfil ? perfil.nome : '' }, impl: null };
+  const ctx = { eq: { def: perfil ? { itens: perfil.itens, extraData: perfil.extraData } : geral, perfil: perfil ? perfil.nome : '' }, impl: null, semPerfil: !!(cod && !perfil) };
   if (info) {
     // implementos ligados a este equipamento: pelo ItemVinculado dele OU pelo ItemVinculado do implemento (apontando de volta)
     const cods = String(info.itemVinculado || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -1045,7 +1051,9 @@ function renderizarItensChecklist(){
     chkCtx.modeloTxt = txt || desc;
   })();
   const cont = document.getElementById('chk-itens');
-  cont.innerHTML = chkHtmlItens(ctx.eq.def, 'eq');
+  cont.innerHTML = ctx.semPerfil
+    ? '<div style="padding:16px 12px;margin:8px 0;border:1.5px dashed #d92d20;border-radius:12px;background:#fef3f2;color:#b42318;font-weight:700;font-size:14px">⚠️ Este equipamento ainda não tem checklist cadastrado. Avise o planejamento de manutenção.</div>'
+    : (!document.getElementById('chk-equipamento').value ? '<div style="padding:12px 4px;color:var(--cinza);font-size:13px">Selecione o equipamento para ver o checklist.</div>' : chkHtmlItens(ctx.eq.def, 'eq'));
   chkLigarItens(cont, ctx.eq.def, 'eq', chkRespostas);
   const wrap = document.getElementById('chk-impl-wrap');
   if (ctx.impl) {
@@ -1087,7 +1095,7 @@ function atualizarProgressoChecklist(){
   document.getElementById('chk-eq-cont').textContent = nEq + '/' + totEq;
   document.getElementById('chk-eq-mini').style.width = pEq + '%';
   document.getElementById('chk-eq-cab').classList.toggle('completo', totEq > 0 && nEq === totEq);
-  document.getElementById('chk-eq-titulo').textContent = '🚜 ' + (ctx.eq.perfil ? 'Perfil ' + ctx.eq.perfil.split('|')[0].trim() : 'Checklist geral');
+  document.getElementById('chk-eq-titulo').textContent = '🚜 ' + (ctx.eq.perfil ? 'Perfil ' + ctx.eq.perfil.split('|')[0].trim() : 'Checklist');
   document.getElementById('chk-eq-div-txt').textContent = 'Checklist do equipamento' + (document.getElementById('chk-equipamento').value ? ' — ' + document.getElementById('chk-equipamento').value + (chkCtx.modeloTxt ? ' · ' + chkCtx.modeloTxt.split(' — ')[0] : '') : '');
   document.getElementById('chk-impl-cont').textContent = nImpl + '/' + totImpl;
   document.getElementById('chk-impl-mini').style.width = pImpl + '%';
@@ -1116,6 +1124,7 @@ function validarChecklistCompleto(){
   const extraOk = chkExtraOk(ctx.eq.def, 'eq') && (!ctx.impl || chkExtraOk(ctx.impl.def, 'impl'));
   let mensagem;
   if (!equipamento) mensagem = 'Selecione o equipamento para começar.';
+  else if (ctx.semPerfil) mensagem = 'Este equipamento ainda não tem checklist cadastrado.';
   else if (!horimetro) mensagem = 'Informe o horímetro.';
   else if (!local) mensagem = 'Selecione o local.';
   else if (!itensOk) mensagem = 'Responda todos os itens do checklist (' + (nEq + nImpl) + '/' + (totalEq + totalImpl) + ').';
