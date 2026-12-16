@@ -1232,6 +1232,31 @@
   .hist-tabela tbody tr:hover td{background:#f3f5f6}
   .hist-tabela tr.linha-parar:hover td{background:#f7d9d4}
   .hist-tabela tr.linha-atencao:hover td{background:#faead0}
+
+  /* ---- Editor de checklists por perfil ---- */
+  #ckedit-overlay .hist-detalhe-modal{max-width:1000px;width:96vw}
+  .cke-barra{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .cke-barra select{padding:8px 10px;border:1.5px solid var(--linha,#d8dde3);border-radius:8px;font:inherit;min-width:230px;background:var(--card);color:var(--tinta)}
+  .cke-btn{font:inherit;font-size:12.5px;padding:7px 12px;border:1px solid #8aa0b8;background:var(--card);color:var(--tinta);border-radius:6px;cursor:pointer}
+  .cke-btn:hover{background:#e8f0fa} body.tema-escuro .cke-btn:hover{background:#243447}
+  .cke-btn.prim{background:#0f2e52;color:#fff;border-color:#0f2e52;font-weight:700}
+  .cke-btn.prim:disabled{opacity:.45;cursor:default}
+  .cke-btn.perigo{color:#b42318;border-color:#e0a9a3}
+  .cke-item{border:1px solid var(--linha,#d8dde3);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:var(--card)}
+  .cke-item.novo{border-color:#2f9e5b;box-shadow:inset 3px 0 0 #2f9e5b}
+  .cke-item.mudou{border-color:#c79a3a;box-shadow:inset 3px 0 0 #c79a3a}
+  .cke-l1{display:flex;gap:8px;align-items:center}
+  .cke-n{min-width:26px;text-align:center;font-weight:800;color:var(--cinza);font-size:13px}
+  .cke-item input[type=text]{padding:7px 9px;border:1.5px solid var(--linha,#d8dde3);border-radius:7px;font:inherit;font-size:13px;background:var(--card);color:var(--tinta);width:100%;box-sizing:border-box}
+  .cke-l2{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+  .cke-l2 label,.cke-l3 label{display:block;font-size:10.5px;font-weight:700;color:var(--cinza);margin-bottom:2px;text-transform:uppercase}
+  .cke-l2 .ok label{color:#1b7a43}.cke-l2 .at label{color:#a8761a}.cke-l2 .ru label{color:#b3453a}
+  .cke-l3{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:12.5px}
+  .cke-l3 input[type=text]{width:auto;min-width:180px}
+  .cke-mini{border:1px solid var(--linha,#d8dde3);background:var(--card);color:var(--tinta);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:14px;flex:none}
+  .cke-mini:disabled{opacity:.3;cursor:default}
+  #cke-msg{font-size:12.5px;margin:8px 0;min-height:18px}
+  @media(max-width:700px){.cke-l2{grid-template-columns:1fr 1fr}}
   .hist-detalhe-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
     z-index:600;justify-content:center;align-items:center;padding:20px}
   /* O detalhe de um checklist precisa ficar acima do painel lateral do
@@ -2162,12 +2187,13 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
         <div class="sidebar-item acao" id="btn-abrir-cadastro-implemento">Implemento</div>
         <div class="sidebar-item acao" id="btn-abrir-acessos">Gerenciar Acessos</div>
         <div class="sidebar-item acao" id="btn-abrir-tablet-login">Login Tablet (Operadores)</div>
+        <div class="sidebar-item acao" id="btn-abrir-ckedit">Checklists (itens por perfil)</div>
       </div>
     </div>
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 129</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 130</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3893,6 +3919,35 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </div>
   </div>
 </div>
+<div class="hist-detalhe-overlay" id="ckedit-overlay">
+  <div class="hist-detalhe-modal">
+    <div class="hist-detalhe-header">
+      <h3>✅ Checklists por perfil (itens)</h3>
+      <button class="modal-fechar" id="ckedit-fechar" style="color:#1a2430">✕</button>
+    </div>
+    <div class="hist-detalhe-corpo">
+      <div style="font-size:12px;color:var(--cinza);margin-bottom:12px">
+        Cada <b>perfil</b> é o checklist de um modelo (ex.: DX360, VOLVO 220) ou de um implemento (ex.: TESOURA). O tablet usa o perfil cujo nome aparece na marca, modelo ou descrição do equipamento.
+        Para vários nomes, separe com <b>|</b> (ex.: <i>VOLVO 220 | EC220</i>). As respostas de cada item são separadas por vírgula. As alterações valem no tablet na próxima vez que ele carregar.
+      </div>
+      <div class="cke-barra">
+        <select id="cke-perfil"></select>
+        <button class="cke-btn" id="cke-novo-perfil" title="Cria um perfil vazio">➕ Novo perfil</button>
+        <button class="cke-btn" id="cke-dup-perfil" title="Cria um perfil novo com os mesmos itens deste">📋 Duplicar</button>
+        <button class="cke-btn" id="cke-ren-perfil" title="Muda o nome do perfil (vale para todos os itens)">✏️ Renomear</button>
+        <button class="cke-btn perigo" id="cke-del-perfil" title="Apaga o perfil inteiro">🗑 Excluir perfil</button>
+      </div>
+      <div id="cke-lista"><div class="lista-vazia-dash">Carregando…</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button class="cke-btn" id="cke-add">➕ Adicionar item</button>
+        <span style="flex:1"></span>
+        <span id="cke-resumo" style="font-size:12px;color:var(--cinza)"></span>
+        <button class="cke-btn prim" id="cke-salvar" disabled>💾 Salvar alterações</button>
+      </div>
+      <div id="cke-msg"></div>
+    </div>
+  </div>
+</div>
 <div class="hist-detalhe-overlay" id="tablet-login-overlay">
   <div class="hist-detalhe-modal" style="max-width:600px">
     <div class="hist-detalhe-header">
@@ -4496,6 +4551,7 @@ async function entrarComoLogado(conta){
     document.getElementById('submenu-cadastrar').style.display = 'none';
     document.getElementById('btn-abrir-acessos').style.display = 'none';
     document.getElementById('btn-abrir-tablet-login').style.display = 'none';
+    document.getElementById('btn-abrir-ckedit').style.display = 'none';
   }
   // E-mail do dia: só administradores montam e enviam.
   document.getElementById('status-eq-email-dia').style.display = usuarioEhAdmin(conta) ? '' : 'none';
@@ -4758,6 +4814,7 @@ async function iniciarAplicacao(){
     document.getElementById('submenu-cadastrar').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-acessos').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-tablet-login').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
+    document.getElementById('btn-abrir-ckedit').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('status-eq-email-dia').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     pdRenderizarParadas();
     atualizarTextosJanelaReincidencia();
@@ -5889,6 +5946,229 @@ async function tabletLoginCarregarLista(){
     cont.innerHTML = '<div class="lista-vazia-dash">⚠️ ' + frotaEsc(err.message) + '</div>';
   }
 }
+/* ---------------------------------------------------------------------
+   EDITOR DE CHECKLISTS POR PERFIL — lê/grava a lista "ItensChecklist" (só administradores)
+   --------------------------------------------------------------------- */
+const CKE = { cols: null, tipos: {}, perfil: '', perfis: [], itens: [], removidos: [], carregado: false, ocupado: false };
+const CKE_SUF = ' (ITEM IMPEDITIVO)';
+function ckeNorm(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+function ckeTxt(v){ return String(v == null ? '' : v).trim(); }
+/** nome interno da coluna (a lista pode usar field_N): procura pelo nome de exibição, depois por prefixo */
+function ckeCol(nome){
+  if (nome === 'Title') return 'Title';
+  const n = ckeNorm(nome), cs = CKE.cols || [];
+  let c = cs.find(function(x){ return ckeNorm(x.displayName) === n; }) || cs.find(function(x){ return ckeNorm(x.name) === n; }) || cs.find(function(x){ return ckeNorm(x.displayName).indexOf(n) === 0; });
+  return c ? c.name : nome;
+}
+function ckeValor(f, nome){ const k = ckeCol(nome); return f[k] !== undefined ? f[k] : f[nome]; }
+function ckeConverte(nome, v){
+  const k = ckeCol(nome), c = (CKE.cols || []).find(function(x){ return x.name === k; }) || {};
+  if (c.number) return v === '' || v == null ? null : Number(v);
+  if (c.boolean) return /^(sim|true|1)$/i.test(String(v));
+  return v === '' ? null : v;
+}
+async function ckeGraphDelete(url){
+  const token = await graphToken();
+  const r = await fetch(url, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok && r.status !== 404) throw new Error('Erro ' + r.status + ' ao apagar');
+}
+function ckeBase(){ return GRAPH + '/sites/' + SITE_ID + '/lists/' + LISTA_ITENS_CHECKLIST_ID; }
+async function ckeCarregar(){
+  const cd = await graphGet(ckeBase() + '/columns?$top=500');
+  CKE.cols = (cd.value || []).map(function(c){ return { name: c.name, displayName: c.displayName, number: !!c.number, boolean: !!c.boolean }; });
+  let url = ckeBase() + '/items?$expand=fields&$top=999', todas = [];
+  while (url) { const d = await graphGet(url); todas = todas.concat(d.value || []); url = d['@odata.nextLink'] || null; }
+  const grupos = {};
+  todas.forEach(function(it){
+    const f = it.fields || {};
+    const perfil = ckeTxt(ckeValor(f, 'Perfil'));
+    if (!perfil || !ckeTxt(f.Title)) return;
+    let titulo = ckeTxt(f.Title);
+    const imp = /\(\s*ITEM\s+IMPEDITIVO\s*\)/i.test(titulo) || /impeditivo/i.test(titulo);
+    titulo = titulo.replace(/\s*\(\s*ITEM\s+IMPEDITIVO\s*\)/i, '');
+    const o = {
+      id: it.id, titulo: titulo, imp: imp,
+      ordem: parseFloat(ckeValor(f, 'Ordem')) || 0,
+      boas: ckeTxt(ckeValor(f, 'RespostasBoas')), aten: ckeTxt(ckeValor(f, 'RespostasAtencao')), ruins: ckeTxt(ckeValor(f, 'RespostasRuins')), na: ckeTxt(ckeValor(f, 'RespostasNaoSeAplica')),
+      extra: ckeTxt(ckeValor(f, 'CampoExtraTipo')).toLowerCase() === 'data', rotulo: ckeTxt(ckeValor(f, 'CampoExtraRotulo')), opcSe: ckeTxt(ckeValor(f, 'CampoExtraOpcionalSe'))
+    };
+    o.orig = JSON.stringify({ t: o.titulo, imp: o.imp, b: o.boas, a: o.aten, r: o.ruins, n: o.na, e: o.extra, rl: o.rotulo, os: o.opcSe, p: perfil });
+    o.origOrdem = o.ordem;
+    (grupos[perfil] = grupos[perfil] || []).push(o);
+  });
+  Object.keys(grupos).forEach(function(p){ grupos[p].sort(function(a, b){ return a.ordem - b.ordem; }); });
+  CKE.grupos = grupos; CKE.perfis = Object.keys(grupos).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+  CKE.carregado = true;
+}
+function ckeSujo(){
+  if (CKE.removidos.length) return true;
+  return CKE.itens.some(function(o, i){ return !o.id || ckeAssinatura(o) !== o.orig || (i + 1) !== o.origOrdem; });
+}
+function ckeAssinatura(o){ return JSON.stringify({ t: ckeTxt(o.titulo), imp: !!o.imp, b: ckeTxt(o.boas), a: ckeTxt(o.aten), r: ckeTxt(o.ruins), n: ckeTxt(o.na), e: !!o.extra, rl: o.extra ? ckeTxt(o.rotulo) : '', os: o.extra ? ckeTxt(o.opcSe) : '', p: CKE.perfil }); }
+function ckeSelecionarPerfil(nome){
+  CKE.perfil = nome; CKE.removidos = [];
+  CKE.itens = ((CKE.grupos && CKE.grupos[nome]) || []).map(function(o){ return Object.assign({}, o); });
+  ckeRender();
+}
+function ckeRenderPerfis(){
+  const sel = document.getElementById('cke-perfil');
+  const lista = CKE.perfis.slice();
+  if (CKE.perfil && lista.indexOf(CKE.perfil) === -1) lista.push(CKE.perfil);
+  sel.innerHTML = lista.length ? lista.map(function(p){ return '<option value="' + frotaEsc(p) + '">' + frotaEsc(p) + '</option>'; }).join('') : '<option value="">(nenhum perfil)</option>';
+  sel.value = CKE.perfil;
+}
+function ckeRender(){
+  ckeRenderPerfis();
+  const cont = document.getElementById('cke-lista');
+  if (!CKE.perfil) { cont.innerHTML = '<div class="lista-vazia-dash">Nenhum perfil ainda. Use “➕ Novo perfil”.</div>'; }
+  else if (!CKE.itens.length) { cont.innerHTML = '<div class="lista-vazia-dash">Este perfil ainda não tem itens. Use “➕ Adicionar item”.</div>'; }
+  else cont.innerHTML = CKE.itens.map(function(o, i){
+    const mudou = o.id && (ckeAssinatura(o) !== o.orig || (i + 1) !== o.origOrdem);
+    const campo = function(cls, rot, k, ph){ return '<div class="' + cls + '"><label>' + rot + '</label><input type="text" data-i="' + i + '" data-k="' + k + '" value="' + frotaEsc(o[k]) + '" placeholder="' + ph + '"></div>'; };
+    return '<div class="cke-item' + (!o.id ? ' novo' : (mudou ? ' mudou' : '')) + '">' +
+      '<div class="cke-l1"><span class="cke-n">' + (i + 1) + '</span><input type="text" data-i="' + i + '" data-k="titulo" value="' + frotaEsc(o.titulo) + '" placeholder="Título do item">' +
+      '<button type="button" class="cke-mini" data-acao="sobe" data-i="' + i + '" title="Subir"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="cke-mini" data-acao="desce" data-i="' + i + '" title="Descer"' + (i === CKE.itens.length - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="cke-mini" data-acao="apaga" data-i="' + i + '" title="Apagar item" style="color:#b42318">🗑</button></div>' +
+      '<div class="cke-l2">' + campo('ok', 'Bom / OK', 'boas', 'ex.: OK, MÁXIMO') + campo('at', 'Atenção', 'aten', 'ex.: DESGASTE') + campo('ru', 'Ruim', 'ruins', 'ex.: VAZANDO') + campo('', 'Não se aplica', 'na', 'ex.: NÃO POSSUI') + '</div>' +
+      '<div class="cke-l3"><label style="display:flex;gap:5px;align-items:center;margin:0;text-transform:none;font-size:12.5px;color:var(--tinta)"><input type="checkbox" data-i="' + i + '" data-k="imp"' + (o.imp ? ' checked' : '') + '> ⛔ Item impeditivo</label>' +
+      '<label style="display:flex;gap:5px;align-items:center;margin:0;text-transform:none;font-size:12.5px;color:var(--tinta)"><input type="checkbox" data-i="' + i + '" data-k="extra"' + (o.extra ? ' checked' : '') + '> 📅 Pede uma data (ex.: validade)</label>' +
+      (o.extra ? '<div><label>Nome da data</label><input type="text" data-i="' + i + '" data-k="rotulo" value="' + frotaEsc(o.rotulo) + '" placeholder="ex.: Validade do extintor"></div><div><label>Dispensa a data se responder</label><input type="text" data-i="' + i + '" data-k="opcSe" value="' + frotaEsc(o.opcSe) + '" placeholder="ex.: NÃO POSSUI"></div>' : '') +
+      '</div></div>';
+  }).join('');
+  ckeAtualizarBarra();
+}
+function ckeAtualizarBarra(){
+  const sujo = ckeSujo();
+  document.getElementById('cke-salvar').disabled = !sujo || CKE.ocupado;
+  const novos = CKE.itens.filter(function(o){ return !o.id; }).length, apag = CKE.removidos.length;
+  const mud = CKE.itens.filter(function(o, i){ return o.id && (ckeAssinatura(o) !== o.orig || (i + 1) !== o.origOrdem); }).length;
+  document.getElementById('cke-resumo').textContent = CKE.itens.length + ' itens' + (sujo ? ' · pendente: ' + novos + ' novo(s), ' + mud + ' alterado(s), ' + apag + ' apagado(s)' : '');
+}
+function ckeMsg(t, erro){ const m = document.getElementById('cke-msg'); m.textContent = t || ''; m.style.color = erro ? '#b42318' : '#1b7a43'; }
+function ckeValidar(){
+  const extras = CKE.itens.filter(function(o){ return o.extra; }).length;
+  for (let i = 0; i < CKE.itens.length; i++) {
+    const o = CKE.itens[i];
+    if (!ckeTxt(o.titulo)) return 'O item ' + (i + 1) + ' está sem título.';
+    if (!ckeTxt(o.boas) && !ckeTxt(o.aten) && !ckeTxt(o.ruins) && !ckeTxt(o.na)) return 'O item ' + (i + 1) + ' (' + ckeTxt(o.titulo) + ') precisa de pelo menos uma resposta.';
+    if (o.extra && !ckeTxt(o.rotulo)) return 'O item ' + (i + 1) + ' pede data: preencha o nome da data.';
+  }
+  if (extras > 1) return 'Só um item por perfil pode pedir data (hoje há ' + extras + ').';
+  return '';
+}
+function ckeCamposDe(o, i){
+  const titulo = ckeTxt(o.titulo) + (o.imp ? CKE_SUF : '');
+  return {
+    Title: titulo, Ordem: i + 1, RespostasBoas: ckeTxt(o.boas), RespostasAtencao: ckeTxt(o.aten), RespostasRuins: ckeTxt(o.ruins), RespostasNaoSeAplica: ckeTxt(o.na),
+    CampoExtraTipo: o.extra ? 'Data' : '', CampoExtraRotulo: o.extra ? ckeTxt(o.rotulo) : '', CampoExtraOpcionalSe: o.extra ? ckeTxt(o.opcSe) : '', Perfil: CKE.perfil
+  };
+}
+function ckeParaGraph(campos, soPreenchidos){
+  const out = {};
+  Object.keys(campos).forEach(function(n){
+    const v = campos[n];
+    if (soPreenchidos && (v === '' || v == null)) return;
+    out[ckeCol(n)] = n === 'Title' ? v : ckeConverte(n, v);
+  });
+  return out;
+}
+async function ckeSalvar(){
+  const erro = ckeValidar();
+  if (erro) { ckeMsg('⚠️ ' + erro, true); return; }
+  CKE.ocupado = true; ckeAtualizarBarra(); ckeMsg('Salvando…');
+  let feitos = 0, falhas = [];
+  const base = ckeBase();
+  try {
+    for (const id of CKE.removidos) { try { await ckeGraphDelete(base + '/items/' + id); feitos++; } catch (e) { falhas.push('apagar: ' + e.message); } }
+    for (let i = 0; i < CKE.itens.length; i++) {
+      const o = CKE.itens[i];
+      try {
+        if (!o.id) {
+          const campos = ckeCamposDe(o, i); campos.Ativo = 'Não'; campos.Obrigatorio = 'Sim';
+          await graphPost(base + '/items', { fields: ckeParaGraph(campos, true) }); feitos++;
+        } else if (ckeAssinatura(o) !== o.orig || (i + 1) !== o.origOrdem) {
+          await graphPatch(base + '/items/' + o.id + '/fields', ckeParaGraph(ckeCamposDe(o, i), false)); feitos++;
+        }
+      } catch (e) { falhas.push('item ' + (i + 1) + ': ' + e.message); }
+      ckeMsg('Salvando… ' + (i + 1) + '/' + CKE.itens.length);
+    }
+  } finally { CKE.ocupado = false; }
+  const atual = CKE.perfil;
+  try { await ckeCarregar(); } catch (e) { falhas.push('recarregar: ' + e.message); }
+  CKE.perfil = atual; ckeSelecionarPerfil(CKE.perfis.indexOf(atual) !== -1 ? atual : (CKE.perfis[0] || ''));
+  if (falhas.length) ckeMsg('⚠️ Salvo com problemas (' + falhas.length + '): ' + falhas.slice(0, 2).join(' | '), true);
+  else ckeMsg('✔ Salvo! O tablet pega as mudanças na próxima vez que carregar o checklist.');
+}
+async function ckeAbrir(){
+  const ov = document.getElementById('ckedit-overlay'); ov.classList.add('aberto');
+  document.getElementById('cke-lista').innerHTML = '<div class="lista-vazia-dash">Carregando…</div>'; ckeMsg('');
+  try {
+    await ckeCarregar();
+    ckeSelecionarPerfil(CKE.perfis.indexOf(CKE.perfil) !== -1 ? CKE.perfil : (CKE.perfis[0] || ''));
+  } catch (e) { document.getElementById('cke-lista').innerHTML = '<div class="lista-vazia-dash">⚠️ ' + frotaEsc(e.message) + '</div>'; }
+}
+function ckeConfirmaDescartar(){ return !ckeSujo() || confirm('Há alterações não salvas. Descartar?'); }
+document.getElementById('btn-abrir-ckedit').onclick = ckeAbrir;
+document.getElementById('ckedit-fechar').onclick = function(){ if (!ckeConfirmaDescartar()) return; document.getElementById('ckedit-overlay').classList.remove('aberto'); };
+document.getElementById('cke-perfil').onchange = function(){
+  if (!ckeConfirmaDescartar()) { this.value = CKE.perfil; return; }
+  ckeSelecionarPerfil(this.value); ckeMsg('');
+};
+document.getElementById('cke-lista').addEventListener('input', function(e){
+  const t = e.target, i = Number(t.dataset.i), k = t.dataset.k; if (isNaN(i) || !k || !CKE.itens[i]) return;
+  CKE.itens[i][k] = t.type === 'checkbox' ? t.checked : t.value;
+  if (t.type === 'checkbox') ckeRender();
+  else { ckeAtualizarBarra(); const card = t.closest('.cke-item'); if (card && CKE.itens[i].id) card.classList.toggle('mudou', ckeAssinatura(CKE.itens[i]) !== CKE.itens[i].orig || (i + 1) !== CKE.itens[i].origOrdem); }
+});
+document.getElementById('cke-lista').addEventListener('click', function(e){
+  const b = e.target.closest('[data-acao]'); if (!b) return;
+  const i = Number(b.dataset.i), a = b.dataset.acao, L = CKE.itens;
+  if (a === 'sobe' && i > 0) { const x = L[i]; L[i] = L[i - 1]; L[i - 1] = x; }
+  else if (a === 'desce' && i < L.length - 1) { const x = L[i]; L[i] = L[i + 1]; L[i + 1] = x; }
+  else if (a === 'apaga') { if (!confirm('Apagar o item "' + (ckeTxt(L[i].titulo) || (i + 1)) + '"? Só vale depois de salvar.')) return; const r = L.splice(i, 1)[0]; if (r.id) CKE.removidos.push(r.id); }
+  ckeRender();
+});
+document.getElementById('cke-add').onclick = function(){
+  if (!CKE.perfil) { ckeMsg('Crie ou escolha um perfil primeiro.', true); return; }
+  CKE.itens.push({ id: null, titulo: '', imp: false, boas: 'OK', aten: '', ruins: '', na: '', extra: false, rotulo: '', opcSe: '', orig: '', origOrdem: 0 });
+  ckeRender();
+  const c = document.getElementById('cke-lista'); const ult = c.querySelector('.cke-item:last-child input'); if (ult) { ult.scrollIntoView({ block: 'center' }); ult.focus(); }
+};
+function ckePedirNome(msg, padrao){
+  const n = prompt(msg, padrao || ''); if (n == null) return '';
+  const nome = ckeTxt(n).toUpperCase();
+  if (!nome) return '';
+  if (CKE.perfis.some(function(p){ return ckeNorm(p) === ckeNorm(nome); }) && ckeNorm(nome) !== ckeNorm(padrao || '#')) { ckeMsg('Já existe um perfil com esse nome.', true); return ''; }
+  return nome;
+}
+document.getElementById('cke-novo-perfil').onclick = function(){
+  if (!ckeConfirmaDescartar()) return;
+  const nome = ckePedirNome('Nome do novo perfil (use | para vários nomes, ex.: VOLVO 220 | EC220):'); if (!nome) return;
+  CKE.perfil = nome; CKE.removidos = []; CKE.itens = [{ id: null, titulo: '', imp: false, boas: 'OK', aten: '', ruins: '', na: '', extra: false, rotulo: '', opcSe: '', orig: '', origOrdem: 0 }];
+  ckeRender(); ckeMsg('Perfil novo — preencha os itens e clique em Salvar.');
+};
+document.getElementById('cke-dup-perfil').onclick = function(){
+  if (!CKE.perfil || !ckeConfirmaDescartar()) return;
+  const origem = CKE.itens.slice();
+  const nome = ckePedirNome('Nome do perfil novo (cópia de "' + CKE.perfil + '"):'); if (!nome) return;
+  CKE.perfil = nome; CKE.removidos = [];
+  CKE.itens = origem.map(function(o){ return Object.assign({}, o, { id: null, orig: '', origOrdem: 0 }); });
+  ckeRender(); ckeMsg('Cópia criada — ajuste os itens e clique em Salvar.');
+};
+document.getElementById('cke-ren-perfil').onclick = function(){
+  if (!CKE.perfil) return;
+  const nome = ckePedirNome('Novo nome do perfil:', CKE.perfil); if (!nome || nome === CKE.perfil) return;
+  CKE.perfil = nome; ckeRender(); ckeMsg('Nome alterado — clique em Salvar para gravar em todos os itens.');
+};
+document.getElementById('cke-del-perfil').onclick = function(){
+  if (!CKE.perfil) return;
+  const gravados = (CKE.grupos && CKE.grupos[CKE.perfil]) || [];
+  if (!confirm('Excluir o perfil "' + CKE.perfil + '" com todos os ' + CKE.itens.length + ' itens? Só vale depois de salvar.')) return;
+  CKE.itens.forEach(function(o){ if (o.id) CKE.removidos.push(o.id); });
+  CKE.itens = []; ckeRender(); ckeMsg('Itens marcados para exclusão — clique em Salvar para confirmar.');
+};
+document.getElementById('cke-salvar').onclick = ckeSalvar;
 let tabletLoginIntervaloAtualizacao = null;
 document.getElementById('btn-abrir-tablet-login').onclick = function(){
   document.getElementById('tablet-api-base').value = CONFIG.apiTabletBase || '';
