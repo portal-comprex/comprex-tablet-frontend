@@ -195,7 +195,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v27 · 16/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v28 · 16/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -383,17 +383,21 @@
     </div>
     <!-- -------- INSPEÇÃO DE IMPLEMENTO (TESOURA) -------- -->
     <div id="aba-inspecao" style="display:none">
+      <div class="campo" style="margin-bottom:8px">
+        <label>Implemento a inspecionar</label>
+        <div class="insp-tipos" id="insp-impls"></div>
+      </div>
       <div class="card chk-compacto">
         <div class="equip-cabecalho">
           <div class="equip-foto-mini" id="insp-foto">✂️</div>
           <div class="campo" style="margin-bottom:0">
-            <label>Tesoura</label>
+            <label id="insp-lbl-imp">Tesoura</label>
             <div id="insp-combo-tes"></div>
           </div>
         </div>
         <div class="chk-equip-info" id="insp-info"></div>
         <div class="campo" style="margin-bottom:10px">
-          <label>Equipamento onde está montada</label>
+          <label>Equipamento onde está montado(a)</label>
           <div id="insp-combo-eq"></div>
         </div>
         <div class="grid2">
@@ -569,7 +573,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v27 · 16/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v28 · 16/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1050,7 +1054,7 @@ function renderizarItensChecklist(){
     c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
     chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
     wrap.classList.remove('fechado');
-    document.getElementById('chk-impl-div-txt').textContent = 'Implemento — checklist da ' + ctx.impl.perfil.toLowerCase();
+    document.getElementById('chk-impl-div-txt').textContent = 'Implemento — checklist da ' + ctx.impl.perfil.split('|')[0].trim().toLowerCase();
   } else {
     document.getElementById('chk-itens-impl').innerHTML = '';
   }
@@ -1083,7 +1087,7 @@ function atualizarProgressoChecklist(){
   document.getElementById('chk-eq-cont').textContent = nEq + '/' + totEq;
   document.getElementById('chk-eq-mini').style.width = pEq + '%';
   document.getElementById('chk-eq-cab').classList.toggle('completo', totEq > 0 && nEq === totEq);
-  document.getElementById('chk-eq-titulo').textContent = '🚜 ' + (ctx.eq.perfil ? 'Perfil ' + ctx.eq.perfil : 'Checklist geral');
+  document.getElementById('chk-eq-titulo').textContent = '🚜 ' + (ctx.eq.perfil ? 'Perfil ' + ctx.eq.perfil.split('|')[0].trim() : 'Checklist geral');
   document.getElementById('chk-eq-div-txt').textContent = 'Checklist do equipamento' + (document.getElementById('chk-equipamento').value ? ' — ' + document.getElementById('chk-equipamento').value + (chkCtx.modeloTxt ? ' · ' + chkCtx.modeloTxt.split(' — ')[0] : '') : '');
   document.getElementById('chk-impl-cont').textContent = nImpl + '/' + totImpl;
   document.getElementById('chk-impl-mini').style.width = pImpl + '%';
@@ -1787,6 +1791,15 @@ const INSP_ITENS = {
     'Inspeção e ajuste das válvulas do bloco hidráulico (verificar torque correto)'
   ]
 };
+const INSP_IMPLS = [
+  { nome: 'TESOURA HIDRÁULICA SUCATEIRA', curto: 'tesoura', icone: '✂️', re: /tesoura/i, itens: INSP_ITENS },
+  { nome: 'GARRA HIDRÁULICA SUCATEIRA', curto: 'garra', icone: '🦾', re: /garra/i, itens: null },
+  { nome: 'ROMPEDOR HIDRÁULICO', curto: 'rompedor', icone: '🔨', re: /rompedor|martelo/i, itens: null },
+  { nome: 'CAÇAMBA BRITADORA', curto: 'caçamba britadora', icone: '🪣', re: /britador/i, itens: null },
+  { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: null }
+];
+let inspImpl = INSP_IMPLS[0];
+function inspLista(tipo){ return (inspImpl.itens && inspImpl.itens[tipo]) || []; }
 let inspTipo = '', inspResp = {}, inspTes = '', inspEq = '', inspComboTes = null, inspComboEq = null;
 
 // Campo de busca com lista (digitar para filtrar, ou tocar na seta para abrir tudo).
@@ -1841,8 +1854,8 @@ function inspFrotas(){ return (dadosIniciais && dadosIniciais.frotas) || []; }
 function inspVinc(cod){ const f = chkPerfis && chkPerfis.frota && chkPerfis.frota[cod]; return String((f && f.itemVinculado) || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean); }
 function inspTesouras(){
   const imp = inspFrotas().filter(function(f){ return String(f.tipoItem).toLowerCase() === 'implemento'; });
-  const tes = imp.filter(function(f){ return /tesoura/i.test(f.descricao || ''); });
-  return (tes.length ? tes : imp).slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }); });
+  const tes = imp.filter(function(f){ return inspImpl.re.test(f.descricao || '') || inspImpl.re.test(f.nome || ''); });
+  return ((tes.length || inspImpl.curto !== 'tesoura') ? tes : imp).slice().sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }); });
 }
 function inspEquipamentos(){
   return inspFrotas().filter(function(f){ return String(f.tipoItem).toLowerCase() !== 'implemento'; }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }); });
@@ -1874,21 +1887,43 @@ function inspPreencher(){
     inspComboEq = comboCriar(document.getElementById('insp-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: inspEquipamentos, onEscolher: function(cod, it){
       inspEq = cod; if (it) inspPreencherLocal(it.local); inspValidar();
     } });
-    const t = document.getElementById('insp-tipos');
-    t.innerHTML = Object.keys(INSP_ITENS).map(function(k){ return '<button type="button" class="insp-tipo" data-tipo="' + k + '">' + k + '</button>'; }).join('');
-    t.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){ inspEscolherTipo(b.dataset.tipo); }; });
+    const im = document.getElementById('insp-impls');
+    im.innerHTML = INSP_IMPLS.map(function(x, k){ return '<button type="button" class="insp-tipo insp-impl" data-k="' + k + '">' + x.icone + ' ' + x.nome + '</button>'; }).join('');
+    im.querySelectorAll('.insp-impl').forEach(function(b){ b.onclick = function(){ inspEscolherImpl(Number(b.dataset.k)); }; });
+    inspRenderTipos();
     document.getElementById('insp-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); inspValidar(); });
     sel.addEventListener('change', inspValidar);
     document.getElementById('insp-aviso').addEventListener('click', inspIrPendente);
   }
 }
+function inspRenderTipos(){
+  document.querySelectorAll('.insp-impl').forEach(function(b){ b.classList.toggle('sel', INSP_IMPLS[Number(b.dataset.k)] === inspImpl); });
+  document.getElementById('insp-lbl-imp').textContent = inspImpl.nome.charAt(0) + inspImpl.nome.slice(1).toLowerCase();
+  document.getElementById('insp-foto').textContent = inspImpl.icone;
+  const t = document.getElementById('insp-tipos');
+  if (!inspImpl.itens) {
+    t.innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:6px 2px">Checklist de inspeção da ' + inspImpl.nome.toLowerCase() + ' ainda em preparação.</div>';
+  } else {
+    t.innerHTML = Object.keys(inspImpl.itens).map(function(k){ return '<button type="button" class="insp-tipo" data-tipo="' + k + '">' + k + '</button>'; }).join('');
+    t.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){ inspEscolherTipo(b.dataset.tipo); }; });
+  }
+  document.getElementById('insp-div-txt').textContent = 'Inspeção — ' + inspImpl.curto;
+}
+function inspEscolherImpl(k){
+  if (INSP_IMPLS[k] === inspImpl) return;
+  const hor = document.getElementById('insp-horimetro').value;
+  inspImpl = INSP_IMPLS[k];
+  inspLimpar();
+  document.getElementById('insp-horimetro').value = hor;
+  inspValidar();
+}
 function inspEscolherTipo(tipo){
   inspTipo = tipo; inspResp = {};
   document.querySelectorAll('.insp-tipo').forEach(function(b){ b.classList.toggle('sel', b.dataset.tipo === tipo); });
-  document.getElementById('insp-div-txt').textContent = 'Inspeção da tesoura — ' + tipo;
+  document.getElementById('insp-div-txt').textContent = 'Inspeção — ' + inspImpl.curto + ' — ' + tipo;
   document.getElementById('insp-cab').style.display = 'flex';
   const cont = document.getElementById('insp-itens');
-  cont.innerHTML = INSP_ITENS[tipo].map(function(t, i){
+  cont.innerHTML = inspLista(tipo).map(function(t, i){
     const op = INSP_OPCOES.map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
     return '<div class="item-check" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="Observação…" autocomplete="off"></div></div>';
   }).join('');
@@ -1902,7 +1937,7 @@ function inspEscolherTipo(tipo){
       item.classList.remove('pulso'); void item.offsetWidth; item.classList.add('pulso');
       inspValidar();
       setTimeout(function(){
-        for (let k = i + 1; k < INSP_ITENS[inspTipo].length; k++) { if (!inspResp[k]) { document.getElementById('insp-item-' + k).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
+        for (let k = i + 1; k < inspLista(inspTipo).length; k++) { if (!inspResp[k]) { document.getElementById('insp-item-' + k).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
         document.getElementById('insp-enviar').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 260);
     };
@@ -1910,13 +1945,14 @@ function inspEscolherTipo(tipo){
   inspValidar();
 }
 function inspValidar(){
-  const total = inspTipo ? INSP_ITENS[inspTipo].length : 0, n = Object.keys(inspResp).length;
+  const total = inspTipo ? inspLista(inspTipo).length : 0, n = Object.keys(inspResp).length;
   document.getElementById('insp-cont').textContent = n + '/' + total;
   document.getElementById('insp-cab').classList.toggle('completo', total > 0 && n === total);
   document.getElementById('insp-progresso').style.width = (total ? Math.round(n / total * 100) : 0) + '%';
   const hor = document.getElementById('insp-horimetro').value.trim(), loc = document.getElementById('insp-local').value;
   let msg;
-  if (!inspTes) msg = 'Selecione a tesoura para começar.';
+  if (!inspImpl.itens) msg = 'Checklist deste implemento ainda não foi cadastrado.';
+  else if (!inspTes) msg = 'Selecione o implemento para começar.';
   else if (!hor) msg = 'Informe o horímetro.';
   else if (!loc) msg = 'Selecione o local.';
   else if (!inspTipo) msg = 'Escolha o tipo da inspeção.';
@@ -1930,7 +1966,7 @@ function inspValidar(){
 function inspIrPendente(){
   if (!inspTipo) return;
   let alvo = null;
-  INSP_ITENS[inspTipo].forEach(function(_, k){ const el = document.getElementById('insp-item-' + k); if (el && !inspResp[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
+  inspLista(inspTipo).forEach(function(_, k){ const el = document.getElementById('insp-item-' + k); if (el && !inspResp[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function inspLimpar(){
@@ -1938,10 +1974,9 @@ function inspLimpar(){
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
   document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = '';
-  document.querySelectorAll('.insp-tipo').forEach(function(b){ b.classList.remove('sel'); });
+  inspRenderTipos();
   document.getElementById('insp-itens').innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div>';
   document.getElementById('insp-cab').style.display = 'none';
-  document.getElementById('insp-div-txt').textContent = 'Inspeção da tesoura';
   inspValidar();
 }
 document.getElementById('insp-enviar').onclick = async function(){
@@ -1953,8 +1988,8 @@ document.getElementById('insp-enviar').onclick = async function(){
   const tes = inspTesouras().find(function(x){ return x.nome === inspTes; });
   const payload = {
     tesoura: inspTes, equipamento: inspEq, local: document.getElementById('insp-local').value,
-    horimetro: document.getElementById('insp-horimetro').value.trim(), tipo: inspTipo, data: dataIso, modelo: tes ? tes.descricao || '' : '',
-    respostas: INSP_ITENS[inspTipo].map(function(t, i){
+    horimetro: document.getElementById('insp-horimetro').value.trim(), tipo: inspTipo, tipoImplemento: inspImpl.nome, data: dataIso, modelo: tes ? tes.descricao || '' : '',
+    respostas: inspLista(inspTipo).map(function(t, i){
       return { item: t, valor: inspResp[i].valor, sev: inspResp[i].sev, obs: document.getElementById('insp-obs-' + i).value.trim() };
     })
   };
