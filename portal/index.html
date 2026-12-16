@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 126</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 127</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -2996,6 +2996,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
           <button type="button" data-arv-sap="ocultar" title="Fecha o nível mais profundo que está aberto">Ocultar nível</button>
           <button type="button" data-arv-sap="total" title="Abre a árvore inteira">Explosão total</button>
           <button type="button" id="status-eq-email-dia" style="margin-left:auto;display:none" title="Monta o e-mail com as movimentações do dia (só administradores)">✉️ E-mail do dia</button>
+          <button type="button" id="status-eq-relatorio-xlsx" title="Gera um Excel com todos os equipamentos: contrato/obra, status, implemento vinculado e mais">📊 Relatório Excel</button>
           <button type="button" id="status-eq-imprimir" title="Imprime ou salva em PDF o que está aberto na tela">🖨️ Imprimir / Exportar PDF</button>
         </div>
         <div id="status-eq-arvore"><div class="lista-vazia-dash">Carregando…</div></div>
@@ -7976,6 +7977,106 @@ function statusEqPopularObras(manter){
 }
 document.getElementById('status-eq-filtro-li').onchange = function(){ statusEqPopularObras(''); statusEqRenderizar(); };
 document.getElementById('status-eq-filtro-local').onchange = function(){ statusEqRenderizar(); };
+
+/* ---- Relatório Excel completo (Local de Instalação › Árvore) ---- */
+function relatorioFrotaExcel(){
+  if (typeof XLSX === 'undefined') { mtToast('Biblioteca de Excel não carregou. Recarregue a página (Ctrl+F5).'); return; }
+  const hoje = new Date();
+  const dBR = function(iso){ if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); };
+  const donos = (typeof locDonosDeImplemento === 'function') ? locDonosDeImplemento() : {};
+  const fic = function(c){ return frotaFichaTecnica[c] || {}; };
+  const contratoDe = function(local){ const m = /(\d{5,})\s*$/.exec(local || ''); return m ? m[1] : ''; };
+  const obraDe = function(local){ if (!local) return ''; const s = statusEqLocalSemPrefixo(local); return s.replace(/\s*-\s*\d{5,}\s*$/, '').trim(); };
+  const todos = frotas.slice().sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+  const diasManut = function(c){ return typeof frotaDiasNoLocal[c] === 'number' ? frotaDiasNoLocal[c] : ''; };
+  const linha = function(c){
+    const local = frotaLocalAtual[c] || '';
+    const li = local ? localInstalacaoDe(local) : { cod: '', nome: '' };
+    const tipo = frotaTipoItem[c] === 'implemento' ? 'Implemento' : 'Equipamento';
+    const st = normStatus(frotaStatusAtual[c]) || 'EM OPERAÇÃO';
+    const impl = frotaItemVinculado[c] || '';
+    const dono = donos[c] || '';
+    const f = fic(c);
+    const ch = (typeof statusEqDataChegada === 'function') ? statusEqDataChegada(c) : null;
+    return {
+      'Código': c, 'Tipo': tipo, 'Descrição': frotaDescricao[c] || '', 'Marca': f.marca || '', 'Modelo': f.modelo || '', 'Ano': f.ano || '', 'Nº de série': f.serie || '',
+      'Local de instalação': li.cod ? (li.cod + (li.nome ? ' - ' + li.nome : '')) : '', 'Contrato': contratoDe(local), 'Obra': obraDe(local), 'Local atual (completo)': local || 'Sem registro',
+      'Status': st,
+      'Situação': st === 'EM MANUTENÇÃO' ? 'Em manutenção' : (st === 'EM OPERAÇÃO' ? 'Em operação' : (st === 'DISPONÍVEL' ? 'Disponível' : (st === 'EM USO NO PÁTIO' ? 'Pátio' : (st === 'AGUARDANDO OM' ? 'Aguardando OM' : st)))),
+      'Chegou no local em': dBR(ch), 'Dias no local': diasManut(c),
+      'Tem implemento?': tipo === 'Implemento' ? '—' : (impl ? 'Sim' : 'Não'),
+      'Implemento vinculado': tipo === 'Implemento' ? '' : impl,
+      'Desc. do implemento': impl ? (frotaDescricao[impl] || '') : '',
+      'Acoplado em (máquina)': tipo === 'Implemento' ? dono : '',
+      'Implemento livre?': tipo === 'Implemento' ? (dono ? 'Não (acoplado)' : 'Sim (livre)') : '',
+      'Regime de trabalho': tipo === 'Implemento' ? '' : (frotaRegimeTrabalho[c] || ''),
+      'Tipo de manutenção': st === 'EM MANUTENÇÃO' ? (frotaTipoManutencao[c] || '') : '',
+      'Motivo da manutenção': st === 'EM MANUTENÇÃO' ? (frotaObservacaoManutencao[c] || '') : '',
+      'Previsão de reparo': st === 'EM MANUTENÇÃO' ? dBR(frotaPrevisaoReparo[c]) : '',
+      'Responsável técnico': st === 'EM MANUTENÇÃO' ? (frotaResponsavelTecnico[c] || '') : '',
+      'Aquisição': dBR(f.aquisicao)
+    };
+  };
+  const todasLinhas = todos.map(linha);
+  const maqs = todasLinhas.filter(function(r){ return r['Tipo'] === 'Equipamento'; });
+  const imps = todasLinhas.filter(function(r){ return r['Tipo'] === 'Implemento'; });
+  const larg = function(ws, rows){
+    if (!rows.length) return;
+    ws['!cols'] = Object.keys(rows[0]).map(function(k){
+      let m = k.length; rows.forEach(function(r){ m = Math.max(m, String(r[k] == null ? '' : r[k]).length); });
+      return { wch: Math.min(Math.max(m + 2, 8), 46) };
+    });
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: Object.keys(rows[0]).length - 1 } }) };
+  };
+  const wb = XLSX.utils.book_new();
+  const add = function(nome, rows){ const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Aviso': 'Sem dados' }]); larg(ws, rows); XLSX.utils.book_append_sheet(wb, ws, nome); };
+
+  // Resumo geral
+  const contar = function(rows, campo){ const o = {}; rows.forEach(function(r){ o[r[campo]] = (o[r[campo]] || 0) + 1; }); return o; };
+  const stList = Array.from(new Set(STATUS_EQUIPAMENTO.concat(maqs.map(function(r){ return r['Status']; })))).filter(Boolean);
+  const resumo = [
+    { 'Indicador': 'Relatório gerado em', 'Valor': hoje.toLocaleString('pt-BR') },
+    { 'Indicador': 'Total de itens cadastrados', 'Valor': todasLinhas.length },
+    { 'Indicador': 'Equipamentos (máquinas)', 'Valor': maqs.length },
+    { 'Indicador': 'Implementos', 'Valor': imps.length },
+    { 'Indicador': 'Máquinas com implemento vinculado', 'Valor': maqs.filter(function(r){ return r['Tem implemento?'] === 'Sim'; }).length },
+    { 'Indicador': 'Máquinas sem implemento', 'Valor': maqs.filter(function(r){ return r['Tem implemento?'] === 'Não'; }).length },
+    { 'Indicador': 'Implementos livres (sem máquina)', 'Valor': imps.filter(function(r){ return r['Implemento livre?'] === 'Sim (livre)'; }).length },
+    { 'Indicador': 'Itens sem local registrado', 'Valor': todasLinhas.filter(function(r){ return r['Local atual (completo)'] === 'Sem registro'; }).length },
+    { 'Indicador': '', 'Valor': '' },
+    { 'Indicador': 'MÁQUINAS POR STATUS', 'Valor': '' }
+  ];
+  const cs = contar(maqs, 'Status');
+  stList.forEach(function(k){ if (cs[k]) resumo.push({ 'Indicador': k, 'Valor': cs[k] }); });
+  const wsR = XLSX.utils.json_to_sheet(resumo); wsR['!cols'] = [{ wch: 42 }, { wch: 22 }]; XLSX.utils.book_append_sheet(wb, wsR, 'Resumo');
+
+  add('Todos os itens', todasLinhas);
+  add('Equipamentos', maqs);
+  add('Implementos', imps);
+
+  // Por contrato/obra x status (máquinas)
+  const porObra = {};
+  maqs.forEach(function(r){
+    const k = r['Local atual (completo)'];
+    if (!porObra[k]) { porObra[k] = { 'Local de instalação': r['Local de instalação'], 'Contrato': r['Contrato'], 'Obra': r['Obra'] || k, 'Total máquinas': 0, 'Com implemento': 0 }; stList.forEach(function(s){ porObra[k][s] = 0; }); }
+    const o = porObra[k]; o['Total máquinas']++; o[r['Status']] = (o[r['Status']] || 0) + 1; if (r['Tem implemento?'] === 'Sim') o['Com implemento']++;
+  });
+  const resObra = Object.keys(porObra).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); }).map(function(k){ return porObra[k]; });
+  add('Por contrato-obra', resObra);
+
+  // Em manutenção
+  const manut = maqs.concat(imps).filter(function(r){ return r['Status'] === 'EM MANUTENÇÃO'; }).sort(function(a, b){ return (b['Dias no local'] || 0) - (a['Dias no local'] || 0); })
+    .map(function(r){ return { 'Código': r['Código'], 'Tipo': r['Tipo'], 'Descrição': r['Descrição'], 'Contrato': r['Contrato'], 'Obra': r['Obra'], 'Dias em manutenção': r['Dias no local'], 'Tipo de manutenção': r['Tipo de manutenção'], 'Motivo': r['Motivo da manutenção'], 'Previsão de reparo': r['Previsão de reparo'], 'Responsável técnico': r['Responsável técnico'] }; });
+  add('Em manutenção', manut);
+
+  XLSX.writeFile(wb, 'Relatorio_Frota_' + hoje.toISOString().slice(0, 10) + '.xlsx');
+  mtToast('Relatório gerado: ' + todasLinhas.length + ' itens.');
+}
+document.getElementById('status-eq-relatorio-xlsx').onclick = function(){
+  const b = this; b.disabled = true;
+  Promise.resolve().then(function(){ return garantirDadosFrotaExtra(); }).then(function(){ return garantirDadosMovimentacoes(); }).then(function(){ return locCarregarDias(); })
+    .then(relatorioFrotaExcel).catch(function(e){ mtToast('Falha ao gerar o relatório: ' + e.message); }).finally(function(){ b.disabled = false; });
+};
 async function carregarStatusEquipamentos(){
   statusEqLigarToggle();
   await garantirDadosFrotaExtra();
