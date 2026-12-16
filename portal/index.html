@@ -2169,7 +2169,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 127</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 128</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -7978,104 +7978,234 @@ function statusEqPopularObras(manter){
 document.getElementById('status-eq-filtro-li').onchange = function(){ statusEqPopularObras(''); statusEqRenderizar(); };
 document.getElementById('status-eq-filtro-local').onchange = function(){ statusEqRenderizar(); };
 
-/* ---- Relatório Excel completo (Local de Instalação › Árvore) ---- */
-function relatorioFrotaExcel(){
-  if (typeof XLSX === 'undefined') { mtToast('Biblioteca de Excel não carregou. Recarregue a página (Ctrl+F5).'); return; }
-  const hoje = new Date();
-  const dBR = function(iso){ if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); };
-  const donos = (typeof locDonosDeImplemento === 'function') ? locDonosDeImplemento() : {};
-  const fic = function(c){ return frotaFichaTecnica[c] || {}; };
-  const contratoDe = function(local){ const m = /(\d{5,})\s*$/.exec(local || ''); return m ? m[1] : ''; };
-  const obraDe = function(local){ if (!local) return ''; const s = statusEqLocalSemPrefixo(local); return s.replace(/\s*-\s*\d{5,}\s*$/, '').trim(); };
-  const todos = frotas.slice().sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
-  const diasManut = function(c){ return typeof frotaDiasNoLocal[c] === 'number' ? frotaDiasNoLocal[c] : ''; };
-  const linha = function(c){
-    const local = frotaLocalAtual[c] || '';
-    const li = local ? localInstalacaoDe(local) : { cod: '', nome: '' };
-    const tipo = frotaTipoItem[c] === 'implemento' ? 'Implemento' : 'Equipamento';
-    const st = normStatus(frotaStatusAtual[c]) || 'EM OPERAÇÃO';
-    const impl = frotaItemVinculado[c] || '';
-    const dono = donos[c] || '';
-    const f = fic(c);
-    const ch = (typeof statusEqDataChegada === 'function') ? statusEqDataChegada(c) : null;
-    return {
-      'Código': c, 'Tipo': tipo, 'Descrição': frotaDescricao[c] || '', 'Marca': f.marca || '', 'Modelo': f.modelo || '', 'Ano': f.ano || '', 'Nº de série': f.serie || '',
-      'Local de instalação': li.cod ? (li.cod + (li.nome ? ' - ' + li.nome : '')) : '', 'Contrato': contratoDe(local), 'Obra': obraDe(local), 'Local atual (completo)': local || 'Sem registro',
-      'Status': st,
-      'Situação': st === 'EM MANUTENÇÃO' ? 'Em manutenção' : (st === 'EM OPERAÇÃO' ? 'Em operação' : (st === 'DISPONÍVEL' ? 'Disponível' : (st === 'EM USO NO PÁTIO' ? 'Pátio' : (st === 'AGUARDANDO OM' ? 'Aguardando OM' : st)))),
-      'Chegou no local em': dBR(ch), 'Dias no local': diasManut(c),
-      'Tem implemento?': tipo === 'Implemento' ? '—' : (impl ? 'Sim' : 'Não'),
-      'Implemento vinculado': tipo === 'Implemento' ? '' : impl,
-      'Desc. do implemento': impl ? (frotaDescricao[impl] || '') : '',
-      'Acoplado em (máquina)': tipo === 'Implemento' ? dono : '',
-      'Implemento livre?': tipo === 'Implemento' ? (dono ? 'Não (acoplado)' : 'Sim (livre)') : '',
-      'Regime de trabalho': tipo === 'Implemento' ? '' : (frotaRegimeTrabalho[c] || ''),
-      'Tipo de manutenção': st === 'EM MANUTENÇÃO' ? (frotaTipoManutencao[c] || '') : '',
-      'Motivo da manutenção': st === 'EM MANUTENÇÃO' ? (frotaObservacaoManutencao[c] || '') : '',
-      'Previsão de reparo': st === 'EM MANUTENÇÃO' ? dBR(frotaPrevisaoReparo[c]) : '',
-      'Responsável técnico': st === 'EM MANUTENÇÃO' ? (frotaResponsavelTecnico[c] || '') : '',
-      'Aquisição': dBR(f.aquisicao)
-    };
-  };
-  const todasLinhas = todos.map(linha);
-  const maqs = todasLinhas.filter(function(r){ return r['Tipo'] === 'Equipamento'; });
-  const imps = todasLinhas.filter(function(r){ return r['Tipo'] === 'Implemento'; });
-  const larg = function(ws, rows){
-    if (!rows.length) return;
-    ws['!cols'] = Object.keys(rows[0]).map(function(k){
-      let m = k.length; rows.forEach(function(r){ m = Math.max(m, String(r[k] == null ? '' : r[k]).length); });
-      return { wch: Math.min(Math.max(m + 2, 8), 46) };
-    });
-    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length, c: Object.keys(rows[0]).length - 1 } }) };
-  };
-  const wb = XLSX.utils.book_new();
-  const add = function(nome, rows){ const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ 'Aviso': 'Sem dados' }]); larg(ws, rows); XLSX.utils.book_append_sheet(wb, ws, nome); };
-
-  // Resumo geral
-  const contar = function(rows, campo){ const o = {}; rows.forEach(function(r){ o[r[campo]] = (o[r[campo]] || 0) + 1; }); return o; };
-  const stList = Array.from(new Set(STATUS_EQUIPAMENTO.concat(maqs.map(function(r){ return r['Status']; })))).filter(Boolean);
-  const resumo = [
-    { 'Indicador': 'Relatório gerado em', 'Valor': hoje.toLocaleString('pt-BR') },
-    { 'Indicador': 'Total de itens cadastrados', 'Valor': todasLinhas.length },
-    { 'Indicador': 'Equipamentos (máquinas)', 'Valor': maqs.length },
-    { 'Indicador': 'Implementos', 'Valor': imps.length },
-    { 'Indicador': 'Máquinas com implemento vinculado', 'Valor': maqs.filter(function(r){ return r['Tem implemento?'] === 'Sim'; }).length },
-    { 'Indicador': 'Máquinas sem implemento', 'Valor': maqs.filter(function(r){ return r['Tem implemento?'] === 'Não'; }).length },
-    { 'Indicador': 'Implementos livres (sem máquina)', 'Valor': imps.filter(function(r){ return r['Implemento livre?'] === 'Sim (livre)'; }).length },
-    { 'Indicador': 'Itens sem local registrado', 'Valor': todasLinhas.filter(function(r){ return r['Local atual (completo)'] === 'Sem registro'; }).length },
-    { 'Indicador': '', 'Valor': '' },
-    { 'Indicador': 'MÁQUINAS POR STATUS', 'Valor': '' }
-  ];
-  const cs = contar(maqs, 'Status');
-  stList.forEach(function(k){ if (cs[k]) resumo.push({ 'Indicador': k, 'Valor': cs[k] }); });
-  const wsR = XLSX.utils.json_to_sheet(resumo); wsR['!cols'] = [{ wch: 42 }, { wch: 22 }]; XLSX.utils.book_append_sheet(wb, wsR, 'Resumo');
-
-  add('Todos os itens', todasLinhas);
-  add('Equipamentos', maqs);
-  add('Implementos', imps);
-
-  // Por contrato/obra x status (máquinas)
-  const porObra = {};
-  maqs.forEach(function(r){
-    const k = r['Local atual (completo)'];
-    if (!porObra[k]) { porObra[k] = { 'Local de instalação': r['Local de instalação'], 'Contrato': r['Contrato'], 'Obra': r['Obra'] || k, 'Total máquinas': 0, 'Com implemento': 0 }; stList.forEach(function(s){ porObra[k][s] = 0; }); }
-    const o = porObra[k]; o['Total máquinas']++; o[r['Status']] = (o[r['Status']] || 0) + 1; if (r['Tem implemento?'] === 'Sim') o['Com implemento']++;
+/* ---- Relatório Excel (Local de Instalação › Árvore): filtros + painel visual ---- */
+function carregarExcelJS(){
+  return new Promise(function(ok, err){
+    if (window.ExcelJS) return ok();
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';
+    sc.onload = ok; sc.onerror = function(){ err(new Error('não foi possível carregar a biblioteca do Excel')); };
+    document.head.appendChild(sc);
   });
-  const resObra = Object.keys(porObra).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); }).map(function(k){ return porObra[k]; });
-  add('Por contrato-obra', resObra);
+}
+/** Monta a foto da frota numa data (ref = Date) — ou o estado atual, se ref for hoje/vazio. */
+function relatorioFrotaDados(ref){
+  const hoje = new Date();
+  const passado = !!ref && ref < new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+  const fim = passado ? new Date(ref.getFullYear(), ref.getMonth(), ref.getDate(), 23, 59, 59) : hoje;
+  const ultima = {};
+  if (passado) movimentacoesItens.forEach(function(m){
+    const d = new Date(m.criado); if (isNaN(d) || d > fim) return;
+    const a = ultima[m.equipamento]; if (!a || new Date(a.criado) <= d) ultima[m.equipamento] = m;
+  });
+  const estado = function(c){
+    if (!passado) return { local: frotaLocalAtual[c] || '', status: normStatus(frotaStatusAtual[c]) || 'EM OPERAÇÃO', impl: frotaItemVinculado[c] || '', chegada: (typeof statusEqDataChegada === 'function' ? statusEqDataChegada(c) : null), dias: typeof frotaDiasNoLocal[c] === 'number' ? frotaDiasNoLocal[c] : '', tipoManut: frotaTipoManutencao[c] || '', motivo: frotaObservacaoManutencao[c] || '', previsao: frotaPrevisaoReparo[c] || '', resp: frotaResponsavelTecnico[c] || '' };
+    const m = ultima[c]; if (!m) return null;
+    return { local: m.localDestino || '', status: m.status || 'EM OPERAÇÃO', impl: m.itemVinculado || '', chegada: m.criado, dias: Math.max(0, Math.round((fim - new Date(m.criado)) / 86400000)), tipoManut: m.tipoManutencao || '', motivo: m.observacao || '', previsao: '', resp: m.responsavelTecnico || '' };
+  };
+  const ehImpl = function(c){ return frotaTipoItem[c] === 'implemento'; };
+  const maqs = [], donos = {}, semRegistro = [];
+  frotas.forEach(function(c){
+    if (ehImpl(c)) return;
+    const e = estado(c);
+    if (!e) { semRegistro.push(c); return; }
+    maqs.push(Object.assign({ codigo: c, tipo: 'Equipamento' }, e));
+    if (e.impl) donos[e.impl] = c;
+  });
+  const imps = [];
+  frotas.forEach(function(c){
+    if (!ehImpl(c)) return;
+    const dono = donos[c] || '';
+    const e = estado(c) || {};
+    const md = dono ? maqs.filter(function(x){ return x.codigo === dono; })[0] : null;
+    if (!e.local && !md) { if (passado && !ultima[c]) { semRegistro.push(c); return; } }
+    imps.push({ codigo: c, tipo: 'Implemento', local: e.local || (md ? md.local : ''), status: e.status || (md ? md.status : 'EM OPERAÇÃO'), impl: '', chegada: e.chegada || (md ? md.chegada : null), dias: e.dias !== undefined && e.dias !== '' ? e.dias : (md ? md.dias : ''), tipoManut: '', motivo: '', previsao: '', resp: '', dono: dono });
+  });
+  const todos = maqs.concat(imps);
+  const sa = function(t){ return (typeof sapSemAcento === 'function' ? sapSemAcento(String(t || '')) : String(t || '')).toUpperCase(); };
+  todos.forEach(function(r){
+    const L = sa(r.local);
+    if (/INATIV|INOPERANT/.test(L)) r.cat = 'INATIVO';
+    else if (/VENDA/.test(L)) r.cat = 'VENDA';
+    else if (r.status === 'EM MANUTENÇÃO' || r.status === 'AGUARDANDO OM') r.cat = /TERCEIRO/.test(L + ' ' + sa(r.motivo) + ' ' + sa(r.resp)) ? 'TERCEIROS' : 'MANUTENÇÃO';
+    else if (r.status === 'DISPONÍVEL') r.cat = 'DISPONÍVEL';
+    else r.cat = 'CONTRATO';
+    const m = /(\d{5,})\s*$/.exec(r.local || '');
+    r.contrato = m ? m[1] : '';
+    r.obra = r.local ? statusEqLocalSemPrefixo(r.local).replace(/\s*-\s*\d{5,}\s*$/, '').trim() : '';
+    const li = r.local ? localInstalacaoDe(r.local) : { cod: '', nome: '' };
+    r.li = li.cod ? (li.cod + (li.nome ? ' - ' + li.nome : '')) : '';
+    r.liCod = li.cod || '';
+    const f = frotaFichaTecnica[r.codigo] || {};
+    r.desc = frotaDescricao[r.codigo] || ''; r.marca = f.marca || ''; r.modelo = f.modelo || ''; r.ano = f.ano || ''; r.serie = f.serie || '';
+    r.regime = r.tipo === 'Equipamento' ? (frotaRegimeTrabalho[r.codigo] || '') : '';
+  });
+  return { todos: todos, semRegistro: semRegistro, passado: passado, ref: passado ? ref : hoje };
+}
+function relatorioFrotaFiltrar(dados, f){
+  const busca = (f.busca || '').trim().toUpperCase();
+  return dados.todos.filter(function(r){
+    if (f.tipo === 'equip' && r.tipo !== 'Equipamento') return false;
+    if (f.tipo === 'impl' && r.tipo !== 'Implemento') return false;
+    if (f.li && r.liCod !== f.li) return false;
+    if (f.obra && r.local !== f.obra) return false;
+    if (f.status && r.status !== f.status) return false;
+    if (busca && r.codigo.toUpperCase().indexOf(busca) === -1 && (r.impl || '').toUpperCase().indexOf(busca) === -1 && (r.dono || '').toUpperCase().indexOf(busca) === -1) return false;
+    return true;
+  });
+}
+function relatorioFrotaAbrirFiltros(){
+  let ov = document.getElementById('rel-frota-ov'); if (ov) ov.remove();
+  ov = document.createElement('div'); ov.id = 'rel-frota-ov';
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
+  const hojeISO = new Date().toISOString().slice(0, 10);
+  const locs = Array.from(new Set(locais.concat(Object.values(frotaLocalAtual).filter(Boolean), movimentacoesItens.map(function(m){ return m.localDestino; }).filter(Boolean)))).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+  const lis = Array.from(new Set(locs.map(function(l){ return localInstalacaoDe(l).cod; }).filter(Boolean))).sort();
+  const sts = Array.from(new Set(STATUS_EQUIPAMENTO.concat(Object.values(frotaStatusAtual).filter(Boolean))));
+  const v = function(id){ const e = document.getElementById(id); return e ? e.value : ''; };
+  const campo = 'width:100%;padding:7px;border:1px solid #8aa0b8;border-radius:4px;font:inherit;background:var(--card);color:var(--tinta);box-sizing:border-box';
+  const lab = 'display:block;font-size:12px;font-weight:600;margin:10px 0 3px';
+  ov.innerHTML = '<div style="background:var(--card);color:var(--tinta);border-radius:8px;max-width:460px;width:100%;padding:18px 20px;max-height:92vh;overflow:auto">' +
+    '<h3 style="margin:0 0 4px">📊 Relatório Excel</h3><div style="font-size:12px;color:var(--cinza)">Escolha os filtros. O que ficar filtrado é o que sai no relatório.</div>' +
+    '<label style="'+lab+'">Data de referência</label><input type="date" id="rel-f-data" value="'+hojeISO+'" max="'+hojeISO+'" style="'+campo+'">' +
+    '<div style="font-size:11px;color:var(--cinza);margin-top:2px">Hoje = situação atual. Data passada = onde cada equipamento estava naquele dia (pelo histórico de movimentações).</div>' +
+    '<label style="'+lab+'">Local de instalação</label><select id="rel-f-li" style="'+campo+'"><option value="">Todos</option>' + lis.map(function(x){ return '<option value="'+frotaEsc(x)+'">'+frotaEsc(x)+'</option>'; }).join('') + '</select>' +
+    '<label style="'+lab+'">Obra / contrato</label><select id="rel-f-obra" style="'+campo+'"></select>' +
+    '<label style="'+lab+'">Status</label><select id="rel-f-status" style="'+campo+'"><option value="">Todos</option>' + sts.map(function(x){ return '<option value="'+frotaEsc(x)+'">'+frotaEsc(x)+'</option>'; }).join('') + '</select>' +
+    '<label style="'+lab+'">Mostrar</label><select id="rel-f-tipo" style="'+campo+'"><option value="">Equipamentos e implementos</option><option value="equip">Só equipamentos (máquinas)</option><option value="impl">Só implementos</option></select>' +
+    '<label style="'+lab+'">Buscar equipamento / implemento</label><input type="text" id="rel-f-busca" placeholder="ex.: ESC0089" style="'+campo+'">' +
+    '<div id="rel-f-msg" style="font-size:12px;color:#b3453a;margin-top:10px;min-height:16px"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button type="button" id="rel-f-cancel" style="padding:7px 14px;border:1px solid #8aa0b8;background:var(--card);color:var(--tinta);border-radius:4px;cursor:pointer">Cancelar</button>' +
+    '<button type="button" id="rel-f-gerar" style="padding:7px 16px;border:0;background:#0f2e52;color:#fff;border-radius:4px;cursor:pointer;font-weight:600">Gerar Excel</button></div></div>';
+  document.body.appendChild(ov);
+  const g = function(id){ return document.getElementById(id); };
+  const popObras = function(manter){
+    const li = g('rel-f-li').value;
+    const obras = locs.filter(function(l){ return !li || localInstalacaoDe(l).cod === li; });
+    g('rel-f-obra').innerHTML = '<option value="">Todas</option>' + obras.map(function(l){ return '<option value="'+frotaEsc(l)+'">'+frotaEsc(l)+'</option>'; }).join('');
+    g('rel-f-obra').value = obras.indexOf(manter) !== -1 ? manter : '';
+  };
+  g('rel-f-li').value = lis.indexOf(v('status-eq-filtro-li')) !== -1 ? v('status-eq-filtro-li') : '';
+  popObras(v('status-eq-filtro-local'));
+  g('rel-f-status').value = sts.indexOf(v('status-eq-filtro-status')) !== -1 ? v('status-eq-filtro-status') : '';
+  g('rel-f-busca').value = v('status-eq-filtro-busca');
+  g('rel-f-li').onchange = function(){ popObras(''); };
+  g('rel-f-cancel').onclick = function(){ ov.remove(); };
+  ov.onclick = function(e){ if (e.target === ov) ov.remove(); };
+  g('rel-f-gerar').onclick = function(){
+    const d = g('rel-f-data').value;
+    const f = { li: g('rel-f-li').value, obra: g('rel-f-obra').value, status: g('rel-f-status').value, tipo: g('rel-f-tipo').value, busca: g('rel-f-busca').value };
+    const btn = g('rel-f-gerar'); btn.disabled = true; btn.textContent = 'Gerando…'; g('rel-f-msg').textContent = '';
+    relatorioFrotaGerar(d ? new Date(d + 'T12:00:00') : null, f).then(function(n){ ov.remove(); mtToast('Relatório gerado: ' + n + ' itens.'); })
+      .catch(function(e){ btn.disabled = false; btn.textContent = 'Gerar Excel'; g('rel-f-msg').textContent = 'Falha: ' + e.message; });
+  };
+}
+async function relatorioFrotaGerar(ref, f){
+  await garantirDadosFrotaExtra(); await garantirDadosMovimentacoes(); await locCarregarDias(); await carregarExcelJS();
+  const dados = relatorioFrotaDados(ref);
+  const itens = relatorioFrotaFiltrar(dados, f);
+  const dBR = function(iso){ if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); };
+  const refTxt = dados.ref.toLocaleDateString('pt-BR');
+  const fmt = function(c, impl){
+    const m = /^([A-Za-z]+)\s*0*(\d+)$/.exec(c || '');
+    return m ? m[1].toUpperCase() + ' ' + m[2] : (c || '');
+  };
+  const fmtI = function(c){ const m = /^([A-Za-z]+)\s*0*(\d+)$/.exec(c || ''); return m ? m[1].toUpperCase() + m[2] : (c || ''); };
+  const rotulo = function(r){ return r.tipo === 'Implemento' ? fmtI(r.codigo) : fmt(r.codigo) + (r.impl ? ' + ' + fmtI(r.impl) : ''); };
+  const maqs = itens.filter(function(r){ return r.tipo === 'Equipamento'; });
+  const livres = itens.filter(function(r){ return r.tipo === 'Implemento' && !r.dono; });
+  const porCat = function(cat){ return maqs.filter(function(r){ return r.cat === cat; }).sort(function(a, b){ return a.codigo.localeCompare(b.codigo, 'pt-BR', { numeric: true }); }); };
+  const contr = porCat('CONTRATO'), disp = porCat('DISPONÍVEL'), manu = porCat('MANUTENÇÃO'), terc = porCat('TERCEIROS'), venda = porCat('VENDA'), inat = porCat('INATIVO');
 
-  // Em manutenção
-  const manut = maqs.concat(imps).filter(function(r){ return r['Status'] === 'EM MANUTENÇÃO'; }).sort(function(a, b){ return (b['Dias no local'] || 0) - (a['Dias no local'] || 0); })
-    .map(function(r){ return { 'Código': r['Código'], 'Tipo': r['Tipo'], 'Descrição': r['Descrição'], 'Contrato': r['Contrato'], 'Obra': r['Obra'], 'Dias em manutenção': r['Dias no local'], 'Tipo de manutenção': r['Tipo de manutenção'], 'Motivo': r['Motivo da manutenção'], 'Previsão de reparo': r['Previsão de reparo'], 'Responsável técnico': r['Responsável técnico'] }; });
-  add('Em manutenção', manut);
+  const wb = new ExcelJS.Workbook(); wb.creator = 'Comprex Portal';
+  const ws = wb.addWorksheet('Painel', { views: [{ showGridLines: false }], pageSetup: { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const NC = 20; // colunas B..U
+  ws.getColumn(1).width = 2;
+  for (let i = 2; i <= NC + 1; i++) ws.getColumn(i).width = 11.5;
+  const NAVY = 'FF12305A', AZUL = 'FF1F78C1', VERDE = 'FF1FA55A', VERM = 'FFD9372B', AMAR = 'FFF5B400', CINZA = 'FF5F6B7D';
+  const LINHA1 = 'FFEAF0F8', LINHA2 = 'FFF7F9FC', BORDA = { style: 'thin', color: { argb: 'FFC9D4E3' } };
+  let row = 1;
+  const bloco = function(r, c1, c2, texto, o){
+    o = o || {};
+    ws.mergeCells(r, c1, r, c2);
+    const cel = ws.getCell(r, c1); cel.value = texto;
+    if (o.fill) for (let c = c1; c <= c2; c++) ws.getCell(r, c).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: o.fill } };
+    cel.font = { name: 'Calibri', size: o.size || 10, bold: o.bold !== false, color: { argb: o.cor || 'FF1B2A41' } };
+    cel.alignment = { horizontal: o.align || 'center', vertical: 'middle' };
+    if (o.borda) for (let c = c1; c <= c2; c++) ws.getCell(r, c).border = { top: BORDA, bottom: BORDA, left: c === c1 ? BORDA : undefined, right: c === c2 ? BORDA : undefined };
+  };
+  bloco(row, 2, NC + 1, 'COMPREX  |  CONTROLE DE EQUIPAMENTOS', { fill: NAVY, cor: 'FFFFFFFF', size: 15, align: 'left' }); ws.getRow(row).height = 30; row++;
+  bloco(row, 2, 11, 'LOCALIZAÇÃO E SITUAÇÃO DOS ATIVOS', { fill: 'FFE8EDF4', size: 9, align: 'left' });
+  bloco(row, 12, NC + 1, (dados.passado ? 'POSIÇÃO EM: ' : 'ATUALIZAÇÃO: ') + refTxt, { fill: 'FFE8EDF4', size: 9, align: 'left' }); row++;
+  const desc = [];
+  if (f.li) desc.push('Local de instalação: ' + f.li); if (f.obra) desc.push('Obra: ' + f.obra); if (f.status) desc.push('Status: ' + f.status);
+  if (f.tipo) desc.push(f.tipo === 'equip' ? 'Só equipamentos' : 'Só implementos'); if (f.busca) desc.push('Busca: ' + f.busca);
+  if (desc.length) { bloco(row, 2, NC + 1, 'FILTROS: ' + desc.join(' · '), { fill: 'FFFFF6D6', size: 9, align: 'left', bold: false }); row++; }
+  row++;
+  // indicadores
+  const tiles = [['TOTAL DE ITENS', maqs.length, NAVY], ['EM CONTRATOS', contr.length, AZUL], ['DISPONÍVEIS', disp.length, VERDE], ['MANUTENÇÃO', manu.length + terc.length, VERM], ['À VENDA / INATIVOS', venda.length + inat.length, AMAR]];
+  tiles.forEach(function(t, i){
+    const c1 = 2 + i * 4;
+    bloco(row, c1, c1 + 3, t[0], { fill: t[2], cor: 'FFFFFFFF', size: 9 });
+    bloco(row + 1, c1, c1 + 3, t[1], { fill: t[2], cor: 'FFFFFFFF', size: 20 });
+  });
+  ws.getRow(row).height = 18; ws.getRow(row + 1).height = 32; row += 3;
+  // contratos / obras
+  const grupos = {};
+  contr.forEach(function(r){ const k = r.local || 'SEM LOCAL REGISTRADO'; (grupos[k] = grupos[k] || []).push(r); });
+  const chaves = Object.keys(grupos).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); });
+  for (let i = 0; i < chaves.length; i += 5) {
+    const fatia = chaves.slice(i, i + 5);
+    const max = Math.max.apply(null, fatia.map(function(k){ return grupos[k].length; }));
+    fatia.forEach(function(k, j){
+      const c1 = 2 + j * 4, g0 = grupos[k][0];
+      bloco(row, c1, c1 + 3, (g0.obra || k).toUpperCase() + (g0.contrato ? '  —  ' + g0.contrato : ''), { fill: NAVY, cor: 'FFFFFFFF', size: 9 });
+      for (let n = 0; n < max; n++) {
+        const it = grupos[k][n];
+        bloco(row + 1 + n, c1, c1 + 3, it ? rotulo(it) : '', { fill: n % 2 ? LINHA2 : LINHA1, size: 10, borda: true });
+      }
+    });
+    ws.getRow(row).height = 22; row += max + 2;
+  }
+  // listas inferiores
+  const secao = function(c1, c2, titulo, cor, lista, corTxt){
+    const larg = Math.floor((c2 - c1 + 1) / 3);
+    bloco(row, c1, c2, titulo, { fill: cor, cor: corTxt || 'FFFFFFFF', size: 10 });
+    const linhas = Math.max(1, Math.ceil(lista.length / 3));
+    const claro = { 'FF1FA55A': 'FFE3F3E9', 'FFD9372B': 'FFFBE4E2', 'FF1F78C1': 'FFE2EEF8', 'FFF5B400': 'FFFFF3D1', 'FF5F6B7D': 'FFE9ECF0' }[cor];
+    for (let n = 0; n < linhas; n++) for (let k = 0; k < 3; k++) {
+      const it = lista[n * 3 + k], a = c1 + k * larg;
+      bloco(row + 1 + n, a, k === 2 ? c2 : a + larg - 1, it ? rotulo(it) : '', { fill: claro, size: 10 });
+    }
+    return linhas + 1;
+  };
+  let h1 = Math.max(secao(2, 10, 'EQUIPAMENTOS DISPONÍVEIS', VERDE, disp), secao(12, 21, 'EQUIPAMENTOS MANUTENÇÃO', VERM, manu)); row += h1 + 1;
+  h1 = Math.max(secao(2, 10, 'MANUTENÇÃO TERCEIROS', AZUL, terc), secao(12, 21, 'EQUIPAMENTOS À VENDA', AMAR, venda, 'FF1B2A41')); row += h1 + 1;
+  h1 = Math.max(secao(2, 10, 'INATIVOS / INOPERANTES', CINZA, inat), secao(12, 21, 'IMPLEMENTOS LIVRES (sem máquina)', CINZA, livres)); row += h1 + 1;
+  if (dados.semRegistro.length && dados.passado) bloco(row, 2, NC + 1, 'Sem registro de movimentação até ' + refTxt + ' (não aparecem no painel): ' + dados.semRegistro.map(function(c){ return fmt(c); }).join(', '), { size: 9, align: 'left', bold: false, cor: 'FF7A4B00' });
 
-  XLSX.writeFile(wb, 'Relatorio_Frota_' + hoje.toISOString().slice(0, 10) + '.xlsx');
-  mtToast('Relatório gerado: ' + todasLinhas.length + ' itens.');
+  // aba detalhada
+  const det = wb.addWorksheet('Detalhado', { views: [{ state: 'frozen', ySplit: 1 }] });
+  const catNome = { CONTRATO: 'Em contrato', 'DISPONÍVEL': 'Disponível', 'MANUTENÇÃO': 'Em manutenção', TERCEIROS: 'Manutenção terceiros', VENDA: 'À venda', INATIVO: 'Inativo' };
+  const cols = [['Código', 12], ['Tipo', 13], ['Descrição', 34], ['Marca', 14], ['Modelo', 16], ['Ano', 7], ['Nº de série', 18], ['Local de instalação', 24], ['Contrato', 10], ['Obra', 34], ['Status', 17], ['Situação', 20], ['Chegou no local em', 14], ['Dias no local', 10], ['Implemento vinculado', 16], ['Desc. do implemento', 30], ['Acoplado em', 12], ['Regime', 8], ['Tipo de manutenção', 14], ['Motivo da manutenção', 36], ['Previsão de reparo', 14], ['Responsável técnico', 20]];
+  det.columns = cols.map(function(c){ return { header: c[0], width: c[1] }; });
+  itens.slice().sort(function(a, b){ return (a.tipo + a.codigo).localeCompare(b.tipo + b.codigo, 'pt-BR', { numeric: true }); }).forEach(function(r){
+    det.addRow([r.codigo, r.tipo, r.desc, r.marca, r.modelo, r.ano, r.serie, r.li, r.contrato, r.obra || r.local || 'Sem registro', r.status, catNome[r.cat], dBR(r.chegada), r.dias, r.impl || '', r.impl ? (frotaDescricao[r.impl] || '') : '', r.dono || '', r.regime, r.tipo === 'Equipamento' && r.cat !== 'CONTRATO' && r.cat !== 'DISPONÍVEL' ? r.tipoManut : '', r.motivo, dBR(r.previsao), r.resp]);
+  });
+  const cab = det.getRow(1); cab.height = 22;
+  cab.eachCell(function(c){ c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: NAVY } }; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.alignment = { vertical: 'middle', wrapText: true }; });
+  det.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: cols.length } };
+
+  const buf = await wb.xlsx.writeBuffer();
+  const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'Controle_Equipamentos_' + dados.ref.toISOString().slice(0, 10) + '.xlsx';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  return itens.length;
 }
 document.getElementById('status-eq-relatorio-xlsx').onclick = function(){
   const b = this; b.disabled = true;
-  Promise.resolve().then(function(){ return garantirDadosFrotaExtra(); }).then(function(){ return garantirDadosMovimentacoes(); }).then(function(){ return locCarregarDias(); })
-    .then(relatorioFrotaExcel).catch(function(e){ mtToast('Falha ao gerar o relatório: ' + e.message); }).finally(function(){ b.disabled = false; });
+  Promise.resolve().then(function(){ return garantirDadosFrotaExtra(); }).then(function(){ return garantirDadosMovimentacoes(); })
+    .then(relatorioFrotaAbrirFiltros).catch(function(e){ mtToast('Falha ao abrir o relatório: ' + e.message); }).finally(function(){ b.disabled = false; });
 };
 async function carregarStatusEquipamentos(){
   statusEqLigarToggle();
