@@ -2202,7 +2202,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 136</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 137</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6465,11 +6465,37 @@ document.getElementById('rev-arquivo').onchange = async function(){
     const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
     const get = function(r, nome){ const k = Object.keys(r).find(function(x){ return revN(x) === revN(nome); }); return k ? r[k] : ''; };
     const existentes = {}; REV.linhas.forEach(function(o){ existentes[revN(o.plano)] = 1; });
-    const novas = linhas.filter(function(r){ return revT(get(r, 'Title')) && revT(get(r, 'Plano')) && revT(get(r, 'Revisao')) && !existentes[revN(get(r, 'Plano'))]; });
+    const validas = linhas.filter(function(r){ return revT(get(r, 'Title')) && revT(get(r, 'Plano')) && revT(get(r, 'Revisao')); });
+    const planosPl = {}; validas.forEach(function(r){ planosPl[revN(get(r, 'Plano'))] = 1; });
+    const jaExistem = Object.keys(planosPl).filter(function(x){ return existentes[x]; });
+    let substituir = false;
+    if (jaExistem.length) {
+      substituir = confirm(jaExistem.length + ' plano(s) da planilha JÁ EXISTEM no sistema.\n\nOK = SUBSTITUIR: apaga esses planos (' + REV.linhas.filter(function(o){ return planosPl[revN(o.plano)]; }).length + ' itens) e importa de novo a partir da planilha. Edições feitas no Portal nesses planos serão perdidas.\n\nCancelar = importar só os planos novos (os que já existem ficam como estão).');
+    }
+    const novas = substituir ? validas : validas.filter(function(r){ return !existentes[revN(get(r, 'Plano'))]; });
     const planosNovos = {}; novas.forEach(function(r){ planosNovos[revT(get(r, 'Plano'))] = 1; });
-    const nPl = Object.keys(planosNovos).length, nPul = new Set(linhas.map(function(r){ return revN(get(r, 'Plano')); }).filter(function(x){ return existentes[x]; })).size;
+    const nPl = Object.keys(planosNovos).length, nPul = substituir ? 0 : jaExistem.length;
     if (!novas.length) { revMsg('Nenhum plano novo na planilha' + (nPul ? ' (' + nPul + ' plano(s) já existem e foram ignorados)' : '') + '.', true); return; }
-    if (!confirm('Importar ' + novas.length + ' itens de ' + nPl + ' plano(s) novo(s)?' + (nPul ? '\n(' + nPul + ' plano(s) que já existem serão ignorados.)' : ''))) { revMsg(''); return; }
+    if (!confirm((substituir ? 'Substituir e importar ' : 'Importar ') + novas.length + ' itens de ' + nPl + ' plano(s)?')) { revMsg(''); return; }
+    if (substituir) {
+      REV.ocupado = true; revBarra();
+      const apagar = REV.linhas.filter(function(o){ return planosPl[revN(o.plano)]; });
+      for (let ini = 0; ini < apagar.length; ini += 20) {
+        let reqs = apagar.slice(ini, ini + 20).map(function(o, j){ return { id: String(j + 1), method: 'DELETE', url: '/sites/' + SITE_ID + '/lists/' + REV.listaId + '/items/' + o.id }; });
+        for (let tent = 0; tent < 4 && reqs.length; tent++) {
+          const token = await graphToken();
+          const resp = await fetch(GRAPH + '/$batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: reqs }) });
+          if (!resp.ok) { if (resp.status === 429 || resp.status === 503) { await revEspera(4000 * (tent + 1)); continue; } throw new Error('Não consegui apagar os planos antigos (' + resp.status + ').'); }
+          const rs = (await resp.json()).responses || [];
+          const rep = rs.filter(function(x){ return x.status === 429 || x.status === 503; }).map(function(x){ return String(x.id); });
+          reqs = reqs.filter(function(q){ return rep.indexOf(q.id) >= 0; }).map(function(q, j){ return Object.assign({}, q, { id: String(j + 1) }); });
+          if (reqs.length) await revEspera(4000);
+        }
+        revMsg('Apagando planos antigos… ' + Math.min(ini + 20, apagar.length) + '/' + apagar.length);
+        await revEspera(300);
+      }
+      REV.ocupado = false;
+    }
     REV.ocupado = true; revBarra();
     const campos = ['Title','Plano','Palavras','Revisao','Horas','Ordem','Quantidade','CodigoOriginal','CodigoParalelo','CodigoSAPOriginal','CodigoSAPParalelo','Nota','RespostasBoas','RespostasAtencao','RespostasRuins','RespostasNaoSeAplica','Ativo'];
     let feitos = 0, falhas = 0, primeiroErro = '';
