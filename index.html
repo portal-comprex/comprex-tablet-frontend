@@ -198,7 +198,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v32 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v33 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -388,6 +388,43 @@
     <div class="man-subabas" id="man-subabas" style="display:none">
       <button type="button" data-sub="parada">🛠️ Parada</button>
       <button type="button" data-sub="inspecao">🔍 Inspeção</button>
+      <button type="button" data-sub="revisao">📋 Revisão preventiva</button>
+    </div>
+    <!-- -------- REVISÃO PREVENTIVA -------- -->
+    <div id="aba-revisao" style="display:none">
+      <div class="card chk-compacto">
+        <div class="campo" style="margin-bottom:10px">
+          <label>Equipamento</label>
+          <div id="rev-combo-eq"></div>
+        </div>
+        <div class="chk-equip-info" id="rev-info"></div>
+        <div class="grid2">
+          <div class="campo" style="margin-bottom:0">
+            <label>Horímetro</label>
+            <input type="text" id="rev-horimetro" inputmode="numeric" placeholder="ex: 1024,5">
+          </div>
+          <div class="campo" style="margin-bottom:0">
+            <label>Local</label>
+            <select id="rev-local"><option value="">Selecione…</option></select>
+          </div>
+        </div>
+      </div>
+      <div class="campo" id="rev-bloco-plano" style="margin-bottom:6px;display:none">
+        <label>Plano de manutenção</label>
+        <div class="insp-tipos" id="rev-planos"></div>
+      </div>
+      <div class="campo" id="rev-bloco-rev" style="margin-bottom:6px;display:none">
+        <label>Revisão (horas)</label>
+        <div class="insp-tipos" id="rev-revs"></div>
+      </div>
+      <div style="font-size:12.5px;color:var(--cinza);font-weight:600;margin:6px 2px" id="rev-nota"></div>
+      <div class="progresso-wrap" style="margin-top:12px"><div class="progresso-fill" id="rev-progresso" style="width:0%"></div></div>
+      <div class="chk-cab" id="rev-cab" style="display:none"><span id="rev-cab-tit">📋 Itens</span><span class="chk-cont" id="rev-cont">0/0</span></div>
+      <div id="rev-itens"><div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o equipamento para ver o plano de revisão.</div></div>
+      <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="rev-aviso"></div>
+      <button class="btn-primario" id="rev-enviar" style="margin-top:6px" disabled>Finalizar revisão</button>
+      <div class="erro-msg" id="rev-erro"></div>
+      <div class="ok-msg" id="rev-ok"></div>
     </div>
     <!-- -------- INSPEÇÃO DE IMPLEMENTO (TESOURA) -------- -->
     <div id="aba-inspecao" style="display:none">
@@ -581,7 +618,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v32 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v33 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2024,6 +2061,182 @@ document.getElementById('insp-enviar').onclick = async function(){
   } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
 };
 
+
+/* =====================================================================
+   REVISÃO PREVENTIVA — plano por modelo (palavras-chave) e por horas
+   ===================================================================== */
+let revPlanos = null, revEq = '', revComboEq = null, revPlano = null, revRev = null, revResp = {}, revPlanosUltimo = 0;
+async function revCarregarPlanos(){
+  revPlanosUltimo = Date.now();
+  const sessao = sessaoAtual();
+  if (navigator.onLine && sessao) {
+    try {
+      const r = await fetch(API_BASE + '/revisao/planos', { headers: { Authorization: 'Bearer ' + sessao.token } });
+      if (r.ok) { const j = await r.json(); revPlanos = j.planos || []; try { localStorage.setItem('revPlanosCache', JSON.stringify(revPlanos)); } catch(e){} return; }
+    } catch (e) {}
+  }
+  if (!revPlanos) { try { revPlanos = JSON.parse(localStorage.getItem('revPlanosCache') || 'null'); } catch(e){ revPlanos = null; } }
+}
+function revEquipamentos(){
+  return inspFrotas().filter(function(f){ return String(f.tipoItem).toLowerCase() !== 'implemento'; }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }); });
+}
+function revCandidatos(cod){
+  if (!revPlanos || !cod) return [];
+  const inf = (chkPerfis && chkPerfis.frota && chkPerfis.frota[cod]) || (inspFrotas().find(function(f){ return f.nome === cod; })) || {};
+  const texto = chkNorm([inf.marca, inf.modelo, inf.descricao].join(' '));
+  let tam = 0, lista = [];
+  revPlanos.forEach(function(p){
+    let m = 0;
+    (p.palavras || []).forEach(function(w){ const k = chkNorm(w); if (k && texto.indexOf(k) >= 0 && k.length > m) m = k.length; });
+    if (!m) return;
+    if (m > tam) { tam = m; lista = [p]; } else if (m === tam) lista.push(p);
+  });
+  return lista;
+}
+function revPreencher(){
+  const sel = document.getElementById('rev-local');
+  const atual = sel.value;
+  sel.innerHTML = '<option value="">Selecione…</option>' + ((dadosIniciais && dadosIniciais.locais) || []).map(function(l){ return '<option value="' + l + '">' + l + '</option>'; }).join('');
+  sel.value = atual;
+  if (!revComboEq) {
+    revComboEq = comboCriar(document.getElementById('rev-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: revEquipamentos, onEscolher: function(cod, it){
+      revEq = cod;
+      const info = document.getElementById('rev-info');
+      info.textContent = it ? (it.descricao || '') : ''; info.style.display = info.textContent ? 'block' : 'none';
+      if (it && it.local) {
+        const n = function(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+        const op = Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(it.local); });
+        if (op) sel.value = op.value;
+      }
+      revEscolherEquip();
+    } });
+    document.getElementById('rev-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); revValidar(); });
+    sel.addEventListener('change', revValidar);
+    document.getElementById('rev-aviso').addEventListener('click', revIrPendente);
+  }
+  if (!revPlanos || Date.now() - revPlanosUltimo > 15000) revCarregarPlanos().then(function(){ if (revEq && !revPlano) revEscolherEquip(); });
+  revValidar();
+}
+function revEscolherEquip(){
+  revPlano = null; revRev = null; revResp = {};
+  const cands = revCandidatos(revEq);
+  const bp = document.getElementById('rev-bloco-plano'), pl = document.getElementById('rev-planos');
+  if (!revEq) { bp.style.display = 'none'; revRenderRevs(); return; }
+  if (!revPlanos) { bp.style.display = 'none'; revRenderRevs(); document.getElementById('rev-aviso').textContent = 'Carregando planos de revisão… (precisa de internet na primeira vez)'; return; }
+  const lista = cands.length === 1 ? cands : (cands.length ? cands : revPlanos);
+  if (cands.length === 1) { revPlano = cands[0]; bp.style.display = 'none'; }
+  else {
+    bp.style.display = 'block';
+    bp.querySelector('label').textContent = cands.length ? 'Mais de um plano serve para este equipamento — escolha' : 'Não achei o plano deste modelo — escolha manualmente';
+    pl.innerHTML = lista.map(function(p, k){ return '<button type="button" class="insp-tipo" data-k="' + k + '">' + p.nome + '</button>'; }).join('');
+    pl.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){
+      revPlano = lista[Number(b.dataset.k)]; revRev = null; revResp = {};
+      pl.querySelectorAll('.insp-tipo').forEach(function(x){ x.classList.toggle('sel', x === b); });
+      revRenderRevs();
+    }; });
+  }
+  revRenderRevs();
+}
+function revRenderRevs(){
+  const br = document.getElementById('rev-bloco-rev'), rv = document.getElementById('rev-revs');
+  revRev = null; revResp = {};
+  if (!revPlano) { br.style.display = 'none'; rv.innerHTML = ''; revRenderItens(); return; }
+  br.style.display = 'block';
+  rv.innerHTML = revPlano.revisoes.map(function(r, k){ return '<button type="button" class="insp-tipo" data-k="' + k + '">' + r.rotulo + '</button>'; }).join('');
+  rv.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){
+    revRev = revPlano.revisoes[Number(b.dataset.k)]; revResp = {};
+    rv.querySelectorAll('.insp-tipo').forEach(function(x){ x.classList.toggle('sel', x === b); });
+    revRenderItens();
+  }; });
+  revRenderItens();
+}
+function revRenderItens(){
+  const cont = document.getElementById('rev-itens'), cab = document.getElementById('rev-cab');
+  document.getElementById('rev-nota').textContent = revRev && revRev.nota ? revRev.nota : '';
+  if (!revRev) {
+    cab.style.display = 'none';
+    cont.innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">' + (revEq ? (revPlano ? 'Escolha a revisão (horas) para ver os itens.' : '') : 'Escolha o equipamento para ver o plano de revisão.') + '</div>';
+    revValidar(); return;
+  }
+  cab.style.display = 'flex';
+  document.getElementById('rev-cab-tit').textContent = '📋 ' + revPlano.nome + ' — ' + revRev.rotulo;
+  const esc = function(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  cont.innerHTML = revRev.itens.map(function(it, i){
+    const cod = [it.cod ? 'OR: ' + it.cod : '', it.codPr ? 'PR: ' + it.codPr : '', it.sap ? 'SAP: ' + it.sap : '', it.qtd ? 'Qtd: ' + it.qtd : ''].filter(Boolean).join(' · ');
+    const op = it.opcoes.map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + esc(o[0]) + '" data-sev="' + o[1] + '">' + esc(o[0]) + '</button>'; }).join('');
+    return '<div class="item-check" id="rev-item-' + i + '"><div class="item-titulo"><span>' + esc(it.titulo) + '</span></div>' + (cod ? '<div style="font-size:11.5px;color:var(--cinza);font-weight:600;margin:-2px 0 6px">' + esc(cod) + '</div>' : '') +
+      '<div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="rev-obs-' + i + '" placeholder="Observação…" autocomplete="off"></div></div>';
+  }).join('');
+  cont.querySelectorAll('.opt').forEach(function(btn){
+    btn.onclick = function(){
+      const i = Number(btn.dataset.idx);
+      revResp[i] = { valor: btn.dataset.valor, sev: btn.dataset.sev };
+      const item = document.getElementById('rev-item-' + i);
+      item.classList.add('respondido'); item.classList.remove('pendente-alerta');
+      item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
+      item.classList.remove('pulso'); void item.offsetWidth; item.classList.add('pulso');
+      revValidar();
+    };
+  });
+  revValidar();
+}
+function revValidar(){
+  const total = revRev ? revRev.itens.length : 0, n = Object.keys(revResp).length;
+  document.getElementById('rev-cont').textContent = n + '/' + total;
+  document.getElementById('rev-cab').classList.toggle('completo', total > 0 && n === total);
+  document.getElementById('rev-progresso').style.width = (total ? Math.round(n / total * 100) : 0) + '%';
+  const hor = document.getElementById('rev-horimetro').value.trim(), loc = document.getElementById('rev-local').value;
+  let msg;
+  if (!revEq) msg = 'Selecione o equipamento para começar.';
+  else if (!revPlanos) msg = 'Carregando planos de revisão… (precisa de internet na primeira vez)';
+  else if (!revPlano) msg = 'Escolha o plano de manutenção.';
+  else if (!revRev) msg = 'Escolha a revisão (horas).';
+  else if (!hor) msg = 'Informe o horímetro.';
+  else if (!loc) msg = 'Selecione o local.';
+  else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
+  else msg = 'Tudo pronto — pode finalizar a revisão.';
+  document.getElementById('rev-aviso').textContent = msg;
+  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total);
+  document.getElementById('rev-enviar').disabled = !ok;
+  return ok;
+}
+function revIrPendente(){
+  if (!revRev) return;
+  let alvo = null;
+  revRev.itens.forEach(function(_, k){ const el = document.getElementById('rev-item-' + k); if (el && !revResp[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
+  if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function revLimpar(){
+  revEq = ''; revPlano = null; revRev = null; revResp = {};
+  if (revComboEq) revComboEq.limpar();
+  const info = document.getElementById('rev-info'); info.textContent = ''; info.style.display = 'none';
+  document.getElementById('rev-horimetro').value = ''; document.getElementById('rev-local').value = '';
+  document.getElementById('rev-bloco-plano').style.display = 'none';
+  revRenderRevs();
+}
+document.getElementById('rev-enviar').onclick = async function(){
+  const erroEl = document.getElementById('rev-erro'), okEl = document.getElementById('rev-ok');
+  erroEl.style.display = 'none'; okEl.style.display = 'none';
+  if (!revValidar()) { erroEl.textContent = document.getElementById('rev-aviso').textContent; erroEl.style.display = 'block'; return; }
+  const hoje = new Date();
+  const dataIso = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0');
+  const payload = {
+    equipamento: revEq, plano: revPlano.nome, revisao: revRev.rotulo, horas: revRev.horas, data: dataIso,
+    horimetro: document.getElementById('rev-horimetro').value.trim(), local: document.getElementById('rev-local').value,
+    respostas: revRev.itens.map(function(it, i){
+      return { item: it.titulo + (it.cod ? ' [' + it.cod + ']' : ''), valor: revResp[i].valor, sev: revResp[i].sev, obs: document.getElementById('rev-obs-' + i).value.trim() };
+    })
+  };
+  const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  const r = await enviarOuEnfileirar('revisao/preventiva', payload);
+  btn.textContent = 'Finalizar revisão';
+  if (r.ok) {
+    okEl.textContent = r.online ? '✅ Revisão enviada com sucesso!' : '💾 Sem internet — revisão salva no tablet e será enviada automaticamente quando a conexão voltar.';
+    okEl.style.display = 'block'; revLimpar();
+    setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
+  } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
+};
+
 /* =====================================================================
    ABAS
    ===================================================================== */
@@ -2034,6 +2247,7 @@ function manSubsLiberadas(){
   const r = [];
   if (abas.indexOf('manutencao') >= 0) r.push('parada');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
+  if (abas.indexOf('revisao') >= 0) r.push('revisao');
   return r;
 }
 function manMostrarSub(sub){
@@ -2045,8 +2259,10 @@ function manMostrarSub(sub){
   bar.querySelectorAll('button').forEach(function(b){ b.style.display = lib.indexOf(b.dataset.sub) < 0 ? 'none' : ''; b.classList.toggle('sel', b.dataset.sub === sub); });
   document.getElementById('aba-manutencao').style.display = sub === 'parada' ? '' : 'none';
   document.getElementById('aba-inspecao').style.display = sub === 'inspecao' ? 'block' : 'none';
+  document.getElementById('aba-revisao').style.display = sub === 'revisao' ? 'block' : 'none';
   document.querySelector('main').classList.toggle('largo', sub === 'parada');
   if (sub === 'inspecao') inspPreencher();
+  if (sub === 'revisao') revPreencher();
   if (sub === 'parada') {
     mntCarregarAbertas();
     if (navigator.onLine && !document.getElementById('mnt-equipamento').value) carregarDadosIniciais().then(function(){ if (!document.getElementById('mnt-equipamento').value) mntPreencher(); }).catch(function(){});
@@ -2061,7 +2277,7 @@ document.querySelectorAll('.abas button').forEach(function(btn){
     document.getElementById('aba-partediaria').style.display = btn.dataset.aba === 'partediaria' ? 'block' : 'none';
     document.getElementById('aba-apropriacao').style.display = btn.dataset.aba === 'apropriacao' ? '' : 'none';
     if (btn.dataset.aba === 'manutencao') manMostrarSub(manSubAtual || '');
-    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
+    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.getElementById('aba-revisao').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
     if (btn.dataset.aba === 'apropriacao') { carregarApropriacao(); pedirAbaLancar(); }
   };
 });
@@ -2124,7 +2340,7 @@ function abrirAbaChecklist(){
 }
 /* Abas liberadas para este login (definidas no Portal > Login Tablet):
    checklist, partediaria, manutencao. Sem informação, vale Checklist + Parte Diária. */
-const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao' };
+const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao', revisao: 'revisao' };
 function aplicarAbasDoLogin(){
   const sessao = sessaoAtual();
   let abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || ['checklist', 'partediaria'];
@@ -2133,7 +2349,7 @@ function aplicarAbasDoLogin(){
   const liberadas = abas.map(function(a){ return ABA_POR_PERMISSAO[a]; }).filter(Boolean);
   document.querySelectorAll('.abas button').forEach(function(b){
     if (b.getAttribute('aria-hidden') === 'true') return;
-    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
+    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1 && liberadas.indexOf('revisao') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
     b.style.display = b.hidden ? 'none' : '';
   });
 }
