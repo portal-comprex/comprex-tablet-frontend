@@ -205,7 +205,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v35 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v36 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -626,7 +626,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v35 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v36 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1857,9 +1857,31 @@ const INSP_ITENS = {
     'Inspeção e ajuste das válvulas do bloco hidráulico (verificar torque correto)'
   ]
 };
+const INSP_ITENS_GARRA = {
+  'DIÁRIA (08 H)': [
+    'Verificação geral da garra (estrutura e soldas)',
+    'Cascas / dentes: desgaste, empenos e trincas',
+    'Cilindros hidráulicos: hastes e vedações (vazamentos)',
+    'Danos ou vazamentos nas mangueiras e conexões',
+    'Protetor das mangueiras',
+    'Pinos e buchas de articulação: folga e fixação',
+    'Rotador: giro, folga e vazamentos',
+    'Abertura e fechamento (funcionamento)',
+    'Lubrificação dos pontos (pinos)'
+  ],
+  '250 H (TRIMESTRAL)': [
+    'Aperto dos parafusos e porcas de fixação',
+    'Motor do rotador: vazamentos e fixação',
+    'Inspeção das mangueiras hidráulicas'
+  ],
+  '1000 H (SEMESTRAL)': [
+    'Substituição de mangueiras danificadas ou ressecadas',
+    'Folga de pinos e buchas (medição e troca se necessário)'
+  ]
+};
 const INSP_IMPLS = [
   { nome: 'TESOURA HIDRÁULICA SUCATEIRA', curto: 'tesoura', icone: '✂️', re: /tesoura/i, itens: INSP_ITENS },
-  { nome: 'GARRA HIDRÁULICA SUCATEIRA', curto: 'garra', icone: '🦾', re: /garra/i, itens: null },
+  { nome: 'GARRA HIDRÁULICA SUCATEIRA', curto: 'garra', icone: '🦾', re: /garra/i, itens: INSP_ITENS_GARRA },
   { nome: 'ROMPEDOR HIDRÁULICO', curto: 'rompedor', icone: '🔨', re: /rompedor|martelo/i, itens: null },
   { nome: 'CAÇAMBA BRITADORA', curto: 'caçamba britadora', icone: '🪣', re: /britador/i, itens: null },
   { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: null }
