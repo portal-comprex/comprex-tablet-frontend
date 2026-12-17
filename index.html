@@ -198,7 +198,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v33 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v34 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -421,6 +421,7 @@
       <div class="progresso-wrap" style="margin-top:12px"><div class="progresso-fill" id="rev-progresso" style="width:0%"></div></div>
       <div class="chk-cab" id="rev-cab" style="display:none"><span id="rev-cab-tit">📋 Itens</span><span class="chk-cont" id="rev-cont">0/0</span></div>
       <div id="rev-itens"><div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o equipamento para ver o plano de revisão.</div></div>
+      <div id="rev-imp"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="rev-aviso"></div>
       <button class="btn-primario" id="rev-enviar" style="margin-top:6px" disabled>Finalizar revisão</button>
       <div class="erro-msg" id="rev-erro"></div>
@@ -618,7 +619,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v33 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v34 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -2065,6 +2066,7 @@ document.getElementById('insp-enviar').onclick = async function(){
 /* =====================================================================
    REVISÃO PREVENTIVA — plano por modelo (palavras-chave) e por horas
    ===================================================================== */
+let revImp = null, revImpTipo = '', revImpResp = {};
 let revPlanos = null, revEq = '', revComboEq = null, revPlano = null, revRev = null, revResp = {}, revPlanosUltimo = 0;
 async function revCarregarPlanos(){
   revPlanosUltimo = Date.now();
@@ -2117,7 +2119,51 @@ function revPreencher(){
   if (!revPlanos || Date.now() - revPlanosUltimo > 15000) revCarregarPlanos().then(function(){ if (revEq && !revPlano) revEscolherEquip(); });
   revValidar();
 }
+function revAcharImplemento(cod){
+  revImp = null; revImpResp = {};
+  const frota = (chkPerfis && chkPerfis.frota) || {};
+  if (!cod || !frota[cod]) return;
+  const cods = inspVinc(cod);
+  Object.keys(frota).forEach(function(k){
+    if (frota[k].tipoItem !== 'implemento' || cods.indexOf(k) >= 0) return;
+    if (inspVinc(k).map(function(x){ return x.toUpperCase(); }).indexOf(String(cod).toUpperCase()) >= 0) cods.push(k);
+  });
+  for (let i = 0; i < cods.length && !revImp; i++) {
+    const f = frota[cods[i]]; if (!f) continue;
+    const def = INSP_IMPLS.find(function(x){ return x.itens && (x.re.test(f.descricao || '') || x.re.test(cods[i])); });
+    if (def) revImp = { cod: cods[i], descricao: f.descricao || '', def: def };
+  }
+}
+function revTipoImpPadrao(){
+  if (!revImp) return '';
+  const ks = Object.keys(revImp.def.itens), h = revRev ? revRev.horas : 0;
+  return (h >= 1000 ? ks.find(function(k){ return /^1000/.test(k); }) : ks.find(function(k){ return /^250/.test(k); })) || ks[0];
+}
+function revRenderImp(){
+  const host = document.getElementById('rev-imp');
+  if (!revImp || !revRev) { host.innerHTML = ''; return; }
+  if (!revImpTipo || !revImp.def.itens[revImpTipo]) revImpTipo = revTipoImpPadrao();
+  const lista = revImp.def.itens[revImpTipo];
+  const esc = function(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
+  host.innerHTML = '<div class="chk-divisor"><span>' + revImp.def.icone + ' Inspeção do implemento acoplado — ' + esc(revImp.cod) + '</span></div>' +
+    '<div style="font-size:12.5px;color:var(--cinza);font-weight:600;margin:2px 2px 8px">' + esc(revImp.descricao) + '</div>' +
+    '<div class="insp-tipos" style="margin-bottom:8px">' + Object.keys(revImp.def.itens).map(function(k){ return '<button type="button" class="insp-tipo' + (k === revImpTipo ? ' sel' : '') + '" data-tp="' + esc(k) + '">' + esc(k) + '</button>'; }).join('') + '</div>' +
+    lista.map(function(t, i){
+      const op = INSP_OPCOES.map(function(o){ return '<button type="button" class="opt' + (revImpResp[i] && revImpResp[i].valor === o[0] ? ' sel-' + o[1] : '') + '" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
+      return '<div class="item-check' + (revImpResp[i] ? ' respondido' : '') + '" id="revimp-item-' + i + '"><div class="item-titulo"><span>' + esc(t) + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="revimp-obs-' + i + '" placeholder="Observação…" autocomplete="off"></div></div>';
+    }).join('');
+  host.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){ revImpTipo = b.dataset.tp; revImpResp = {}; revRenderImp(); revValidar(); }; });
+  host.querySelectorAll('.opt').forEach(function(btn){ btn.onclick = function(){
+    const i = Number(btn.dataset.idx);
+    revImpResp[i] = { valor: btn.dataset.valor, sev: btn.dataset.sev };
+    const item = document.getElementById('revimp-item-' + i);
+    item.classList.add('respondido'); item.classList.remove('pendente-alerta');
+    item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
+    revValidar();
+  }; });
+}
 function revEscolherEquip(){
+  revAcharImplemento(revEq); revImpTipo = '';
   revPlano = null; revRev = null; revResp = {};
   const cands = revCandidatos(revEq);
   const bp = document.getElementById('rev-bloco-plano'), pl = document.getElementById('rev-planos');
@@ -2154,12 +2200,13 @@ function revRenderItens(){
   const cont = document.getElementById('rev-itens'), cab = document.getElementById('rev-cab');
   document.getElementById('rev-nota').textContent = revRev && revRev.nota ? revRev.nota : '';
   if (!revRev) {
-    cab.style.display = 'none';
+    cab.style.display = 'none'; document.getElementById('rev-imp').innerHTML = '';
     cont.innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">' + (revEq ? (revPlano ? 'Escolha a revisão (horas) para ver os itens.' : '') : 'Escolha o equipamento para ver o plano de revisão.') + '</div>';
     revValidar(); return;
   }
   cab.style.display = 'flex';
   document.getElementById('rev-cab-tit').textContent = '📋 ' + revPlano.nome + ' — ' + revRev.rotulo;
+  revImpTipo = ''; revImpResp = {}; revRenderImp();
   const esc = function(t){ return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   cont.innerHTML = revRev.itens.map(function(it, i){
     const cod = [it.cod ? 'OR: ' + it.cod : '', it.codPr ? 'PR: ' + it.codPr : '', it.sap ? 'SAP: ' + it.sap : '', it.qtd ? 'Qtd: ' + it.qtd : ''].filter(Boolean).join(' · ');
@@ -2181,6 +2228,7 @@ function revRenderItens(){
   revValidar();
 }
 function revValidar(){
+  const nImp = revImp && revRev && revImpTipo && revImp.def.itens[revImpTipo] ? revImp.def.itens[revImpTipo].length : 0, nImpOk = Object.keys(revImpResp).length;
   const total = revRev ? revRev.itens.length : 0, n = Object.keys(revResp).length;
   document.getElementById('rev-cont').textContent = n + '/' + total;
   document.getElementById('rev-cab').classList.toggle('completo', total > 0 && n === total);
@@ -2194,9 +2242,10 @@ function revValidar(){
   else if (!hor) msg = 'Informe o horímetro.';
   else if (!loc) msg = 'Selecione o local.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
+  else if (nImpOk < nImp) msg = 'Responda a inspeção do implemento (' + nImpOk + '/' + nImp + ').';
   else msg = 'Tudo pronto — pode finalizar a revisão.';
   document.getElementById('rev-aviso').textContent = msg;
-  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total);
+  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total && nImpOk === nImp);
   document.getElementById('rev-enviar').disabled = !ok;
   return ok;
 }
@@ -2207,7 +2256,7 @@ function revIrPendente(){
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function revLimpar(){
-  revEq = ''; revPlano = null; revRev = null; revResp = {};
+  revEq = ''; revPlano = null; revRev = null; revResp = {}; revImp = null; revImpResp = {};
   if (revComboEq) revComboEq.limpar();
   const info = document.getElementById('rev-info'); info.textContent = ''; info.style.display = 'none';
   document.getElementById('rev-horimetro').value = ''; document.getElementById('rev-local').value = '';
@@ -2227,6 +2276,11 @@ document.getElementById('rev-enviar').onclick = async function(){
       return { item: it.titulo + (it.cod ? ' [' + it.cod + ']' : ''), valor: revResp[i].valor, sev: revResp[i].sev, obs: document.getElementById('rev-obs-' + i).value.trim() };
     })
   };
+  if (revImp && revImpTipo) {
+    revImp.def.itens[revImpTipo].forEach(function(t, i){
+      payload.respostas.push({ item: 'IMPLEMENTO ' + revImp.cod + ' (' + revImpTipo + ') — ' + t, valor: revImpResp[i].valor, sev: revImpResp[i].sev, obs: document.getElementById('revimp-obs-' + i).value.trim() });
+    });
+  }
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   const r = await enviarOuEnfileirar('revisao/preventiva', payload);
   btn.textContent = 'Finalizar revisão';
