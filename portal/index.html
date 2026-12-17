@@ -2202,7 +2202,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 135</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 136</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6471,7 +6471,7 @@ document.getElementById('rev-arquivo').onchange = async function(){
     if (!novas.length) { revMsg('Nenhum plano novo na planilha' + (nPul ? ' (' + nPul + ' plano(s) já existem e foram ignorados)' : '') + '.', true); return; }
     if (!confirm('Importar ' + novas.length + ' itens de ' + nPl + ' plano(s) novo(s)?' + (nPul ? '\n(' + nPul + ' plano(s) que já existem serão ignorados.)' : ''))) { revMsg(''); return; }
     REV.ocupado = true; revBarra();
-    const campos = ['Title','Plano','Palavras','Revisao','Horas','Ordem','Quantidade','CodigoOriginal','CodigoParalelo','CodigoSAPOriginal','CodigoSAPParalelo','Nota','Tipo','RespostasBoas','RespostasAtencao','RespostasRuins','RespostasNaoSeAplica','Ativo'];
+    const campos = ['Title','Plano','Palavras','Revisao','Horas','Ordem','Quantidade','CodigoOriginal','CodigoParalelo','CodigoSAPOriginal','CodigoSAPParalelo','Nota','RespostasBoas','RespostasAtencao','RespostasRuins','RespostasNaoSeAplica','Ativo'];
     let feitos = 0, falhas = 0, primeiroErro = '';
     const mkReq = function(r, j){
       const c = {}; campos.forEach(function(n){ let v = get(r, n); if (n === 'Ativo' && !revT(v)) v = 'Sim'; if (v !== '' && v != null) c[n] = n === 'Horas' || n === 'Ordem' ? v : String(v); });
