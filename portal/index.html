@@ -2202,7 +2202,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 137</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 138</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -7201,6 +7201,25 @@ function movIrParaEntradaManut(r){
 document.getElementById('mov-novo-local').addEventListener('change', function(){
   const r = movPrecisaEntradaManut(); if (r) movIrParaEntradaManut(r);
 });
+/* Só aceita o que está cadastrado: equipamento, implemento e local precisam ser escolhidos da lista. */
+function movLocalCadastrado(txt){ const n = normLocal(txt); return !!n && locais.some(function(l){ return normLocal(l) === n; }); }
+function movItemCadastrado(txt, tipo){ const v = String(txt || '').trim().toUpperCase(); return !!v && frotas.includes(v) && (!tipo || frotaTipoItem[v] !== (tipo === 'equipamento' ? 'implemento' : 'equipamento')); }
+(function(){
+  const regras = { 'mov-equipamento': function(v){ return movItemCadastrado(v, 'equipamento'); }, 'mov-implemento': function(v){ return movItemCadastrado(v, 'implemento'); }, 'mov-novo-local': movLocalCadastrado };
+  const rot = { 'mov-equipamento': 'Equipamento', 'mov-implemento': 'Implemento', 'mov-novo-local': 'Local' };
+  Object.keys(regras).forEach(function(id){
+    const el = document.getElementById(id); if (!el) return;
+    el.addEventListener('blur', function(){
+      const v = el.value.trim(); if (!v || regras[id](v)) return;
+      setTimeout(function(){
+        if (document.activeElement === el) return;               // ainda digitando
+        const v2 = el.value.trim(); if (!v2 || regras[id](v2)) return;
+        el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true }));
+        movMostrarErro(rot[id] + ' "' + v2 + '" não está cadastrado — escolha um item da lista.');
+      }, 250);                                                  // dá tempo do clique na lista ser registrado
+    });
+  });
+})();
 document.getElementById('mov-salvar').onclick = async function(){
   { const r0 = movPrecisaEntradaManut(); if (r0) { movIrParaEntradaManut(r0); return; } }
   const eq = document.getElementById('mov-equipamento').value.trim().toUpperCase();
@@ -7216,6 +7235,7 @@ document.getElementById('mov-salvar').onclick = async function(){
   if (impl && !frotas.includes(impl)) { movMostrarErro('Implemento "' + impl + '" não encontrado — escolha um item da lista.'); return; }
   if (!dataInformada) { movMostrarErro('Informe a data da movimentação.'); return; }
   if (!novoLocalInformado) { movMostrarErro('Selecione o novo local.'); return; }
+  if (!movLocalCadastrado(novoLocalInformado)) { movMostrarErro('O local "' + novoLocalInformado + '" não está cadastrado — escolha um local da lista (cadastre antes em Cadastros › Local).'); return; }
   const implQueSai = movImplQueSai();
   const localSoltoMov = implQueSai ? document.getElementById('mov-solto').value : '';
   if (implQueSai && !localSoltoMov) { movMostrarErro('O ' + implQueSai + ' vai sair do ' + eq + ': informe em qual contrato ele fica solto.'); return; }
