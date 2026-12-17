@@ -1256,6 +1256,14 @@
   .cke-mini{border:1px solid var(--linha,#d8dde3);background:var(--card);color:var(--tinta);border-radius:6px;width:30px;height:30px;cursor:pointer;font-size:14px;flex:none}
   .cke-mini:disabled{opacity:.3;cursor:default}
   #cke-msg{font-size:12.5px;margin:8px 0;min-height:18px}
+  /* ---- Editor de revisões preventivas ---- */
+  #revedit-overlay .hist-detalhe-modal{max-width:1100px;width:96vw}
+  .rev-l2{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}
+  .rev-l2 label,.rev-cab label{display:block;font-size:10.5px;font-weight:700;color:var(--cinza);margin-bottom:2px;text-transform:uppercase}
+  .rev-cab{display:grid;grid-template-columns:1fr 110px 2fr;gap:8px;margin-bottom:10px}
+  .rev-cab input,.rev-cab textarea{padding:7px 9px;border:1.5px solid var(--linha,#d8dde3);border-radius:7px;font:inherit;font-size:13px;background:var(--card);color:var(--tinta);width:100%;box-sizing:border-box}
+  #rev-msg{font-size:12.5px;margin:8px 0;min-height:18px}
+  @media(max-width:700px){.rev-l2{grid-template-columns:1fr 1fr}.rev-cab{grid-template-columns:1fr}}
   @media(max-width:700px){.cke-l2{grid-template-columns:1fr 1fr}}
   .hist-detalhe-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);
     z-index:600;justify-content:center;align-items:center;padding:20px}
@@ -2188,12 +2196,13 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
         <div class="sidebar-item acao" id="btn-abrir-acessos">Gerenciar Acessos</div>
         <div class="sidebar-item acao" id="btn-abrir-tablet-login">Login Tablet (Operadores)</div>
         <div class="sidebar-item acao" id="btn-abrir-ckedit">Checklists (itens por perfil)</div>
+        <div class="sidebar-item acao" id="btn-abrir-revedit">Revisões preventivas</div>
       </div>
     </div>
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 16/12/2026 · 132</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 133</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3948,6 +3957,46 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </div>
   </div>
 </div>
+<div class="hist-detalhe-overlay" id="revedit-overlay">
+  <div class="hist-detalhe-modal">
+    <div class="hist-detalhe-header">
+      <h3>📋 Revisões preventivas (planos e itens)</h3>
+      <button class="modal-fechar" id="revedit-fechar" style="color:#1a2430">✕</button>
+    </div>
+    <div class="hist-detalhe-corpo">
+      <div style="font-size:12px;color:var(--cinza);margin-bottom:12px">
+        Cada <b>plano</b> é de um modelo (ex.: DOOSAN DX360LC). O tablet escolhe o plano pelas <b>palavras-chave</b> (separe com <b>|</b>) que aparecem na marca, modelo ou descrição do equipamento. Cada plano tem <b>revisões</b> por horas (250 H, 500 H…), e cada revisão tem seus itens. As respostas de cada item são separadas por vírgula.
+        Use “📥 Importar planilha” para subir vários planos de uma vez (formato ItensRevisao_importar.xlsx).
+      </div>
+      <div class="cke-barra">
+        <select id="rev-plano" title="Plano"></select>
+        <button class="cke-btn" id="rev-novo-plano">➕ Novo plano</button>
+        <button class="cke-btn perigo" id="rev-del-plano">🗑 Excluir plano</button>
+        <span style="flex:1"></span>
+        <button class="cke-btn" id="rev-importar">📥 Importar planilha</button>
+        <input type="file" id="rev-arquivo" accept=".xlsx,.xls" style="display:none">
+      </div>
+      <div class="cke-barra">
+        <select id="rev-revisao" title="Revisão"></select>
+        <button class="cke-btn" id="rev-nova-rev">➕ Nova revisão</button>
+        <button class="cke-btn perigo" id="rev-del-rev">🗑 Excluir revisão</button>
+      </div>
+      <div class="rev-cab" id="rev-cab">
+        <div><label>Palavras-chave do plano (separe com |)</label><input type="text" id="rev-palavras"></div>
+        <div><label>Horas</label><input type="text" id="rev-horas" inputmode="numeric"></div>
+        <div><label>Nota da revisão (aparece no tablet)</label><input type="text" id="rev-nota-edit"></div>
+      </div>
+      <div id="rev-lista"><div class="lista-vazia-dash">Carregando…</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px">
+        <button class="cke-btn" id="rev-add">➕ Adicionar item</button>
+        <span style="flex:1"></span>
+        <span id="rev-resumo" style="font-size:12px;color:var(--cinza)"></span>
+        <button class="cke-btn prim" id="rev-salvar" disabled>💾 Salvar alterações</button>
+      </div>
+      <div id="rev-msg"></div>
+    </div>
+  </div>
+</div>
 <div class="hist-detalhe-overlay" id="tablet-login-overlay">
   <div class="hist-detalhe-modal" style="max-width:600px">
     <div class="hist-detalhe-header">
@@ -3991,8 +4040,9 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
             <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="tablet-novo-ab-partediaria" checked> 🧮 Parte Diária</label>
             <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="tablet-novo-ab-manutencao"> 🔧 Manutenção</label>
             <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="tablet-novo-ab-inspecao"> 🔍 Inspeção</label>
+            <label style="display:flex;gap:6px;align-items:center;text-transform:none;letter-spacing:0;font-weight:600"><input type="checkbox" id="tablet-novo-ab-revisao"> 📋 Revisão preventiva</label>
           </div>
-          <div style="font-size:11px;color:var(--cinza);margin-top:4px">Operador: Checklist + Parte Diária. Mecânico: Manutenção e Inspeção (da tesoura).</div>
+          <div style="font-size:11px;color:var(--cinza);margin-top:4px">Operador: Checklist + Parte Diária. Mecânico: Manutenção, Inspeção e Revisão preventiva.</div>
         </div>
         <button type="button" class="rel-btn-secundario" id="tablet-novo-criar" style="width:100%">Criar login</button>
       </div>
@@ -4552,6 +4602,7 @@ async function entrarComoLogado(conta){
     document.getElementById('btn-abrir-acessos').style.display = 'none';
     document.getElementById('btn-abrir-tablet-login').style.display = 'none';
     document.getElementById('btn-abrir-ckedit').style.display = 'none';
+    document.getElementById('btn-abrir-revedit').style.display = 'none';
   }
   // E-mail do dia: só administradores montam e enviam.
   document.getElementById('status-eq-email-dia').style.display = usuarioEhAdmin(conta) ? '' : 'none';
@@ -4815,6 +4866,7 @@ async function iniciarAplicacao(){
     document.getElementById('btn-abrir-acessos').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-tablet-login').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-ckedit').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
+    document.getElementById('btn-abrir-revedit').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('status-eq-email-dia').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     pdRenderizarParadas();
     atualizarTextosJanelaReincidencia();
@@ -5852,7 +5904,7 @@ function tabletFormatarHaQuanto(ts){
   if (diffH < 24) return 'há ' + diffH + 'h';
   return 'há ' + Math.round(diffH / 24) + ' dia(s)';
 }
-const TABLET_ABAS = [['checklist', '✅ Checklist'], ['partediaria', '🧮 Parte Diária'], ['manutencao', '🔧 Manutenção'], ['inspecao', '🔍 Inspeção']];
+const TABLET_ABAS = [['checklist', '✅ Checklist'], ['partediaria', '🧮 Parte Diária'], ['manutencao', '🔧 Manutenção'], ['inspecao', '🔍 Inspeção'], ['revisao', '📋 Revisão']];
 function tabletAbasHtml(op){
   const abas = op.abas || ['checklist', 'partediaria'];
   return '<span style="display:inline-flex;gap:10px;flex-wrap:wrap;margin-top:4px">' + TABLET_ABAS.map(function(a){
@@ -6175,6 +6227,241 @@ document.getElementById('cke-del-perfil').onclick = function(){
   CKE.itens = []; ckeRender(); ckeMsg('Itens marcados para exclusão — clique em Salvar para confirmar.');
 };
 document.getElementById('cke-salvar').onclick = ckeSalvar;
+
+/* =====================================================================
+   EDITOR DE REVISÕES PREVENTIVAS (lista "ItensRevisao")
+   ===================================================================== */
+const REV = { listaId: null, cols: [], linhas: [], plano: '', revisao: '', itens: [], removidos: [], palavras: '', horas: '', nota: '', orig: null, ocupado: false, carregado: false };
+const REV_ITEM_PADRAO = { titulo: '', qtd: '', cod: '', codPr: '', sap: '', sapPr: '', boas: 'TROCADO', aten: '', ruins: 'NÃO TROCADO', na: 'NÃO SE APLICA' };
+const REV_MAPA = { titulo: 'Title', qtd: 'Quantidade', cod: 'CodigoOriginal', codPr: 'CodigoParalelo', sap: 'CodigoSAPOriginal', sapPr: 'CodigoSAPParalelo', boas: 'RespostasBoas', aten: 'RespostasAtencao', ruins: 'RespostasRuins', na: 'RespostasNaoSeAplica' };
+function revN(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+function revT(v){ return String(v == null ? '' : v).trim(); }
+function revCol(nome){
+  if (nome === 'Title') return 'Title';
+  const n = revN(nome);
+  const c = REV.cols.find(function(x){ return revN(x.displayName) === n; }) || REV.cols.find(function(x){ return revN(x.name) === n; });
+  return c ? c.name : nome;
+}
+function revVal(f, nome){ const k = revCol(nome); return f[k] !== undefined ? f[k] : f[nome]; }
+function revConv(nome, v){
+  const k = revCol(nome), c = REV.cols.find(function(x){ return x.name === k; }) || {};
+  if (c.number) return v === '' || v == null ? null : Number(String(v).replace(',', '.'));
+  return v === '' ? null : v;
+}
+function revParaGraph(campos){ const out = {}; Object.keys(campos).forEach(function(n){ out[revCol(n)] = n === 'Title' ? campos[n] : revConv(n, campos[n]); }); return out; }
+function revBase(){ return GRAPH + '/sites/' + SITE_ID + '/lists/' + REV.listaId; }
+async function revAcharLista(){
+  if (REV.listaId) return;
+  const d = await graphGet(GRAPH + '/sites/' + SITE_ID + '/lists?$select=id,displayName&$top=500');
+  const l = (d.value || []).find(function(x){ return revN(x.displayName) === 'itensrevisao'; });
+  if (!l) throw new Error('A lista "ItensRevisao" não foi encontrada no SharePoint. Crie a lista (colunas no arquivo ItensRevisao_colunas.txt).');
+  REV.listaId = l.id;
+}
+async function revCarregar(){
+  await revAcharLista();
+  const cd = await graphGet(revBase() + '/columns?$top=500');
+  REV.cols = (cd.value || []).map(function(c){ return { name: c.name, displayName: c.displayName, number: !!c.number }; });
+  let url = revBase() + '/items?$expand=fields&$top=999', todas = [];
+  while (url) { const d = await graphGet(url); todas = todas.concat(d.value || []); url = d['@odata.nextLink'] || null; }
+  REV.linhas = todas.map(function(it){
+    const f = it.fields || {};
+    const o = { id: it.id, plano: revT(revVal(f, 'Plano')), palavras: revT(revVal(f, 'Palavras')), revisao: revT(revVal(f, 'Revisao')), horas: revVal(f, 'Horas'), nota: revT(revVal(f, 'Nota')), ordem: parseFloat(revVal(f, 'Ordem')) || 0 };
+    Object.keys(REV_MAPA).forEach(function(k){ o[k] = revT(k === 'titulo' ? f.Title : revVal(f, REV_MAPA[k])); });
+    return o;
+  }).filter(function(o){ return o.plano && o.revisao; });
+  REV.carregado = true;
+}
+function revPlanos(){ const s = {}; REV.linhas.forEach(function(o){ s[o.plano] = 1; }); if (REV.plano) s[REV.plano] = 1; return Object.keys(s).sort(function(a, b){ return a.localeCompare(b, 'pt-BR'); }); }
+function revRevisoesDe(plano){
+  const m = {};
+  REV.linhas.forEach(function(o){ if (o.plano === plano) m[o.revisao] = parseFloat(o.horas) || 0; });
+  return Object.keys(m).sort(function(a, b){ return m[a] - m[b] || a.localeCompare(b, 'pt-BR'); });
+}
+function revAssin(o){ return JSON.stringify([o.titulo, o.qtd, o.cod, o.codPr, o.sap, o.sapPr, o.boas, o.aten, o.ruins, o.na].map(revT)); }
+function revSelecionarPlano(p, manterRev){
+  REV.plano = p;
+  const rs = revRevisoesDe(p);
+  revSelecionarRevisao(manterRev && rs.indexOf(manterRev) !== -1 ? manterRev : (rs[0] || ''));
+}
+function revSelecionarRevisao(r){
+  REV.revisao = r; REV.removidos = [];
+  const linhas = REV.linhas.filter(function(o){ return o.plano === REV.plano && o.revisao === r; }).sort(function(a, b){ return a.ordem - b.ordem; });
+  REV.itens = linhas.map(function(o, i){ const c = Object.assign({}, o); c.orig = revAssin(c); c.origOrdem = i + 1; return c; });
+  const ref = linhas[0] || REV.linhas.find(function(o){ return o.plano === REV.plano; });
+  REV.palavras = ref ? ref.palavras : (REV.palavras || '');
+  REV.horas = linhas[0] ? String(linhas[0].horas == null ? '' : linhas[0].horas) : (REV.horas || '');
+  REV.nota = linhas[0] ? linhas[0].nota : '';
+  REV.orig = JSON.stringify([REV.plano, REV.palavras, REV.revisao, REV.horas, REV.nota]);
+  revRender();
+}
+function revCabecalhoMudou(){ return REV.orig !== JSON.stringify([REV.plano, REV.palavras, REV.revisao, REV.horas, REV.nota]); }
+function revSujo(){ return revCabecalhoMudou() || REV.removidos.length > 0 || REV.itens.some(function(o, i){ return !o.id || revAssin(o) !== o.orig || (i + 1) !== o.origOrdem; }); }
+function revMsg(t, erro){ const m = document.getElementById('rev-msg'); m.textContent = t || ''; m.style.color = erro ? '#b42318' : '#1b7a43'; }
+function revRender(){
+  const sp = document.getElementById('rev-plano'), planos = revPlanos();
+  sp.innerHTML = planos.length ? planos.map(function(p){ return '<option value="' + frotaEsc(p) + '">' + frotaEsc(p) + '</option>'; }).join('') : '<option value="">(sem planos)</option>';
+  sp.value = REV.plano;
+  const sr = document.getElementById('rev-revisao'), rs = revRevisoesDe(REV.plano);
+  if (REV.revisao && rs.indexOf(REV.revisao) === -1) rs.push(REV.revisao);
+  sr.innerHTML = rs.length ? rs.map(function(r){ return '<option value="' + frotaEsc(r) + '">' + frotaEsc(r) + '</option>'; }).join('') : '<option value="">(sem revisões)</option>';
+  sr.value = REV.revisao;
+  document.getElementById('rev-palavras').value = REV.palavras; document.getElementById('rev-horas').value = REV.horas; document.getElementById('rev-nota-edit').value = REV.nota;
+  const cont = document.getElementById('rev-lista');
+  if (!REV.plano) cont.innerHTML = '<div class="lista-vazia-dash">Nenhum plano ainda. Use “➕ Novo plano” ou “📥 Importar planilha”.</div>';
+  else if (!REV.itens.length) cont.innerHTML = '<div class="lista-vazia-dash">Esta revisão ainda não tem itens. Use “➕ Adicionar item”.</div>';
+  else cont.innerHTML = REV.itens.map(function(o, i){
+    const mudou = o.id && (revAssin(o) !== o.orig || (i + 1) !== o.origOrdem);
+    const campo = function(cls, rot, k, ph){ return '<div class="' + cls + '"><label>' + rot + '</label><input type="text" data-i="' + i + '" data-k="' + k + '" value="' + frotaEsc(o[k]) + '" placeholder="' + ph + '"></div>'; };
+    return '<div class="cke-item' + (!o.id ? ' novo' : (mudou ? ' mudou' : '')) + '">' +
+      '<div class="cke-l1"><span class="cke-n">' + (i + 1) + '</span><input type="text" data-i="' + i + '" data-k="titulo" value="' + frotaEsc(o.titulo) + '" placeholder="Descrição do item (ex.: FILTRO DE ÓLEO)">' +
+      '<button type="button" class="cke-mini" data-acao="sobe" data-i="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+      '<button type="button" class="cke-mini" data-acao="desce" data-i="' + i + '"' + (i === REV.itens.length - 1 ? ' disabled' : '') + '>↓</button>' +
+      '<button type="button" class="cke-mini" data-acao="apaga" data-i="' + i + '" style="color:#b42318">🗑</button></div>' +
+      '<div class="rev-l2">' + campo('', 'Quantidade', 'qtd', 'ex.: 1') + campo('', 'Código original', 'cod', '') + campo('', 'Código paralelo', 'codPr', '') + campo('', 'SAP original', 'sap', '') + campo('', 'SAP paralelo', 'sapPr', '') + '</div>' +
+      '<div class="cke-l2">' + campo('ok', 'Bom / OK', 'boas', 'ex.: TROCADO') + campo('at', 'Atenção', 'aten', '') + campo('ru', 'Ruim', 'ruins', 'ex.: NÃO TROCADO') + campo('', 'Não se aplica', 'na', 'NÃO SE APLICA') + '</div></div>';
+  }).join('');
+  const novos = REV.itens.filter(function(o){ return !o.id; }).length;
+  document.getElementById('rev-salvar').disabled = !revSujo() || REV.ocupado;
+  document.getElementById('rev-resumo').textContent = REV.itens.length + ' itens' + (revSujo() ? ' · alterações pendentes' + (novos ? ' (' + novos + ' novo(s))' : '') : '');
+}
+function revBarra(){ document.getElementById('rev-salvar').disabled = !revSujo() || REV.ocupado; document.getElementById('rev-resumo').textContent = REV.itens.length + ' itens' + (revSujo() ? ' · alterações pendentes' : ''); }
+function revCampos(o, i){
+  return { Title: revT(o.titulo), Plano: REV.plano, Palavras: revT(REV.palavras), Revisao: REV.revisao, Horas: revT(REV.horas), Ordem: i + 1, Quantidade: revT(o.qtd), CodigoOriginal: revT(o.cod), CodigoParalelo: revT(o.codPr),
+    CodigoSAPOriginal: revT(o.sap), CodigoSAPParalelo: revT(o.sapPr), Nota: revT(REV.nota), RespostasBoas: revT(o.boas), RespostasAtencao: revT(o.aten), RespostasRuins: revT(o.ruins), RespostasNaoSeAplica: revT(o.na) };
+}
+async function revSalvar(){
+  for (let i = 0; i < REV.itens.length; i++) { const o = REV.itens[i];
+    if (!revT(o.titulo)) { revMsg('⚠️ O item ' + (i + 1) + ' está sem descrição.', true); return; }
+    if (!revT(o.boas) && !revT(o.aten) && !revT(o.ruins) && !revT(o.na)) { revMsg('⚠️ O item ' + (i + 1) + ' precisa de ao menos uma resposta.', true); return; } }
+  if (!revT(REV.revisao)) { revMsg('⚠️ Dê um nome à revisão.', true); return; }
+  REV.ocupado = true; revBarra(); revMsg('Salvando…');
+  const falhas = []; let n = 0;
+  const og = REV.orig ? JSON.parse(REV.orig) : [], planoOrig = og[0] || REV.plano, revOrig = og[2] || REV.revisao;
+  try {
+    for (const id of REV.removidos) { try { await ckeGraphDelete(revBase() + '/items/' + id); } catch (e) { falhas.push('apagar: ' + e.message); } }
+    for (let i = 0; i < REV.itens.length; i++) {
+      const o = REV.itens[i];
+      try {
+        if (!o.id) await graphPost(revBase() + '/items', { fields: revParaGraph(Object.assign(revCampos(o, i), { Ativo: 'Sim' })) });
+        else if (revAssin(o) !== o.orig || (i + 1) !== o.origOrdem || revCabecalhoMudou()) await graphPatch(revBase() + '/items/' + o.id + '/fields', revParaGraph(revCampos(o, i)));
+      } catch (e) { falhas.push('item ' + (i + 1) + ': ' + e.message); }
+      revMsg('Salvando… ' + (i + 1) + '/' + REV.itens.length);
+    }
+    // palavras-chave / nome do plano valem para o plano todo: atualiza as linhas das outras revisões
+    const outras = REV.linhas.filter(function(o){ return o.plano === planoOrig && o.revisao !== revOrig && (o.plano !== REV.plano || o.palavras !== revT(REV.palavras)); });
+    for (const o of outras) { try { await graphPatch(revBase() + '/items/' + o.id + '/fields', revParaGraph({ Plano: REV.plano, Palavras: revT(REV.palavras) })); } catch (e) { falhas.push(e.message); } }
+  } finally { REV.ocupado = false; }
+  const p = REV.plano, r = REV.revisao;
+  try { await revCarregar(); } catch (e) { falhas.push('recarregar: ' + e.message); }
+  revSelecionarPlano(p, r);
+  if (falhas.length) revMsg('⚠️ Salvo com problemas (' + falhas.length + '): ' + falhas.slice(0, 2).join(' | '), true);
+  else revMsg('✔ Salvo! O tablet pega as mudanças na próxima vez que abrir a Revisão preventiva.');
+}
+function revConfirma(){ return !revSujo() || confirm('Há alterações não salvas. Descartar?'); }
+async function revAbrir(){
+  document.getElementById('revedit-overlay').classList.add('aberto');
+  document.getElementById('rev-lista').innerHTML = '<div class="lista-vazia-dash">Carregando…</div>'; revMsg('');
+  try { await revCarregar(); const ps = revPlanos(); revSelecionarPlano(ps.indexOf(REV.plano) !== -1 ? REV.plano : (ps[0] || ''), REV.revisao); }
+  catch (e) { document.getElementById('rev-lista').innerHTML = '<div class="lista-vazia-dash">⚠️ ' + frotaEsc(e.message) + '</div>'; }
+}
+document.getElementById('btn-abrir-revedit').onclick = revAbrir;
+document.getElementById('revedit-fechar').onclick = function(){ if (!revConfirma()) return; document.getElementById('revedit-overlay').classList.remove('aberto'); };
+document.getElementById('rev-plano').onchange = function(){ if (!revConfirma()) { this.value = REV.plano; return; } revSelecionarPlano(this.value); revMsg(''); };
+document.getElementById('rev-revisao').onchange = function(){ if (!revConfirma()) { this.value = REV.revisao; return; } revSelecionarRevisao(this.value); revMsg(''); };
+document.getElementById('rev-palavras').oninput = function(){ REV.palavras = this.value; revBarra(); };
+document.getElementById('rev-horas').oninput = function(){ REV.horas = this.value; revBarra(); };
+document.getElementById('rev-nota-edit').oninput = function(){ REV.nota = this.value; revBarra(); };
+document.getElementById('rev-lista').addEventListener('input', function(e){
+  const t = e.target, i = Number(t.dataset.i), k = t.dataset.k; if (isNaN(i) || !k || !REV.itens[i]) return;
+  REV.itens[i][k] = t.value; revBarra();
+  const card = t.closest('.cke-item'); if (card && REV.itens[i].id) card.classList.toggle('mudou', revAssin(REV.itens[i]) !== REV.itens[i].orig || (i + 1) !== REV.itens[i].origOrdem);
+});
+document.getElementById('rev-lista').addEventListener('click', function(e){
+  const b = e.target.closest('[data-acao]'); if (!b) return;
+  const i = Number(b.dataset.i), a = b.dataset.acao, L = REV.itens;
+  if (a === 'sobe' && i > 0) { const x = L[i]; L[i] = L[i - 1]; L[i - 1] = x; }
+  else if (a === 'desce' && i < L.length - 1) { const x = L[i]; L[i] = L[i + 1]; L[i + 1] = x; }
+  else if (a === 'apaga') { if (!confirm('Apagar o item "' + (revT(L[i].titulo) || (i + 1)) + '"? Só vale depois de salvar.')) return; const r = L.splice(i, 1)[0]; if (r.id) REV.removidos.push(r.id); }
+  revRender();
+});
+document.getElementById('rev-add').onclick = function(){
+  if (!REV.plano || !REV.revisao) { revMsg('Crie ou escolha um plano e uma revisão primeiro.', true); return; }
+  REV.itens.push(Object.assign({ id: null, orig: '', origOrdem: 0 }, REV_ITEM_PADRAO)); revRender();
+  const ult = document.querySelector('#rev-lista .cke-item:last-child input'); if (ult) { ult.scrollIntoView({ block: 'center' }); ult.focus(); }
+};
+document.getElementById('rev-novo-plano').onclick = function(){
+  if (!revConfirma()) return;
+  const nome = revT(prompt('Nome do novo plano (ex.: DOOSAN DX225):') || '').toUpperCase(); if (!nome) return;
+  if (revPlanos().some(function(p){ return revN(p) === revN(nome); })) { revMsg('Já existe um plano com esse nome.', true); return; }
+  const kw = revT(prompt('Palavras-chave para achar este plano no equipamento (separe com |, ex.: DX225 | DX 225):', nome) || nome);
+  const rev = revT(prompt('Nome da primeira revisão (ex.: 250 H):', '250 H') || ''); if (!rev) return;
+  const h = parseFloat((rev.match(/(\d+)/) || [])[1]) || 0;
+  REV.plano = nome; REV.revisao = rev; REV.removidos = []; REV.itens = []; REV.palavras = kw; REV.horas = String(h); REV.nota = ''; REV.orig = '';
+  revRender(); revMsg('Plano novo — adicione os itens e clique em Salvar.');
+};
+document.getElementById('rev-nova-rev').onclick = function(){
+  if (!REV.plano || !revConfirma()) return;
+  const rev = revT(prompt('Nome da nova revisão (ex.: 3000 H):') || ''); if (!rev) return;
+  if (revRevisoesDe(REV.plano).indexOf(rev) !== -1) { revMsg('Já existe essa revisão neste plano.', true); return; }
+  const copiar = REV.itens.length && confirm('Copiar os itens da revisão "' + REV.revisao + '" para a nova?');
+  const base = copiar ? REV.itens.map(function(o){ return Object.assign({}, o, { id: null, orig: '', origOrdem: 0 }); }) : [];
+  const h = parseFloat((rev.match(/(\d+)/) || [])[1]) || 0, kw = REV.palavras;
+  REV.revisao = rev; REV.removidos = []; REV.itens = base; REV.horas = String(h); REV.nota = ''; REV.palavras = kw; REV.orig = '';
+  revRender(); revMsg('Revisão nova — ajuste os itens e clique em Salvar.');
+};
+document.getElementById('rev-del-rev').onclick = function(){
+  if (!REV.revisao) return;
+  if (!confirm('Excluir a revisão "' + REV.revisao + '" com todos os itens? Só vale depois de salvar.')) return;
+  REV.itens.forEach(function(o){ if (o.id) REV.removidos.push(o.id); }); REV.itens = []; revRender(); revMsg('Itens marcados para exclusão — clique em Salvar.');
+};
+document.getElementById('rev-del-plano').onclick = async function(){
+  if (!REV.plano) return;
+  const todas = REV.linhas.filter(function(o){ return o.plano === REV.plano; });
+  if (!todas.length) { revMsg('Plano ainda não gravado.', true); return; }
+  if (!confirm('EXCLUIR o plano "' + REV.plano + '" inteiro (' + todas.length + ' itens, todas as revisões)? Não dá para desfazer.')) return;
+  REV.ocupado = true; revBarra(); const falhas = [];
+  for (let i = 0; i < todas.length; i++) { try { await ckeGraphDelete(revBase() + '/items/' + todas[i].id); } catch (e) { falhas.push(e.message); } revMsg('Excluindo… ' + (i + 1) + '/' + todas.length); }
+  REV.ocupado = false; REV.plano = ''; REV.revisao = '';
+  try { await revCarregar(); } catch (e) {}
+  const ps = revPlanos(); revSelecionarPlano(ps[0] || '');
+  revMsg(falhas.length ? '⚠️ Alguns itens não foram apagados.' : '✔ Plano excluído.', !!falhas.length);
+};
+document.getElementById('rev-salvar').onclick = revSalvar;
+document.getElementById('rev-importar').onclick = function(){ if (!revConfirma()) return; document.getElementById('rev-arquivo').value = ''; document.getElementById('rev-arquivo').click(); };
+document.getElementById('rev-arquivo').onchange = async function(){
+  const arq = this.files && this.files[0]; if (!arq) return;
+  try {
+    revMsg('Lendo planilha…');
+    await revCarregar();
+    const wb = XLSX.read(await arq.arrayBuffer(), { type: 'array' });
+    const linhas = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+    const get = function(r, nome){ const k = Object.keys(r).find(function(x){ return revN(x) === revN(nome); }); return k ? r[k] : ''; };
+    const existentes = {}; REV.linhas.forEach(function(o){ existentes[revN(o.plano)] = 1; });
+    const novas = linhas.filter(function(r){ return revT(get(r, 'Title')) && revT(get(r, 'Plano')) && revT(get(r, 'Revisao')) && !existentes[revN(get(r, 'Plano'))]; });
+    const planosNovos = {}; novas.forEach(function(r){ planosNovos[revT(get(r, 'Plano'))] = 1; });
+    const nPl = Object.keys(planosNovos).length, nPul = new Set(linhas.map(function(r){ return revN(get(r, 'Plano')); }).filter(function(x){ return existentes[x]; })).size;
+    if (!novas.length) { revMsg('Nenhum plano novo na planilha' + (nPul ? ' (' + nPul + ' plano(s) já existem e foram ignorados)' : '') + '.', true); return; }
+    if (!confirm('Importar ' + novas.length + ' itens de ' + nPl + ' plano(s) novo(s)?' + (nPul ? '\n(' + nPul + ' plano(s) que já existem serão ignorados.)' : ''))) { revMsg(''); return; }
+    REV.ocupado = true; revBarra();
+    const campos = ['Title','Plano','Palavras','Revisao','Horas','Ordem','Quantidade','CodigoOriginal','CodigoParalelo','CodigoSAPOriginal','CodigoSAPParalelo','Nota','Tipo','RespostasBoas','RespostasAtencao','RespostasRuins','RespostasNaoSeAplica','Ativo'];
+    let feitos = 0, falhas = 0;
+    for (let ini = 0; ini < novas.length; ini += 20) {
+      const lote = novas.slice(ini, ini + 20).map(function(r, j){
+        const c = {}; campos.forEach(function(n){ let v = get(r, n); if (n === 'Ativo' && !revT(v)) v = 'Sim'; if (v !== '' && v != null) c[n] = n === 'Horas' || n === 'Ordem' ? v : String(v); });
+        return { id: String(j + 1), method: 'POST', url: '/sites/' + SITE_ID + '/lists/' + REV.listaId + '/items', headers: { 'Content-Type': 'application/json' }, body: { fields: revParaGraph(c) } };
+      });
+      const token = await graphToken();
+      const resp = await fetch(GRAPH + '/$batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: lote }) });
+      if (!resp.ok) { falhas += lote.length; continue; }
+      const j = await resp.json();
+      (j.responses || []).forEach(function(x){ if (x.status >= 200 && x.status < 300) feitos++; else falhas++; });
+      revMsg('Importando… ' + Math.min(ini + 20, novas.length) + '/' + novas.length);
+    }
+    REV.ocupado = false;
+    await revCarregar(); const ps = revPlanos(); revSelecionarPlano(ps.indexOf(REV.plano) !== -1 ? REV.plano : (ps[0] || ''));
+    revMsg(falhas ? '⚠️ Importados ' + feitos + ', com ' + falhas + ' falha(s). Confira as colunas da lista.' : '✔ Importados ' + feitos + ' itens de ' + nPl + ' plano(s).', !!falhas);
+  } catch (e) { REV.ocupado = false; revMsg('⚠️ ' + e.message, true); }
+};
 let tabletLoginIntervaloAtualizacao = null;
 document.getElementById('btn-abrir-tablet-login').onclick = function(){
   document.getElementById('tablet-api-base').value = CONFIG.apiTabletBase || '';
@@ -6218,7 +6505,7 @@ document.getElementById('tablet-novo-criar').onclick = async function(){
     if (!abasNovas.length) { erroEl.textContent = 'Marque pelo menos uma aba para este login.'; erroEl.style.display = 'block'; return; }
     const resp = await tabletFetchAdmin('/admin/operadores', { method: 'POST', body: JSON.stringify({ nome: nome, usuario: usuario, senha: senha, abas: abasNovas }) });
     if (resp && resp.aviso) alert(resp.aviso);
-    document.getElementById('tablet-novo-ab-checklist').checked = true; document.getElementById('tablet-novo-ab-partediaria').checked = true; document.getElementById('tablet-novo-ab-manutencao').checked = false; document.getElementById('tablet-novo-ab-inspecao').checked = false;
+    document.getElementById('tablet-novo-ab-checklist').checked = true; document.getElementById('tablet-novo-ab-partediaria').checked = true; document.getElementById('tablet-novo-ab-manutencao').checked = false; document.getElementById('tablet-novo-ab-inspecao').checked = false; document.getElementById('tablet-novo-ab-revisao').checked = false;
     document.getElementById('tablet-novo-nome').value = '';
     document.getElementById('tablet-novo-usuario').value = '';
     document.getElementById('tablet-novo-senha').value = '';
