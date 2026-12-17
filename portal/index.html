@@ -2202,7 +2202,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 134</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 135</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6267,6 +6267,7 @@ function revVal(f, nome){ const k = revCol(nome); return f[k] !== undefined ? f[
 function revConv(nome, v){
   const k = revCol(nome), c = REV.cols.find(function(x){ return x.name === k; }) || {};
   if (c.number) return v === '' || v == null ? null : Number(String(v).replace(',', '.'));
+  if (c.boolean) return /^(sim|true|1|yes)$/i.test(String(v));
   return v === '' ? null : v;
 }
 function revParaGraph(campos){ const out = {}; Object.keys(campos).forEach(function(n){ out[revCol(n)] = n === 'Title' ? campos[n] : revConv(n, campos[n]); }); return out; }
@@ -6281,7 +6282,7 @@ async function revAcharLista(){
 async function revCarregar(){
   await revAcharLista();
   const cd = await revGet(revBase() + '/columns?$top=500');
-  REV.cols = (cd.value || []).map(function(c){ return { name: c.name, displayName: c.displayName, number: !!c.number }; });
+  REV.cols = (cd.value || []).map(function(c){ return { name: c.name, displayName: c.displayName, number: !!c.number, boolean: !!c.boolean }; });
   let url = revBase() + '/items?$expand=fields&$top=999', todas = [];
   while (url) { const d = await revGet(url); todas = todas.concat(d.value || []); url = d['@odata.nextLink'] || null; }
   REV.linhas = todas.map(function(it){
@@ -6471,22 +6472,40 @@ document.getElementById('rev-arquivo').onchange = async function(){
     if (!confirm('Importar ' + novas.length + ' itens de ' + nPl + ' plano(s) novo(s)?' + (nPul ? '\n(' + nPul + ' plano(s) que já existem serão ignorados.)' : ''))) { revMsg(''); return; }
     REV.ocupado = true; revBarra();
     const campos = ['Title','Plano','Palavras','Revisao','Horas','Ordem','Quantidade','CodigoOriginal','CodigoParalelo','CodigoSAPOriginal','CodigoSAPParalelo','Nota','Tipo','RespostasBoas','RespostasAtencao','RespostasRuins','RespostasNaoSeAplica','Ativo'];
-    let feitos = 0, falhas = 0;
-    for (let ini = 0; ini < novas.length; ini += 20) {
-      const lote = novas.slice(ini, ini + 20).map(function(r, j){
-        const c = {}; campos.forEach(function(n){ let v = get(r, n); if (n === 'Ativo' && !revT(v)) v = 'Sim'; if (v !== '' && v != null) c[n] = n === 'Horas' || n === 'Ordem' ? v : String(v); });
-        return { id: String(j + 1), method: 'POST', url: '/sites/' + SITE_ID + '/lists/' + REV.listaId + '/items', headers: { 'Content-Type': 'application/json' }, body: { fields: revParaGraph(c) } };
-      });
+    let feitos = 0, falhas = 0, primeiroErro = '';
+    const mkReq = function(r, j){
+      const c = {}; campos.forEach(function(n){ let v = get(r, n); if (n === 'Ativo' && !revT(v)) v = 'Sim'; if (v !== '' && v != null) c[n] = n === 'Horas' || n === 'Ordem' ? v : String(v); });
+      return { id: String(j + 1), method: 'POST', url: '/sites/' + SITE_ID + '/lists/' + REV.listaId + '/items', headers: { 'Content-Type': 'application/json' }, body: { fields: revParaGraph(c) } };
+    };
+    const enviaLote = async function(reqs){
       const token = await graphToken();
-      const resp = await fetch(GRAPH + '/$batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: lote }) });
-      if (!resp.ok) { falhas += lote.length; continue; }
-      const j = await resp.json();
-      (j.responses || []).forEach(function(x){ if (x.status >= 200 && x.status < 300) feitos++; else falhas++; });
-      revMsg('Importando… ' + Math.min(ini + 20, novas.length) + '/' + novas.length);
+      const resp = await fetch(GRAPH + '/$batch', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: reqs }) });
+      if (!resp.ok) { const t = await resp.text(); throw new Error('Lote recusado (' + resp.status + '): ' + t.slice(0, 300)); }
+      return (await resp.json()).responses || [];
+    };
+    for (let ini = 0; ini < novas.length; ini += 10) {
+      let reqs = novas.slice(ini, ini + 10).map(mkReq);
+      for (let tent = 0; tent < 4 && reqs.length; tent++) {
+        let resps;
+        try { resps = await enviaLote(reqs); } catch (e) { if (!primeiroErro) primeiroErro = e.message; if (/429|503/.test(e.message)) { await revEspera(4000 * (tent + 1)); continue; } break; }
+        const repetir = []; let espera = 0;
+        resps.forEach(function(x){
+          const req = reqs.find(function(q){ return q.id === String(x.id); });
+          if (x.status >= 200 && x.status < 300) feitos++;
+          else if ((x.status === 429 || x.status === 503) && req) { repetir.push(req); espera = Math.max(espera, (parseInt((x.headers || {})['Retry-After'], 10) || 4) * 1000); }
+          else { falhas++; if (!primeiroErro) primeiroErro = 'Item "' + ((req && req.body.fields.Title) || '?') + '": ' + (x.status || '') + ' ' + ((x.body && x.body.error && x.body.error.message) || JSON.stringify(x.body || '').slice(0, 250)); }
+        });
+        reqs = repetir.map(function(q, j){ return Object.assign({}, q, { id: String(j + 1) }); });
+        if (reqs.length) await revEspera(espera);
+      }
+      falhas += reqs.length;
+      revMsg('Importando… ' + Math.min(ini + 10, novas.length) + '/' + novas.length + ' (gravados: ' + feitos + ')');
+      if (!feitos && falhas >= 10) break;   // nada está sendo gravado: para e mostra o motivo
+      await revEspera(400);
     }
     REV.ocupado = false;
     await revCarregar(); const ps = revPlanos(); revSelecionarPlano(ps.indexOf(REV.plano) !== -1 ? REV.plano : (ps[0] || ''));
-    revMsg(falhas ? '⚠️ Importados ' + feitos + ', com ' + falhas + ' falha(s). Confira as colunas da lista.' : '✔ Importados ' + feitos + ' itens de ' + nPl + ' plano(s).', !!falhas);
+    revMsg(falhas ? '⚠️ Importados ' + feitos + ', com ' + falhas + ' falha(s). Motivo: ' + primeiroErro : '✔ Importados ' + feitos + ' itens de ' + nPl + ' plano(s).', !!falhas);
   } catch (e) { REV.ocupado = false; revMsg('⚠️ ' + e.message, true); }
 };
 let tabletLoginIntervaloAtualizacao = null;
