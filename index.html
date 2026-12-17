@@ -122,6 +122,13 @@
   .insp-tipo.sel{background:var(--navy-gradient);border-color:var(--navy);color:#fff}
   .insp-obs{flex:1 1 210px;min-width:160px;padding:9px 12px;border:1.5px solid var(--linha);border-radius:20px;background:#fff;font-size:12.5px;color:var(--tinta)}
   .insp-obs:focus{outline:none;border-color:var(--navy)}
+  .foto-btn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:38px;border:1.5px solid var(--linha);border-radius:20px;background:#fff;font-size:17px;cursor:pointer;flex:none;position:relative}
+  .foto-btn input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .foto-btn.tem{border-color:var(--navy);background:#eef3fa}
+  .foto-thumbs{display:flex;gap:6px;flex-wrap:wrap;width:100%;margin-top:6px}
+  .foto-thumbs .th{position:relative;width:58px;height:58px;border-radius:8px;overflow:hidden;border:1px solid var(--linha)}
+  .foto-thumbs .th img{width:100%;height:100%;object-fit:cover}
+  .foto-thumbs .th button{position:absolute;top:1px;right:1px;width:20px;height:20px;border:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:12px;line-height:20px;padding:0;cursor:pointer}
   .combo{position:relative}
   .combo input{padding-right:44px !important}
   .combo-seta{position:absolute;right:4px;top:4px;bottom:4px;width:38px;border:0;background:transparent;font-size:16px;color:var(--navy);cursor:pointer;border-radius:8px}
@@ -198,7 +205,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v34 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v35 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -619,7 +626,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v34 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v35 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1859,6 +1866,7 @@ const INSP_IMPLS = [
 ];
 let inspImpl = INSP_IMPLS[0];
 function inspLista(tipo){ return (inspImpl.itens && inspImpl.itens[tipo]) || []; }
+let inspFotos = {};
 let inspTipo = '', inspResp = {}, inspTes = '', inspEq = '', inspComboTes = null, inspComboEq = null;
 
 // Campo de busca com lista (digitar para filtrar, ou tocar na seta para abrir tudo).
@@ -1976,16 +1984,52 @@ function inspEscolherImpl(k){
   document.getElementById('insp-horimetro').value = hor;
   inspValidar();
 }
+/* Fotos: comprime no tablet (lado maior 1280 px, JPEG) para ocupar pouco e enviar rápido. */
+function fotoComprimir(file){
+  return new Promise(function(ok, falha){
+    const rd = new FileReader();
+    rd.onerror = function(){ falha(new Error('Não consegui ler a foto.')); };
+    rd.onload = function(){
+      const img = new Image();
+      img.onerror = function(){ falha(new Error('Arquivo de imagem inválido.')); };
+      img.onload = function(){
+        const m = 1280, k = Math.min(1, m / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        ok(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.src = rd.result;
+    };
+    rd.readAsDataURL(file);
+  });
+}
+function inspRenderFotos(i){
+  const box = document.getElementById('insp-fotos-' + i); if (!box) return;
+  const lista = inspFotos[i] || [];
+  box.innerHTML = lista.map(function(d, k){ return '<div class="th"><img src="' + d + '" alt=""><button type="button" data-i="' + i + '" data-k="' + k + '" aria-label="Remover foto">✕</button></div>'; }).join('');
+  box.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ inspFotos[i].splice(Number(b.dataset.k), 1); inspRenderFotos(i); }; });
+  const lbl = document.getElementById('insp-fotobtn-' + i); if (lbl) lbl.classList.toggle('tem', lista.length > 0);
+}
 function inspEscolherTipo(tipo){
-  inspTipo = tipo; inspResp = {};
+  inspTipo = tipo; inspResp = {}; inspFotos = {};
   document.querySelectorAll('.insp-tipo').forEach(function(b){ b.classList.toggle('sel', b.dataset.tipo === tipo); });
   document.getElementById('insp-div-txt').textContent = 'Inspeção — ' + inspImpl.curto + ' — ' + tipo;
   document.getElementById('insp-cab').style.display = 'flex';
   const cont = document.getElementById('insp-itens');
   cont.innerHTML = inspLista(tipo).map(function(t, i){
     const op = INSP_OPCOES.map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
-    return '<div class="item-check" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="Observação…" autocomplete="off"></div></div>';
+    return '<div class="item-check" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="Observação…" autocomplete="off"><label class="foto-btn" id="insp-fotobtn-' + i + '" title="Adicionar foto">📷<input type="file" accept="image/*" capture="environment" data-foto="' + i + '"></label><div class="foto-thumbs" id="insp-fotos-' + i + '"></div></div></div>';
   }).join('');
+  cont.querySelectorAll('input[data-foto]').forEach(function(inp){
+    inp.onchange = async function(){
+      const i = Number(inp.dataset.foto); const arq = inp.files && inp.files[0]; inp.value = '';
+      if (!arq) return;
+      inspFotos[i] = inspFotos[i] || [];
+      if (inspFotos[i].length >= 3) { alert('Máximo de 3 fotos por item.'); return; }
+      try { inspFotos[i].push(await fotoComprimir(arq)); inspRenderFotos(i); }
+      catch (e) { alert(e.message); }
+    };
+  });
   cont.querySelectorAll('.opt').forEach(function(btn){
     btn.onclick = function(){
       const i = Number(btn.dataset.idx);
@@ -2029,7 +2073,7 @@ function inspIrPendente(){
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function inspLimpar(){
-  inspTes = ''; inspEq = ''; inspTipo = ''; inspResp = {};
+  inspTes = ''; inspEq = ''; inspTipo = ''; inspResp = {}; inspFotos = {};
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
   document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = '';
@@ -2052,6 +2096,9 @@ document.getElementById('insp-enviar').onclick = async function(){
       return { item: t, valor: inspResp[i].valor, sev: inspResp[i].sev, obs: document.getElementById('insp-obs-' + i).value.trim() };
     })
   };
+  const listaIt = inspLista(inspTipo);
+  payload.fotos = [];
+  Object.keys(inspFotos).forEach(function(k){ (inspFotos[k] || []).forEach(function(d, n){ payload.fotos.push({ idx: Number(k) + 1, item: listaIt[Number(k)] || '', n: n + 1, dados: d }); }); });
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   const r = await enviarOuEnfileirar('inspecao/tesoura', payload);
   btn.textContent = 'Finalizar inspeção';
