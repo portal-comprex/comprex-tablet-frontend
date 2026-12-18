@@ -192,6 +192,21 @@
   }
   .cab{background:var(--cream);border:1px solid #cfe8d2;color:var(--tinta);border-radius:14px;padding:16px 20px}
   .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 14px}
+  /* ---- Registros do tablet (checklists/inspeções/revisões) ---- */
+  .rg-tab{width:100%;border-collapse:collapse;font-size:13px}
+  .rg-tab th{text-align:left;padding:10px 12px;background:#eef3f3;color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0}
+  .rg-tab td{padding:9px 12px;border-top:1px solid #e6ecec;vertical-align:top}
+  .rg-ok{color:#1b7f4b;font-weight:700}.rg-bad{color:#c0392b;font-weight:700}.rg-at{color:#b9770e;font-weight:700}
+  .rg-ver{border:none;background:var(--navy);color:#fff;border-radius:8px;padding:6px 14px;cursor:pointer;font-weight:700;font-family:inherit}
+  #rg-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;display:none;align-items:center;justify-content:center;padding:20px}
+  .rg-modal{background:var(--card);border-radius:14px;max-width:900px;width:100%;max-height:90vh;display:flex;flex-direction:column;overflow:hidden}
+  .rg-modal-cab{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:var(--navy);color:#fff}
+  .rg-modal-cab button{background:none;border:none;color:#fff;font-size:18px;cursor:pointer}
+  .rg-modal-corpo{padding:16px 18px;overflow:auto}
+  .rg-modal-corpo h4{margin:16px 0 6px;color:var(--navy)}
+  .rg-info-grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:6px}
+  .rg-info-grade span{display:block;font-size:11px;color:var(--cinza);text-transform:uppercase}
+  .rg-det td,.rg-det th{padding:7px 10px}
   /* ---- Toggle Checklists / Parte Diária (topbar) ---- */
   .topo-toggle{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:24px;padding:4px;
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-shadow:0 1px 4px rgba(0,0,0,.08)}
@@ -2172,6 +2187,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
       <div class="sn-sub">
         <div class="sidebar-item" data-view="painel" data-secao="checklist">Painel</div>
         <div class="sidebar-item" data-view="novo" data-secao="checklist">Novo Checklist</div>
+        <div class="sidebar-item" data-view="registros" data-secao="checklist">Inspeções e Revisões</div>
         <div class="sidebar-item" data-view="historico" data-secao="checklist">Histórico</div>
         <div class="sidebar-item" data-view="dashboard" data-secao="checklist">Dashboard</div>
         <div class="sidebar-item" data-view="ocorrencias" data-secao="checklist">Ocorrências</div>
@@ -2213,7 +2229,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 17/12/2026 · 139</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 18/12/2026 · 140</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3224,6 +3240,22 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     <h3 class="frota-secao-titulo">🔧 Implementos <span id="frota-cont-impl" class="frota-secao-cont"></span></h3>
     <div class="frota-grade" id="frota-lista-impl"><div class="lista-vazia-dash">Carregando…</div></div>
   </div>
+</div>
+<div class="view" id="view-registros">
+  <div class="topo-toggle" style="position:static;transform:none;display:inline-flex;margin-bottom:14px" id="rg-abas">
+    <button type="button" class="topo-toggle-opt ativo" data-rg="checklists">✅ Checklists</button>
+    <button type="button" class="topo-toggle-opt" data-rg="inspecoes">🔍 Inspeções de implementos</button>
+    <button type="button" class="topo-toggle-opt" data-rg="revisoes">📋 Revisões preventivas</button>
+  </div>
+  <div class="hist-info" id="rg-info">Carregando…</div>
+  <div class="hist-filtros">
+    <div class="hist-filtro-campo"><label>De</label><input type="date" id="rg-de"></div>
+    <div class="hist-filtro-campo"><label>Até</label><input type="date" id="rg-ate"></div>
+    <div class="hist-filtro-campo"><label>Buscar</label><input type="text" id="rg-busca" placeholder="Equipamento, implemento, local, mecânico…"></div>
+    <div class="hist-filtro-campo"><label>Situação</label><select id="rg-prob"><option value="">Todos</option><option value="Sim">Só com problema</option><option value="Não">Sem problema</option></select></div>
+    <div class="hist-filtro-campo"><label>&nbsp;</label><button type="button" class="btn-primario" id="rg-atualizar" style="padding:9px 16px">Atualizar</button></div>
+  </div>
+  <div style="overflow:auto;background:var(--card);border-radius:12px"><table class="rg-tab" id="rg-tabela"></table></div>
 </div>
 <div class="view" id="view-historico">
   <div class="hist-info" id="hist-info">Carregando histórico…</div>
@@ -10461,6 +10493,7 @@ const INFO_PAGINA = {
   if (nome === 'pendentes-obra') carregarPendentesPorObra();
   if (nome === 'raiox-obra') carregarRaioXObra();
   if (nome === 'historico') carregarHistorico();
+  if (nome === 'registros') rgAbrir();
   if (nome === 'dashboard') carregarDashboard();
   if (nome === 'ocorrencias') carregarOcorrencias();
   if (nome === 'indicadores') { carregarIndicadoresV2(); }
@@ -10480,6 +10513,142 @@ const INFO_PAGINA = {
 document.querySelectorAll('.sidebar-item[data-view]').forEach(function(item){
   item.onclick = function(){ mostrarView(item.dataset.view); };
 });
+/* =====================================================================
+   REGISTROS DO TABLET — checklists detalhados (equipamento + implemento),
+   inspeções de implementos (tesoura/garra…) e revisões preventivas.
+   Lê direto as listas do SharePoint: ChecklistDetalhes, InspecoesTesoura, RevisoesPreventivas.
+   ===================================================================== */
+const RG = { aba: 'checklists', dados: {}, cols: {}, ids: {}, carregando: false,
+  def: {
+    checklists: { lista: 'checklistdetalhes', nome: 'ChecklistDetalhes' },
+    inspecoes: { lista: 'inspecoestesoura', nome: 'InspecoesTesoura' },
+    revisoes: { lista: 'revisoespreventivas', nome: 'RevisoesPreventivas' }
+  } };
+function rgEsc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function rgN(t){ return String(t == null ? '' : t).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+function rgCampo(aba, f, nomes){
+  const cols = RG.cols[aba] || [];
+  const lista = [].concat(nomes);
+  for (let i = 0; i < lista.length; i++) {
+    const n = rgN(lista[i]);
+    const c = cols.find(function(x){ return rgN(x.displayName) === n; }) || cols.find(function(x){ return rgN(x.name) === n; });
+    if (c && f[c.name] !== undefined && f[c.name] !== null) return f[c.name];
+    if (f[lista[i]] !== undefined && f[lista[i]] !== null) return f[lista[i]];
+  }
+  return '';
+}
+async function rgCarregar(aba){
+  const d = RG.def[aba];
+  if (!RG.ids[aba]) {
+    const ls = await revGet(GRAPH + '/sites/' + SITE_ID + '/lists?$select=id,displayName&$top=500');
+    const l = (ls.value || []).find(function(x){ return rgN(x.displayName) === d.lista; });
+    if (!l) throw new Error('A lista "' + d.nome + '" não foi encontrada no SharePoint.');
+    RG.ids[aba] = l.id;
+  }
+  const base = GRAPH + '/sites/' + SITE_ID + '/lists/' + RG.ids[aba];
+  const cd = await revGet(base + '/columns?$top=500');
+  RG.cols[aba] = (cd.value || []).map(function(c){ return { name: c.name, displayName: c.displayName }; });
+  let url = base + '/items?$expand=fields&$top=999', todas = [];
+  while (url) { const r = await revGet(url); todas = todas.concat(r.value || []); url = r['@odata.nextLink'] || null; }
+  const linhas = todas.map(function(it){
+    const f = it.fields || {};
+    const g = function(n){ return rgCampo(aba, f, n); };
+    const o = { id: it.id, titulo: f.Title || '', data: String(g('Data') || '').slice(0, 10), lancado: g('LancadoEm') || it.createdDateTime || '',
+      local: g('Local'), horimetro: g('Horimetro'), problema: /^(sim|true|1)$/i.test(String(g('TemProblema'))) ? 'Sim' : 'Não', f: f, g: g };
+    if (!o.data && o.lancado) o.data = String(o.lancado).slice(0, 10);
+    if (aba === 'checklists') { o.quem = g('Operador'); o.perfil = g('Perfil'); o.impl = g('Implemento'); o.perfilImpl = g('PerfilImplemento'); }
+    if (aba === 'inspecoes') { o.quem = g('Mecanico'); o.equip = g('Equipamento'); o.tipo = g(['Tipos', 'Tipo', 'TipoInspecao']); o.modelo = g('Modelo'); }
+    if (aba === 'revisoes') { o.quem = g('Mecanico'); o.plano = g('Plano'); o.revisao = g('Revisao'); }
+    return o;
+  });
+  linhas.sort(function(a, b){ return String(b.lancado || b.data).localeCompare(String(a.lancado || a.data)); });
+  RG.dados[aba] = linhas;
+}
+function rgFiltrar(){
+  const l = RG.dados[RG.aba] || [];
+  const de = document.getElementById('rg-de').value, ate = document.getElementById('rg-ate').value;
+  const q = rgN(document.getElementById('rg-busca').value), pb = document.getElementById('rg-prob').value;
+  return l.filter(function(o){
+    if (de && o.data < de) return false;
+    if (ate && o.data > ate) return false;
+    if (pb && o.problema !== pb) return false;
+    if (q) { const alvo = rgN([o.titulo, o.quem, o.local, o.perfil, o.impl, o.equip, o.plano, o.revisao, o.tipo, o.modelo].join(' ')); if (alvo.indexOf(q) === -1) return false; }
+    return true;
+  });
+}
+function rgDataBr(d){ const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (d || ''); }
+function rgRender(){
+  const a = RG.aba, l = rgFiltrar(), t = document.getElementById('rg-tabela');
+  const cab = { checklists: ['Data', 'Equipamento', 'Perfil', 'Implemento', 'Local', 'Operador', 'Horímetro', 'Situação', ''],
+    inspecoes: ['Data', 'Implemento', 'Tipo', 'Equipamento', 'Local', 'Mecânico', 'Horímetro', 'Situação', ''],
+    revisoes: ['Data', 'Equipamento', 'Plano', 'Revisão', 'Local', 'Mecânico', 'Horímetro', 'Situação', ''] }[a];
+  const lin = l.slice(0, 400).map(function(o, i){
+    const c = a === 'checklists' ? [o.titulo, o.perfil, o.impl, o.local, o.quem, o.horimetro]
+      : a === 'inspecoes' ? [o.titulo, o.tipo, o.equip, o.local, o.quem, o.horimetro]
+      : [o.titulo, o.plano, o.revisao, o.local, o.quem, o.horimetro];
+    return '<tr><td>' + rgDataBr(o.data) + '</td>' + c.map(function(x){ return '<td>' + rgEsc(x) + '</td>'; }).join('') +
+      '<td>' + (o.problema === 'Sim' ? '<span class="rg-bad">⚠ Com problema</span>' : '<span class="rg-ok">✔ OK</span>') + '</td>' +
+      '<td><button type="button" class="rg-ver" data-i="' + i + '">Ver</button></td></tr>';
+  }).join('');
+  t.innerHTML = '<thead><tr>' + cab.map(function(h){ return '<th>' + h + '</th>'; }).join('') + '</tr></thead><tbody>' + (lin || '<tr><td colspan="9" style="padding:18px;text-align:center;color:var(--cinza)">Nenhum registro encontrado.</td></tr>') + '</tbody>';
+  document.getElementById('rg-info').textContent = l.length + ' registro(s)' + (l.length > 400 ? ' — mostrando os 400 mais recentes' : '') + ' • total na lista: ' + (RG.dados[a] || []).length;
+  t.querySelectorAll('.rg-ver').forEach(function(b){ b.onclick = function(){ rgDetalhe(l[Number(b.dataset.i)]); }; });
+}
+function rgParse(txt){ try { const v = JSON.parse(txt || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function rgTabelaResp(arr, fotos){
+  if (!arr.length) return '<div style="color:var(--cinza);font-size:13px;padding:6px 0">Sem itens registrados.</div>';
+  return '<table class="rg-tab rg-det"><thead><tr><th style="width:34px">#</th><th>Item</th><th>Resposta</th><th>Observação</th></tr></thead><tbody>' + arr.map(function(r, i){
+    const sev = r.sev || r.severidade || '';
+    const cl = sev === 'ru' ? 'rg-bad' : sev === 'at' ? 'rg-at' : sev === 'ok' ? 'rg-ok' : '';
+    const fs = (fotos || []).filter(function(f){ return f.idx === i + 1; }).map(function(f){ return '<a href="' + rgEsc(f.url) + '" target="_blank" rel="noopener">📷 foto</a>'; }).join(' ');
+    return '<tr><td>' + (i + 1) + '</td><td>' + rgEsc(r.item) + '</td><td><span class="' + cl + '">' + rgEsc(r.valor) + '</span></td><td>' + rgEsc(r.obs || '') + (fs ? ' ' + fs : '') + '</td></tr>';
+  }).join('') + '</tbody></table>';
+}
+function rgFotos(txt){
+  return String(txt || '').split(/\r?\n/).map(function(ln){
+    const m = ln.match(/^Item\s+(\d+)\s*[—-]\s*(.*?):\s*(https?:\/\/\S+)\s*$/);
+    return m ? { idx: Number(m[1]), titulo: m[2], url: m[3] } : null;
+  }).filter(Boolean);
+}
+function rgDetalhe(o){
+  if (!o) return;
+  const a = RG.aba;
+  let corpo = '';
+  const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' ? 'Operador' : 'Mecânico', o.quem]];
+  if (a === 'checklists') {
+    cab.unshift(['Equipamento', o.titulo + (o.perfil ? ' (' + o.perfil + ')' : '')]);
+    const obs = o.g('Observacao'), obsI = o.g('ObservacaoImplemento');
+    corpo += '<h4>Equipamento ' + rgEsc(o.titulo) + '</h4>' + rgTabelaResp(rgParse(o.g('Respostas'))) + (obs ? '<p><b>Observação:</b> ' + rgEsc(obs) + '</p>' : '');
+    if (o.impl || rgParse(o.g('RespostasImplemento')).length) corpo += '<h4>Implemento ' + rgEsc(o.impl) + (o.perfilImpl ? ' (' + rgEsc(o.perfilImpl) + ')' : '') + '</h4>' + rgTabelaResp(rgParse(o.g('RespostasImplemento'))) + (obsI ? '<p><b>Observação:</b> ' + rgEsc(obsI) + '</p>' : '');
+  } else if (a === 'inspecoes') {
+    cab.unshift(['Implemento', o.titulo + (o.modelo ? ' — ' + o.modelo : '')]); cab.splice(2, 0, ['Tipo', o.tipo], ['Equipamento', o.equip]);
+    corpo += rgTabelaResp(rgParse(o.g('Respostas')), rgFotos(o.g('Fotos')));
+  } else {
+    cab.unshift(['Equipamento', o.titulo]); cab.splice(2, 0, ['Plano', o.plano], ['Revisão', o.revisao]);
+    corpo += rgTabelaResp(rgParse(o.g('Respostas')));
+  }
+  let ov = document.getElementById('rg-overlay');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'rg-overlay'; document.body.appendChild(ov); }
+  ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? '✅ Checklist' : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
+    cab.filter(function(c){ return c[1]; }).map(function(c){ return '<div><span>' + c[0] + '</span><b>' + rgEsc(c[1]) + '</b></div>'; }).join('') + '</div>' + corpo + '</div></div>';
+  ov.style.display = 'flex';
+  document.getElementById('rg-fechar').onclick = function(){ ov.style.display = 'none'; };
+  ov.onclick = function(e){ if (e.target === ov) ov.style.display = 'none'; };
+}
+async function rgAbrir(forcar){
+  const a = RG.aba, info = document.getElementById('rg-info');
+  document.querySelectorAll('#rg-abas .topo-toggle-opt').forEach(function(b){ b.classList.toggle('ativo', b.dataset.rg === a); });
+  if (forcar || !RG.dados[a]) {
+    info.textContent = 'Carregando…';
+    try { await rgCarregar(a); }
+    catch (e) { RG.dados[a] = []; document.getElementById('rg-tabela').innerHTML = ''; info.textContent = '⚠ ' + (e && e.message ? e.message : e); return; }
+  }
+  rgRender();
+}
+document.querySelectorAll('#rg-abas .topo-toggle-opt').forEach(function(b){ b.addEventListener('click', function(e){ e.stopImmediatePropagation(); RG.aba = b.dataset.rg; rgAbrir(); }, true); });
+['rg-de', 'rg-ate', 'rg-prob'].forEach(function(id){ document.getElementById(id).onchange = function(){ rgRender(); }; });
+document.getElementById('rg-busca').oninput = function(){ rgRender(); };
+document.getElementById('rg-atualizar').onclick = function(){ rgAbrir(true); };
 /* =====================================================================
    PAINEL SAP — OMs, horas dos mecânicos, custos e qualidade dos lançamentos.
    Fonte: exportações do SAP (Fiori) "Ordens de manutenção" e "Confirmações de ordem".
