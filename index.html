@@ -106,20 +106,10 @@
   .item-check.impeditivo{border-color:var(--ru);border-left:6px solid var(--ru)}
   .item-check.impeditivo .item-titulo{background:#fde8e6;color:#8f2418}
   .item-check .tag-imp{font-size:10px;font-weight:800;letter-spacing:.4px;background:var(--ru);color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
-  .mod-faixa{background:#fff;border:1.5px solid var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px}
-  .mod-faixa .mod-lin{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .mod-faixa{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px}
   .mod-faixa .mod-cod{font-size:15px;font-weight:800;color:var(--navy);letter-spacing:.6px}
   .mod-faixa .mod-tit{font-size:12.5px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.3px}
   .mod-faixa .mod-rev{font-size:12.5px;font-weight:800;color:var(--navy);white-space:nowrap}
-  .mod-faixa .mod-nota{font-size:12px;color:var(--cinza);font-weight:600;margin-top:8px;line-height:1.45}
-  .insp-secao{margin:18px 2px 8px;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;border-bottom:2px solid #dfe6e4;padding-bottom:4px}
-  .insp-alerta-par{display:none;background:#fde8e6;border:1.5px solid var(--ru);color:#8f2418;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:13px;font-weight:800;line-height:1.4}
-  .mod-limites{margin:0 0 12px;background:#fff;border:1.5px solid var(--linha);border-radius:12px;padding:0}
-  .mod-limites summary{padding:11px 14px;font-size:13px;font-weight:800;color:var(--navy);cursor:pointer}
-  .mod-limites .lim-corpo{padding:0 14px 12px;font-size:12.5px;line-height:1.5;color:var(--tinta)}
-  .mod-limites .lim-mod{border-top:1px solid var(--linha);padding:9px 0}
-  .mod-limites .lim-mod b{color:var(--navy)}
-  .mod-limites .lim-mod div span{font-weight:800}
   .chk-divisor{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:13px;font-weight:800;color:var(--navy);letter-spacing:.4px;text-transform:uppercase}
   .chk-divisor::before,.chk-divisor::after{content:"";flex:1;height:2px;background:var(--navy);opacity:.25}
   .ass-box{margin:12px 0 6px}
@@ -462,8 +452,7 @@
     </div>
     <!-- -------- INSPEÇÃO DE IMPLEMENTO (TESOURA) -------- -->
     <div id="aba-inspecao" style="display:none">
-      <div class="mod-faixa" id="insp-modelo" style="display:none"><div class="mod-lin"><div><div class="mod-cod" id="insp-mod-cod"></div><div class="mod-tit" id="insp-mod-tit"></div></div><div class="mod-rev" id="insp-mod-rev"></div></div><div class="mod-nota" id="insp-mod-nota"></div></div>
-      <details class="mod-limites" id="insp-limites" style="display:none"><summary>📏 Limites de folga, desgaste e torque por modelo</summary><div class="lim-corpo" id="insp-limites-corpo"></div></details>
+      <div class="mod-faixa" id="insp-modelo" style="display:none"><div><div class="mod-cod" id="insp-mod-cod"></div><div class="mod-tit" id="insp-mod-tit"></div></div><div class="mod-rev" id="insp-mod-rev"></div></div>
       <div class="campo" style="margin-bottom:8px">
         <label>Implemento a inspecionar</label>
         <div class="insp-tipos" id="insp-impls"></div>
@@ -499,14 +488,7 @@
       <div class="progresso-wrap" style="margin-top:12px"><div class="progresso-fill" id="insp-progresso" style="width:0%"></div></div>
       <div class="chk-divisor" id="insp-divisor"><span id="insp-div-txt">Inspeção da tesoura</span></div>
       <div class="chk-cab" id="insp-cab" style="display:none"><span id="insp-cab-tit">🔍 Itens</span><span class="chk-cont" id="insp-cont">0/0</span></div>
-      <div class="insp-alerta-par" id="insp-alerta-par">⚠ Item em RE: PARALISAR a tesoura e avisar o supervisor/PCM na hora.</div>
       <div id="insp-itens"><div class="chk-vazio" style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div></div>
-      <div id="insp-extra" style="display:none;margin-top:12px">
-        <div class="campo"><label>Turno</label><select id="insp-turno"><option value="">Selecione…</option><option>1º turno</option><option>2º turno</option><option>3º turno</option></select></div>
-        <div class="campo"><label>Nota SAP aberta para os itens RE?</label><div class="insp-tipos" id="insp-sap"><button type="button" class="opt" data-v="Sim">Sim</button><button type="button" class="opt" data-v="Não">Não</button><button type="button" class="opt" data-v="Não há item RE">Não há item RE</button></div></div>
-        <div class="campo"><label>Nº da(s) nota(s) SAP</label><input type="text" id="insp-sap-n" autocomplete="off" placeholder="ex: 10004567"></div>
-        <div class="campo"><label>Supervisor/PCM avisado (nome e hora)</label><input type="text" id="insp-sup" autocomplete="off" placeholder="ex: Nome — 07:30"></div>
-      </div>
       <div class="ass-box" id="ass-insp"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="insp-aviso"></div>
       <button class="btn-primario" id="insp-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
@@ -1927,31 +1909,24 @@ const INSP_ITENS = {
 };
 const INSP_ITENS_TESOURA = {
   'INSPEÇÃO DA TESOURA': [
-    '⚠ Trincas, dobras ou solda nova nas mandíbulas, no caixote e na estrutura de aço da tesoura (limpar antes de olhar; ver soldas e cantos)',
-    '⚠ Trincas, dobras ou solda nova na lança e no braço da escavadeira, na região de fixação da tesoura',
-    '⚠ Fixação do cilindro e acoplamento da mandíbula superior: sem trinca no olhal, desgaste anormal ou assentamento solto',
-    '⚠ Pinos (cilindro lado haste e lado base, eixo principal e engate) presentes, no lugar e sem deslocamento',
-    '⚠ Parafuso-trava, contrapino ou porca do pino originais e íntegros. Sem improviso (parafuso soldado, arame, solda)',
-    '⚠ Folga entre pino, bucha e olhal sem aumento em relação ao dia anterior',
-    '⚠ Parafusos do eixo principal e do mancal do cilindro completos, com marca de torque sem rompimento',
-    '⚠ Parafusos do acoplamento rotativo (swivel), do anel de giro e do motor-redutor de giro completos e sem folga',
-    '⚠ Parafusos das lâminas (corte, guia e ponta): nenhum solto, quebrado ou faltando; marca de torque sem rompimento',
-    'Folga das lâminas de corte dentro do limite do modelo (máx. 0,50 mm; ver Limites por modelo)',
-    'Folga das lâminas de guia dentro do limite do modelo (máx. 0,50 mm; ver Limites por modelo)',
-    'Folga da ponta (biqueira) dentro do limite do modelo (até 12 mm; ver Limites por modelo)',
-    'Lâminas sem trinca, lascado ou solda de recuperação; raio de desgaste do fio até 3 mm (ponta até 5 mm); furos de fixação sem dano',
-    'Calços e placas de compensação das mandíbulas no lugar e sem folga (não remover)',
-    '⚠ Mangueiras, conexões e engates rápidos sem vazamento, ressecamento, corte ou roço',
-    'Cilindro de fechamento: haste sem risco profundo e vedações sem vazamento',
-    'Motor e redutor de giro, swivel e blocos de válvulas sem vazamento de óleo',
-    'Lubrificação do turno executada em todos os pontos de graxa (mordentes fechados, anel de graxa limpa, 2 giros completos). Anel de giro e pinhão: intervalo em Limites por modelo',
-    'Teste a vazio: abrir, fechar e girar sem ruído de atrito, travamento ou vazamento sob pressão',
+    'INSPEÇÃO GERAL E ESTRUTURA (MANDÍBULAS / CAIXOTE)',
+    'TRINCAS NA REGIÃO DE FIXAÇÃO DA TESOURA',
+    'TRINCAS DO CILINDRO (CABEÇOTE, ESTRUTURA E OLHAIS / MUNHÃO)',
+    'EIXO DA TESOURA (AJUSTE E ASSENTAMENTO)',
+    'PINOS E TRAVAS DOS PINOS (CONTRAPINO OU FLANGE)',
+    'PARAFUSOS ESTRUTURAIS E GIRO (SWIVEL / ANEL / REDUTOR)',
+    'INTEGRIDADE DAS LÂMINAS (TRINCA E DESGASTE)',
+    'REAJUSTE DE LÂMINAS E BIQUEIRAS',
+    'PASSAGEM DA MANDÍBULA NA ESTRUTURA (ALINHAMENTO / FOLGA)',
+    'MANGUEIRAS E CONEXÕES',
+    'CILINDRO, MOTOR/REDUTOR DE GIRO E BLOCOS',
+    'NÍVEL E CONDIÇÃO DO ÓLEO DO REDUTOR DE GIRO',
+    'LUBRIFICAÇÃO (A CADA 8 H / POR TURNO)',
     'SITUAÇÃO DA TESOURA'
   ]
 };
 const INSP_SITUACAO = [['LIBERADA', 'ok'], ['COM RESTRIÇÃO', 'at'], ['PARALISADA', 'ru']];
-const INSP_OPCOES_TES = [['OK', 'ok'], ['RE', 'ru'], ['N/A', 'na']];
-function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : (inspImpl && inspImpl.curto === 'tesoura' ? INSP_OPCOES_TES : INSP_OPCOES); }
+function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : INSP_OPCOES; }
 const INSP_ITENS_GARRA = {
   'DIÁRIA (08 H)': [
     'Verificação geral da garra (estrutura e soldas)',
@@ -1982,74 +1957,23 @@ const INSP_IMPLS = [
   { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: null }
 ];
 let inspImpl = INSP_IMPLS[0];
-// Formulários controlados: um código por modelo de inspeção, igual à pasta Confiabilidade > 01 Modelos. Ao revisar um modelo, suba a revisão e a data dele aqui.
+// Formulários controlados (pasta Confiabilidade > 01 Modelos). Ao revisar um modelo, suba a revisão e a data dele aqui.
 const MOD_INS = {
-  'tesoura': { codigo: 'MOD-INS-04', titulo: 'Inspeção diária do mecânico: tesoura hidráulica', revisao: '00', situacao: 'rascunho para validação', data: '2026-12-15',
-    nota: 'Fazer no início do turno, antes de liberar a tesoura. Item ⚠ em RE = PARALISAR e avisar o supervisor/PCM na hora. OK = em condição. RE = regularizar: abrir nota no SAP no mesmo dia e anotar o nº. N/A = não se aplica. Tire foto antes de mexer. Folgas e desgaste das lâminas: anotar a medida em mm na observação.' }
+  'tesoura': { codigo: 'MOD-INS-04', titulo: 'Inspeção diária do mecânico: tesoura hidráulica', revisao: '00', situacao: 'rascunho para validação', data: '2026-12-15' }
 };
-const MOD_INS_SECOES = { 0: 'A. Estrutura e trincas', 3: 'B. Pinos, travas e parafusos de fixação', 8: 'C. Lâminas e folgas (anotar a medida em mm na observação)', 14: 'D. Hidráulica e vazamentos', 17: 'E. Lubrificação e funcionamento', 19: 'Resultado da inspeção' };
-const MOD_INS_LIMITES = [
-  { m: 'Mecam CPX160 (THA0002) e CPX170 (THA0003, THA0004, THA05). O CPX170 não tem manual na pasta: usar o CPX160 até confirmar.', c: 'Máx. 0,50 mm, raio máx. 3 mm. Ótimo 0,3 a 0,5 mm.', g: '0,3 a 0,5 mm. Acima de 0,5 mm: calçar.', p: '6 a 12 mm contra a lâmina dianteira.', d: 'Corte: raio de ~3 mm, girar ou trocar. Ponta: raio máx. 5 mm.', l: 'Todos os pontos a cada 8 h (2 giros completos). Anel de giro e pinhão a cada 50 h. Graxa lítio EP2, sem grafite nem MoS2.', t: 'M30: 1500 / 2100 / 2500. Cruzado em 1/3, 2/3 e 100%. Classe não consta no manual: ver gravação na cabeça.', f: 'Manual CPX160 p.12 a 16; parafusos CPX160 p.1' },
-  { m: 'Mecam CPX150 (THA0001)', c: 'Conferir no manual (p.15). Limite geral: 0,50 mm.', g: '0,2 a 0,5 mm.', p: '0,1 a 0,5 mm.', d: 'Como o CPX160.', l: 'Como o CPX160.', t: 'Como o CPX160 (conferir).', f: 'Manual CPX150 p.15' },
-  { m: 'Mecam CPX70HD (THS0012 a THS0015)', c: 'Limite geral: 0,50 mm (conferir no manual).', g: 'Limite geral: 0,50 mm. Calço acima de 2,5 mm: trocar a lâmina de guia.', p: 'Biqueiras e laterais: 0,3 a 0,5 mm.', d: 'Como o CPX160.', l: 'Como o CPX160.', t: 'Como o CPX160 (conferir).', f: 'Manual CPX70HD p.15' },
-  { m: 'Rotar RSS40 / RSS50 / RSS100 (THS0002, THS0003, THS0007, THS0015, THS0016, THS0018, THS0021 a THS0023)', c: 'Ótimo 0,13 a 0,25 mm. Máx. 0,50 mm.', g: '0,2 a 0,5 mm. Guia automática: 0,13 a 0,38 mm (conferir a cada 40 h).', p: '6 a 12 mm contra a lâmina frontal.', d: 'Corte: raio de ~3 mm, girar ou trocar (40 a 80 h). Ponta: raio máx. 5 mm. Não usar revestimento duro.', l: 'Pinos, buchas e pinhão a cada 8 h. Anel de giro a cada 50 h. Graxa lítio EP2.', t: 'M30: 1250 / 1800 / 2100. M24: 630 / 890 / 1050.', f: 'Manual RSS (OM Rev B) p.26 a 42' },
-  { m: 'Jisan JS680RT (THS0026; THS0027 sem série)', c: '0,3 a 0,5 mm. Máx. 0,50 mm.', g: 'Guia lateral: se passar de 0,5 mm, reajustar as duas guias. Lâmina fixa x guia: 1,5 a 2 mm.', p: 'Não consta.', d: 'Girar as lâminas a cada 100 a 200 h; parafusos novos ao girar.', l: 'Pinos a cada 10 h ou a cada turno. Anel de giro 1 a 2 vezes por semana. Graxa lítio NLGI 2.', t: 'M30: 1420 / 2000 / 2350. Parafuso e arruela de trava só apertam uma vez: trocar ao girar.', f: 'Manual Jisan p.22 a 31' },
-  { m: 'Atlas Copco SC6200R / SC8300R, Bobcat JSDF40, Rotar RRC25, Mecam CPX50 (trilho)', c: 'Sem manual lido. Limite geral OD-MAN-014: máx. 0,50 mm.', g: 'Limite geral: máx. 0,50 mm, raio máx. 3 mm.', p: 'Limite geral: máx. 12 mm.', d: 'Limite geral: raio máx. 3 mm.', l: 'Limite geral: a cada 8 h.', t: 'Tabela genérica do OD-MAN-014 (M30 8.8: 1500).', f: 'Plano OD-MAN-014 Rev. 02' }
-];
 function modInsAtual(){ return (inspImpl && MOD_INS[inspImpl.curto]) || null; }
-function modInsEhTesoura(){ return !!(inspImpl && inspImpl.curto === 'tesoura'); }
-function modInsSecao(i){ return modInsEhTesoura() && MOD_INS_SECOES[i] ? '<div class="insp-secao">' + MOD_INS_SECOES[i] + '</div>' : ''; }
-function modInsEhAlerta(t){ return /^⚠/.test(t); }
-function modInsTemAlertaRE(){ if (!modInsEhTesoura() || !inspTipo) return false; return inspLista(inspTipo).some(function(t, i){ return modInsEhAlerta(t) && inspResp[i] && inspResp[i].valor === 'RE'; }); }
-function modInsTemRE(){ if (!modInsEhTesoura() || !inspTipo) return false; return inspLista(inspTipo).some(function(t, i){ return !/^SITUAÇÃO/.test(t) && inspResp[i] && inspResp[i].valor === 'RE'; }); }
-let modInsSap = '';
-function modInsPendencia(){
-  if (!modInsEhTesoura() || !inspTipo) return '';
-  if (!document.getElementById('insp-turno').value) return 'Informe o turno.';
-  if (!modInsSap) return 'Responda: nota SAP aberta para os itens RE?';
-  if (modInsTemRE() && modInsSap === 'Não há item RE') return 'Há item em RE: abra a nota no SAP (Sim ou Não).';
-  if (!modInsTemRE() && modInsSap !== 'Não há item RE') return 'Nenhum item em RE: marque "Não há item RE".';
-  if (modInsSap === 'Sim' && !document.getElementById('insp-sap-n').value.trim()) return 'Informe o nº da nota SAP.';
-  if (modInsTemAlertaRE()) {
-    const st = inspResp[inspLista(inspTipo).length - 1];
-    if (!st || st.valor !== 'PARALISADA') return 'Item ⚠ em RE: a situação da tesoura deve ser PARALISADA.';
-    if (!document.getElementById('insp-sup').value.trim()) return 'Item ⚠ em RE: informe o supervisor/PCM avisado (nome e hora).';
-  }
-  return '';
-}
-function modInsExtras(){
-  const m = modInsAtual(); if (!m) return {};
-  return { formulario: m.codigo, revisaoFormulario: m.revisao, dataRevisaoFormulario: m.data, turno: document.getElementById('insp-turno').value, notaSapAberta: modInsSap, notasSap: document.getElementById('insp-sap-n').value.trim(), supervisorAvisado: document.getElementById('insp-sup').value.trim() };
-}
 function modInsAtualizar(){
   const m = modInsAtual(), faixa = document.getElementById('insp-modelo');
-  faixa.style.display = m ? 'block' : 'none';
-  if (m) {
-    document.getElementById('insp-mod-cod').textContent = m.codigo;
-    document.getElementById('insp-mod-tit').textContent = m.titulo;
-    document.getElementById('insp-mod-rev').textContent = 'Rev. ' + m.revisao + (m.situacao ? ' (' + m.situacao + ')' : '') + ' · ' + m.data.split('-').reverse().join('/');
-    document.getElementById('insp-mod-nota').textContent = m.nota || '';
-  }
-  const lim = document.getElementById('insp-limites');
-  lim.style.display = modInsEhTesoura() ? 'block' : 'none';
-  if (modInsEhTesoura() && !document.getElementById('insp-limites-corpo').innerHTML) {
-    document.getElementById('insp-limites-corpo').innerHTML = MOD_INS_LIMITES.map(function(x){ return '<div class="lim-mod"><b>' + x.m + '</b><div><span>Folga lâmina de corte:</span> ' + x.c + '</div><div><span>Folga lâmina de guia:</span> ' + x.g + '</div><div><span>Folga da ponta (biqueira):</span> ' + x.p + '</div><div><span>Desgaste das lâminas:</span> ' + x.d + '</div><div><span>Lubrificação:</span> ' + x.l + '</div><div><span>Torque dos parafusos das lâminas (Nm, classe 8.8 / 10.9 / 12.9):</span> ' + x.t + '</div><div style="color:var(--cinza)">Fonte: ' + x.f + '</div></div>'; }).join('') + '<div class="lim-mod" style="color:var(--cinza)">Valores tirados dos manuais e do plano OD-MAN-014. Se o manual e o OD-MAN-014 divergirem, vale o menor limite. Medir com calibre de lâminas, na posição fechada. O manual do CPX160 cita máx. 0,8 mm para a lâmina de corte na p.16, mas 0,50 mm na p.13 e no OD-MAN-014: usar 0,50 mm. Nenhum manual lido traz o torque dos parafusos do eixo principal: pedir ao fabricante.</div>';
-  }
-  document.getElementById('insp-extra').style.display = (modInsEhTesoura() && inspTipo) ? 'block' : 'none';
-  document.getElementById('insp-alerta-par').style.display = modInsTemAlertaRE() ? 'block' : 'none';
+  faixa.style.display = m ? 'flex' : 'none';
+  if (!m) return;
+  document.getElementById('insp-mod-cod').textContent = m.codigo;
+  document.getElementById('insp-mod-tit').textContent = m.titulo;
+  document.getElementById('insp-mod-rev').textContent = 'Rev. ' + m.revisao + (m.situacao ? ' (' + m.situacao + ')' : '') + ' · ' + m.data.split('-').reverse().join('/');
 }
-function modInsLimparExtra(){
-  document.getElementById('insp-turno').value = ''; document.getElementById('insp-sap-n').value = ''; document.getElementById('insp-sup').value = ''; modInsSap = '';
-  document.querySelectorAll('#insp-sap .opt').forEach(function(b){ b.className = 'opt'; });
-}
+modInsAtualizar();
 function inspLista(tipo){ return (inspImpl.itens && inspImpl.itens[tipo]) || []; }
 let inspFotos = {};
 let inspTipo = '', inspResp = {}, inspTes = '', inspEq = '', inspComboTes = null, inspComboEq = null;
-(function(){
-  document.querySelectorAll('#insp-sap .opt').forEach(function(b){ b.onclick = function(){ modInsSap = b.dataset.v; document.querySelectorAll('#insp-sap .opt').forEach(function(x){ x.className = 'opt' + (x === b ? ' sel-ok' : ''); }); inspValidar(); }; });
-  ['insp-turno', 'insp-sap-n', 'insp-sup'].forEach(function(id){ const el = document.getElementById(id); el.oninput = el.onchange = function(){ inspValidar(); }; });
-  modInsAtualizar();
-})();
 
 // Campo de busca com lista (digitar para filtrar, ou tocar na seta para abrir tudo).
 function comboCriar(host, cfg){
@@ -2166,8 +2090,8 @@ function inspEscolherImpl(k){
   if (INSP_IMPLS[k] === inspImpl) return;
   const hor = document.getElementById('insp-horimetro').value;
   inspImpl = INSP_IMPLS[k];
-  inspLimpar();
   modInsAtualizar();
+  inspLimpar();
   document.getElementById('insp-horimetro').value = hor;
   inspValidar();
 }
@@ -2205,7 +2129,7 @@ function inspEscolherTipo(tipo){
   const cont = document.getElementById('insp-itens');
   cont.innerHTML = inspLista(tipo).map(function(t, i){
     const op = inspOpcoes(t).map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
-    return modInsSecao(i) + '<div class="item-check' + (modInsEhTesoura() && modInsEhAlerta(t) ? ' impeditivo' : '') + '" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="' + (modInsEhTesoura() ? 'Observação / medida (mm) / nº da nota SAP' : 'Observação…') + '" autocomplete="off"><label class="foto-btn" id="insp-fotobtn-' + i + '" title="Adicionar foto">📷<input type="file" accept="image/*" capture="environment" data-foto="' + i + '"></label><div class="foto-thumbs" id="insp-fotos-' + i + '"></div></div></div>';
+    return '<div class="item-check" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="Observação…" autocomplete="off"><label class="foto-btn" id="insp-fotobtn-' + i + '" title="Adicionar foto">📷<input type="file" accept="image/*" capture="environment" data-foto="' + i + '"></label><div class="foto-thumbs" id="insp-fotos-' + i + '"></div></div></div>';
   }).join('');
   cont.querySelectorAll('input[data-foto]').forEach(function(inp){
     inp.onchange = async function(){
@@ -2226,14 +2150,12 @@ function inspEscolherTipo(tipo){
       item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b === btn ? ' sel-' + btn.dataset.sev : ''); });
       item.classList.remove('pulso'); void item.offsetWidth; item.classList.add('pulso');
       inspValidar();
-      modInsAtualizar();
       setTimeout(function(){
         for (let k = i + 1; k < inspLista(inspTipo).length; k++) { if (!inspResp[k]) { document.getElementById('insp-item-' + k).scrollIntoView({ behavior: 'smooth', block: 'center' }); return; } }
         document.getElementById('insp-enviar').scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 260);
     };
   });
-  modInsAtualizar();
   inspValidar();
 }
 function inspValidar(){
@@ -2248,11 +2170,10 @@ function inspValidar(){
   else if (!hor) msg = 'Informe o horímetro.';
   else if (!inspTipo) msg = 'Escolha o tipo da inspeção.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
-  else if (modInsPendencia()) msg = modInsPendencia();
   else if (!assTem('insp')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a inspeção.';
   document.getElementById('insp-aviso').textContent = msg;
-  const ok = !!(inspTes && hor && inspTipo && n === total && !modInsPendencia() && assTem('insp'));
+  const ok = !!(inspTes && hor && inspTipo && n === total && assTem('insp'));
   document.getElementById('insp-enviar').disabled = !ok;
   return ok;
 }
@@ -2268,9 +2189,7 @@ function inspLimpar(){
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
   document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = ''; localDestravar(document.getElementById('insp-local'));
-  modInsLimparExtra();
   inspRenderTipos();
-  modInsAtualizar();
   document.getElementById('insp-itens').innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div>';
   document.getElementById('insp-cab').style.display = 'none';
   inspValidar();
@@ -2286,13 +2205,12 @@ document.getElementById('insp-enviar').onclick = async function(){
     tesoura: inspTes, equipamento: inspEq, local: document.getElementById('insp-local').value,
     horimetro: document.getElementById('insp-horimetro').value.trim(), tipo: inspTipo, tipoImplemento: inspImpl.nome, data: dataIso, modelo: tes ? tes.descricao || '' : '',
     respostas: inspLista(inspTipo).map(function(t, i){
-      const vm = inspResp[i].valor, legado = modInsEhTesoura() ? ({ 'OK': 'BOM', 'RE': 'RUIM', 'N/A': 'NÃO SE APLICA' }[vm] || vm) : vm;
-      return { item: t, valor: legado, valorModelo: vm, alerta: modInsEhTesoura() && modInsEhAlerta(t), sev: inspResp[i].sev, obs: document.getElementById('insp-obs-' + i).value.trim() };
+      return { item: t, valor: inspResp[i].valor, sev: inspResp[i].sev, obs: document.getElementById('insp-obs-' + i).value.trim() };
     })
   };
   const listaIt = inspLista(inspTipo);
   payload.assinatura = ASS.insp ? ASS.insp.png() : '';
-  Object.assign(payload, modInsExtras());
+  if (modInsAtual()) { payload.formulario = modInsAtual().codigo; payload.revisaoFormulario = modInsAtual().revisao; payload.dataRevisaoFormulario = modInsAtual().data; }
   payload.fotos = [];
   Object.keys(inspFotos).forEach(function(k){ (inspFotos[k] || []).forEach(function(d, n){ payload.fotos.push({ idx: Number(k) + 1, item: listaIt[Number(k)] || '', n: n + 1, dados: d }); }); });
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
