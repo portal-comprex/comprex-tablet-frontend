@@ -106,10 +106,6 @@
   .item-check.impeditivo{border-color:var(--ru);border-left:6px solid var(--ru)}
   .item-check.impeditivo .item-titulo{background:#fde8e6;color:#8f2418}
   .item-check .tag-imp{font-size:10px;font-weight:800;letter-spacing:.4px;background:var(--ru);color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
-  .mod-faixa{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:#fff;border:1.5px solid var(--navy);border-radius:12px;padding:10px 14px;margin:0 0 12px}
-  .mod-faixa .mod-cod{font-size:15px;font-weight:800;color:var(--navy);letter-spacing:.6px}
-  .mod-faixa .mod-tit{font-size:12.5px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.3px}
-  .mod-faixa .mod-rev{font-size:12.5px;font-weight:800;color:var(--navy);white-space:nowrap}
   .chk-divisor{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:13px;font-weight:800;color:var(--navy);letter-spacing:.4px;text-transform:uppercase}
   .chk-divisor::before,.chk-divisor::after{content:"";flex:1;height:2px;background:var(--navy);opacity:.25}
   .ass-box{margin:12px 0 6px}
@@ -219,7 +215,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v50 · 21/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v49 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -452,7 +448,6 @@
     </div>
     <!-- -------- INSPEÇÃO DE IMPLEMENTO (TESOURA) -------- -->
     <div id="aba-inspecao" style="display:none">
-      <div class="mod-faixa" id="insp-modelo" style="display:none"><div><div class="mod-cod" id="insp-mod-cod"></div><div class="mod-tit" id="insp-mod-tit"></div></div><div class="mod-rev" id="insp-mod-rev"></div></div>
       <div class="campo" style="margin-bottom:8px">
         <label>Implemento a inspecionar</label>
         <div class="insp-tipos" id="insp-impls"></div>
@@ -644,7 +639,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v50 · 21/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v49 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1767,7 +1762,7 @@ async function enviarOuEnfileirar(rota, payload){
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessao.token },
         body: JSON.stringify(payload)
       });
-      if (r.ok) { atualizarBadgePendencias(); return { ok: true, online: true }; }
+      if (r.ok) { atualizarBadgePendencias(); const dOk = await r.json().catch(function(){ return {}; }); return { ok: true, online: true, dados: dOk }; }
       const dados = await r.json().catch(function(){ return {}; });
       if (r.status === 401) {
         await filaAdicionar({ rota: rota, payload: payload, criadoEm: Date.now() });
@@ -1926,7 +1921,7 @@ const INSP_ITENS_TESOURA = {
   ]
 };
 const INSP_SITUACAO = [['LIBERADA', 'ok'], ['COM RESTRIÇÃO', 'at'], ['PARALISADA', 'ru']];
-function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : (inspImpl && inspImpl.curto === 'tesoura' ? INSP_OPCOES.filter(function(o){ return o[0] !== 'NÃO SE APLICA'; }) : INSP_OPCOES); }
+function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : INSP_OPCOES; }
 const INSP_ITENS_GARRA = {
   'DIÁRIA (08 H)': [
     'Verificação geral da garra (estrutura e soldas)',
@@ -1957,20 +1952,6 @@ const INSP_IMPLS = [
   { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: null }
 ];
 let inspImpl = INSP_IMPLS[0];
-// Formulários controlados (pasta Confiabilidade > 01 Modelos). Ao revisar um modelo, suba a revisão e a data dele aqui.
-const MOD_INS = {
-  'tesoura': { codigo: 'MOD-INS-04', titulo: 'Inspeção diária do mecânico: tesoura hidráulica', revisao: '00', situacao: '', data: '2026-12-15' }
-};
-function modInsAtual(){ return (inspImpl && MOD_INS[inspImpl.curto]) || null; }
-function modInsAtualizar(){
-  const m = modInsAtual(), faixa = document.getElementById('insp-modelo');
-  faixa.style.display = m ? 'flex' : 'none';
-  if (!m) return;
-  document.getElementById('insp-mod-cod').textContent = m.codigo;
-  document.getElementById('insp-mod-tit').textContent = m.titulo;
-  document.getElementById('insp-mod-rev').textContent = 'Rev. ' + m.revisao + (m.situacao ? ' (' + m.situacao + ')' : '') + ' · ' + m.data.split('-').reverse().join('/');
-}
-modInsAtualizar();
 function inspLista(tipo){ return (inspImpl.itens && inspImpl.itens[tipo]) || []; }
 let inspFotos = {};
 let inspTipo = '', inspResp = {}, inspTes = '', inspEq = '', inspComboTes = null, inspComboEq = null;
@@ -2090,7 +2071,6 @@ function inspEscolherImpl(k){
   if (INSP_IMPLS[k] === inspImpl) return;
   const hor = document.getElementById('insp-horimetro').value;
   inspImpl = INSP_IMPLS[k];
-  modInsAtualizar();
   inspLimpar();
   document.getElementById('insp-horimetro').value = hor;
   inspValidar();
@@ -2210,7 +2190,6 @@ document.getElementById('insp-enviar').onclick = async function(){
   };
   const listaIt = inspLista(inspTipo);
   payload.assinatura = ASS.insp ? ASS.insp.png() : '';
-  if (modInsAtual()) { payload.formulario = modInsAtual().codigo; payload.revisaoFormulario = modInsAtual().revisao; payload.dataRevisaoFormulario = modInsAtual().data; }
   payload.fotos = [];
   Object.keys(inspFotos).forEach(function(k){ (inspFotos[k] || []).forEach(function(d, n){ payload.fotos.push({ idx: Number(k) + 1, item: listaIt[Number(k)] || '', n: n + 1, dados: d }); }); });
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
@@ -2218,8 +2197,17 @@ document.getElementById('insp-enviar').onclick = async function(){
   btn.textContent = 'Finalizar inspeção';
   if (r.ok) {
     okEl.textContent = r.online ? '✅ Inspeção enviada com sucesso!' : '💾 Sem internet — inspeção salva no tablet e será enviada automaticamente quando a conexão voltar.';
+    if (r.online && r.dados) {
+      const av = [], d = r.dados, temFoto = payload.fotos && payload.fotos.length;
+      if (temFoto && d.semBibliotecaDeFotos) av.push('as fotos NÃO foram salvas (biblioteca FotosInspecao não encontrada no SharePoint)');
+      else if (temFoto && d.semColunaFotos) av.push('as fotos foram salvas, mas falta a coluna "Fotos" na lista InspecoesTesoura');
+      else if (temFoto && d.fotosFalhas) av.push(d.fotosFalhas + ' foto(s) não foram salvas');
+      if (payload.assinatura && d.semColunaAssinatura) av.push('falta a coluna "Assinatura" na lista InspecoesTesoura');
+      else if (payload.assinatura && d.assinaturaSalva === false) av.push('a assinatura NÃO foi salva (biblioteca FotosInspecao não encontrada)');
+      if (av.length) okEl.textContent += ' ⚠ Atenção: ' + av.join('; ') + '.';
+    }
     okEl.style.display = 'block'; inspLimpar();
-    setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
+    setTimeout(function(){ okEl.style.display = 'none'; }, okEl.textContent.indexOf('⚠') >= 0 ? 25000 : 6000);
   } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
 };
 
