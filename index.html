@@ -215,7 +215,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v41 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v42 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -639,7 +639,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v41 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v42 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -854,13 +854,20 @@ async function carregarDadosIniciais(){
   dadosIniciais = dadosCache();
   meuUltimoEquipamento = (dadosIniciais && dadosIniciais.meuUltimoEquipamento) || '';
 }
+// Local vem do cadastro (Portal): preenche e trava o campo; sem local cadastrado, deixa escolher.
+function localTravar(sel, local){
+  if (!sel) return false;
+  const n = function(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  const op = local ? Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(local); }) : null;
+  if (op) { sel.value = op.value; sel.disabled = true; sel.title = 'Local definido no cadastro do Portal'; return true; }
+  sel.value = ''; sel.disabled = false; sel.title = ''; return false;
+}
+function localDestravar(sel){ if (sel) { sel.disabled = false; sel.title = ''; } }
 // Local do cadastro do equipamento -> combo de Local (comparando sem diferença de maiúsculas/acentos/espaços).
 function chkPreencherLocal(local){
   const sel = document.getElementById('chk-local');
-  if (!sel || !local) return;
-  const n = function(t){ return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
-  const op = Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(local); });
-  if (op) { sel.value = op.value; atualizarValidacaoChecklist(); }
+  if (!sel) return;
+  localTravar(sel, local); atualizarValidacaoChecklist();
 }
 // Busca do equipamento (digitar código/modelo): o <select> escondido continua sendo a fonte do valor.
 function chkLigarBusca(frotas){
@@ -1315,7 +1322,7 @@ function limparFormularioChecklist(){
   document.getElementById('chk-equipamento').value = '';
   const bq = document.getElementById('chk-busca-eq'); if (bq) bq.value = '';
   document.getElementById('chk-horimetro').value = '';
-  document.getElementById('chk-local').value = '';
+  document.getElementById('chk-local').value = ''; localDestravar(document.getElementById('chk-local'));
   document.getElementById('chk-observacao').value = '';
   document.getElementById('chk-observacao-impl').value = '';
   atualizarFotoEquipamentoChecklist('');
@@ -1898,24 +1905,24 @@ const INSP_ITENS = {
 };
 const INSP_ITENS_TESOURA = {
   'INSPEÇÃO DA TESOURA': [
-    'TESOURA - INSPEÇÃO GERAL E ESTRUTURA (MANDÍBULAS / CAIXOTE)',
-    'TESOURA - TRINCAS NA REGIÃO DE FIXAÇÃO DA TESOURA',
-    'TESOURA - TRINCAS DO CILINDRO (CABEÇOTE, ESTRUTURA E OLHAIS / MUNHÃO)',
-    'TESOURA - EIXO DA TESOURA (AJUSTE E ASSENTAMENTO)',
-    'TESOURA - PINOS E TRAVAS DE SEGURANÇA (SEM IMPROVISOS)',
-    'TESOURA - FOLGA ENTRE PINO, BUCHA E OLHAL',
-    'TESOURA - PARAFUSOS ESTRUTURAIS E GIRO (SWIVEL / ANEL / REDUTOR)',
-    'TESOURA - PARAFUSOS DAS LÂMINAS (CORTE, GUIA E PONTA)',
-    'TESOURA - INTEGRIDADE DAS LÂMINAS (TRINCA, LASCADO, DESGASTE)',
-    'TESOURA - FOLGA DAS LÂMINAS E MORDENTE (CORTE / GUIA / PONTA)',
-    'TESOURA - PASSAGEM DA MANDÍBULA NA ESTRUTURA (ALINHAMENTO / FOLGA)',
-    'TESOURA - CALÇOS E PLACAS DE COMPENSAÇÃO',
-    'TESOURA - MANGUEIRAS, CONEXÕES E ENGATES RÁPIDOS',
-    'TESOURA - CILINDRO, MOTOR/REDUTOR DE GIRO E BLOCOS',
-    'TESOURA - NÍVEL E CONDIÇÃO DO ÓLEO DO REDUTOR DE GIRO',
-    'TESOURA - LUBRIFICAÇÃO (A CADA 8 H / POR TURNO)',
-    'TESOURA - TESTE A VAZIO (ABRIR, FECHAR E GIRAR)',
-    'TESOURA - FECHAMENTO / CONFERÊNCIA DE ANOMALIAS',
+    'INSPEÇÃO GERAL E ESTRUTURA (MANDÍBULAS / CAIXOTE)',
+    'TRINCAS NA REGIÃO DE FIXAÇÃO DA TESOURA',
+    'TRINCAS DO CILINDRO (CABEÇOTE, ESTRUTURA E OLHAIS / MUNHÃO)',
+    'EIXO DA TESOURA (AJUSTE E ASSENTAMENTO)',
+    'PINOS E TRAVAS DE SEGURANÇA (SEM IMPROVISOS)',
+    'FOLGA ENTRE PINO, BUCHA E OLHAL',
+    'PARAFUSOS ESTRUTURAIS E GIRO (SWIVEL / ANEL / REDUTOR)',
+    'PARAFUSOS DAS LÂMINAS (CORTE, GUIA E PONTA)',
+    'INTEGRIDADE DAS LÂMINAS (TRINCA, LASCADO, DESGASTE)',
+    'FOLGA DAS LÂMINAS E MORDENTE (CORTE / GUIA / PONTA)',
+    'PASSAGEM DA MANDÍBULA NA ESTRUTURA (ALINHAMENTO / FOLGA)',
+    'CALÇOS E PLACAS DE COMPENSAÇÃO',
+    'MANGUEIRAS, CONEXÕES E ENGATES RÁPIDOS',
+    'CILINDRO, MOTOR/REDUTOR DE GIRO E BLOCOS',
+    'NÍVEL E CONDIÇÃO DO ÓLEO DO REDUTOR DE GIRO',
+    'LUBRIFICAÇÃO (A CADA 8 H / POR TURNO)',
+    'TESTE A VAZIO (ABRIR, FECHAR E GIRAR)',
+    'FECHAMENTO / CONFERÊNCIA DE ANOMALIAS',
     'SITUAÇÃO DA TESOURA'
   ]
 };
@@ -2014,10 +2021,8 @@ function inspEquipamentos(){
   return inspFrotas().filter(function(f){ return String(f.tipoItem).toLowerCase() !== 'implemento'; }).sort(function(a, b){ return a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true }); });
 }
 function inspPreencherLocal(local){
-  const sel = document.getElementById('insp-local'); if (!sel || !local) return;
-  const n = function(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
-  const op = Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(local); });
-  if (op) sel.value = op.value;
+  const sel = document.getElementById('insp-local'); if (!sel) return;
+  localTravar(sel, local);
 }
 function inspPreencher(){
   const sel = document.getElementById('insp-local');
@@ -2029,17 +2034,21 @@ function inspPreencher(){
       inspTes = cod;
       const info = document.getElementById('insp-info');
       info.textContent = it ? (it.descricao || '') : ''; info.style.display = info.textContent ? 'block' : 'none';
+      inspEq = ''; inspComboEq.limpar(); localDestravar(document.getElementById('insp-local')); document.getElementById('insp-local').value = '';
       if (cod) {
+        inspPreencherLocal(it && it.local);
         // equipamento onde a tesoura está montada: vínculo da própria tesoura, ou equipamento que aponta para ela
         let eq = inspVinc(cod).find(function(c){ return inspEquipamentos().some(function(e){ return e.nome === c; }); }) || '';
         if (!eq) { const f = chkPerfis && chkPerfis.frota; if (f) eq = Object.keys(f).find(function(k){ return f[k].tipoItem !== 'implemento' && inspVinc(k).indexOf(cod) >= 0; }) || ''; }
-        if (eq) { inspEq = eq; inspComboEq.set(eq); const e = inspEquipamentos().find(function(x){ return x.nome === eq; }); if (e) inspPreencherLocal(e.local); }
+        if (eq) { inspEq = eq; inspComboEq.set(eq); const e = inspEquipamentos().find(function(x){ return x.nome === eq; }); if (e && e.local) inspPreencherLocal(e.local); }
       }
       inspValidar();
     } });
     inspComboEq = comboCriar(document.getElementById('insp-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: inspEquipamentos, onEscolher: function(cod, it){
       inspEq = cod; if (it) inspPreencherLocal(it.local); inspValidar();
     } });
+    // equipamento e local vêm do Portal (vínculo do implemento): o mecânico não altera
+    (function(){ const h = document.getElementById('insp-combo-eq'); h.querySelector('input').disabled = true; h.querySelector('input').placeholder = 'Definido pelo Portal ao escolher o implemento'; const b = h.querySelector('.combo-seta'); if (b) b.style.display = 'none'; })();
     const im = document.getElementById('insp-impls');
     im.innerHTML = INSP_IMPLS.map(function(x, k){ return '<button type="button" class="insp-tipo insp-impl" data-k="' + k + '">' + x.icone + ' ' + x.nome + '</button>'; }).join('');
     im.querySelectorAll('.insp-impl').forEach(function(b){ b.onclick = function(){ inspEscolherImpl(Number(b.dataset.k)); }; });
@@ -2166,7 +2175,7 @@ function inspLimpar(){
   inspTes = ''; inspEq = ''; inspTipo = ''; inspResp = {}; inspFotos = {};
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
-  document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = '';
+  document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = ''; localDestravar(document.getElementById('insp-local'));
   inspRenderTipos();
   document.getElementById('insp-itens').innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div>';
   document.getElementById('insp-cab').style.display = 'none';
@@ -2243,11 +2252,7 @@ function revPreencher(){
       revEq = cod;
       const info = document.getElementById('rev-info');
       info.textContent = it ? (it.descricao || '') : ''; info.style.display = info.textContent ? 'block' : 'none';
-      if (it && it.local) {
-        const n = function(t){ return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); };
-        const op = Array.prototype.find.call(sel.options, function(o){ return o.value && n(o.value) === n(it.local); });
-        if (op) sel.value = op.value;
-      }
+      localTravar(sel, it && it.local);
       revEscolherEquip();
     } });
     document.getElementById('rev-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); revValidar(); });
@@ -2399,7 +2404,7 @@ function revLimpar(){
   revEq = ''; revPlano = null; revRev = null; revResp = {}; revImp = null; revImpResp = {};
   if (revComboEq) revComboEq.limpar();
   const info = document.getElementById('rev-info'); info.textContent = ''; info.style.display = 'none';
-  document.getElementById('rev-horimetro').value = ''; document.getElementById('rev-local').value = '';
+  document.getElementById('rev-horimetro').value = ''; document.getElementById('rev-local').value = ''; localDestravar(document.getElementById('rev-local'));
   document.getElementById('rev-bloco-plano').style.display = 'none';
   revRenderRevs();
 }
