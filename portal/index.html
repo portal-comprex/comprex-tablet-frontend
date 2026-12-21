@@ -2233,7 +2233,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 22/12/2026 · 143</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 22/12/2026 · 144</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -10631,6 +10631,12 @@ function rgDetalhe(o){
     cab.unshift(['Equipamento', o.titulo]); cab.splice(2, 0, ['Plano', o.plano], ['Revisão', o.revisao]);
     corpo += rgTabelaResp(rgParse(o.g('Respostas')));
   }
+  const temCol = function(n){ return (RG.cols[a] || []).some(function(c){ return rgN(c.displayName) === rgN(n) || rgN(c.name) === rgN(n); }); };
+  if (a === 'inspecoes') {
+    if (!temCol('Fotos')) corpo += '<p style="color:#b9770e;margin-top:12px">⚠ A lista InspecoesTesoura não tem a coluna <b>Fotos</b> — crie a coluna (várias linhas de texto) para as fotos aparecerem aqui.</p>';
+    else if (!String(o.g('Fotos') || '').trim()) corpo += '<p style="color:var(--cinza);margin-top:12px">Nenhuma foto registrada nesta inspeção.</p>';
+  }
+  if (!temCol('Assinatura')) corpo += '<p style="color:#b9770e;margin-top:6px">⚠ A lista não tem a coluna <b>Assinatura</b> (uma linha de texto).</p>';
   const ass = String(o.g('Assinatura') || '').trim();
   if (/^https?:\/\//.test(ass)) corpo += '<p style="margin-top:14px"><b>Assinatura:</b> <a href="' + rgEsc(ass) + '" target="_blank" rel="noopener">✍️ ver assinatura</a></p>';
   let ov = document.getElementById('rg-overlay');
