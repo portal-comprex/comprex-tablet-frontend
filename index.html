@@ -219,7 +219,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v48 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v49 · 21/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -644,7 +644,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v48 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v49 · 21/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1959,7 +1959,7 @@ const INSP_IMPLS = [
 let inspImpl = INSP_IMPLS[0];
 // Formulários controlados (pasta Confiabilidade > 01 Modelos). Ao revisar um modelo, suba a revisão e a data dele aqui.
 const MOD_INS = {
-  'tesoura': { codigo: 'MOD-INS-04', titulo: 'Inspeção diária do mecânico: tesoura hidráulica', revisao: '00', situacao: 'rascunho para validação', data: '2026-12-15' }
+  'tesoura': { codigo: 'MOD-INS-04', titulo: 'Inspeção diária do mecânico: tesoura hidráulica', revisao: '00', situacao: '', data: '2026-12-15' }
 };
 function modInsAtual(){ return (inspImpl && MOD_INS[inspImpl.curto]) || null; }
 function modInsAtualizar(){
