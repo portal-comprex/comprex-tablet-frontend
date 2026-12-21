@@ -193,6 +193,10 @@
   .cab{background:var(--cream);border:1px solid #cfe8d2;color:var(--tinta);border-radius:14px;padding:16px 20px}
   .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px 14px}
   /* ---- Registros do tablet (checklists/inspeções/revisões) ---- */
+  .rg-abas{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border-radius:24px;padding:4px;margin-bottom:14px;width:fit-content;max-width:100%;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+  .rg-aba{border:none;background:transparent;padding:9px 18px;border-radius:20px;font-size:13px;font-weight:700;color:var(--cinza);cursor:pointer;font-family:inherit}
+  .rg-aba.ativo{background:var(--navy);color:#fff}
+  .rg-n{font-weight:600;opacity:.85}
   .rg-tab{width:100%;border-collapse:collapse;font-size:13px}
   .rg-tab th{text-align:left;padding:10px 12px;background:#eef3f3;color:var(--navy);font-size:12px;text-transform:uppercase;letter-spacing:.4px;position:sticky;top:0}
   .rg-tab td{padding:9px 12px;border-top:1px solid #e6ecec;vertical-align:top}
@@ -2229,7 +2233,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 22/12/2026 · 142</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 22/12/2026 · 143</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3242,15 +3246,15 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
   </div>
 </div>
 <div class="view" id="view-registros">
-  <div class="topo-toggle" style="position:static;transform:none;display:inline-flex;margin-bottom:14px" id="rg-abas">
-    <button type="button" class="topo-toggle-opt ativo" data-rg="checklists">✅ Checklists</button>
-    <button type="button" class="topo-toggle-opt" data-rg="inspecoes">🔍 Inspeções de implementos</button>
-    <button type="button" class="topo-toggle-opt" data-rg="revisoes">📋 Revisões preventivas</button>
+  <div class="rg-abas" id="rg-abas">
+    <button type="button" class="rg-aba ativo" data-rg="checklists">✅ Checklists <span class="rg-n" id="rg-n-checklists"></span></button>
+    <button type="button" class="rg-aba" data-rg="inspecoes">🔍 Inspeções de implementos <span class="rg-n" id="rg-n-inspecoes"></span></button>
+    <button type="button" class="rg-aba" data-rg="revisoes">📋 Revisões preventivas <span class="rg-n" id="rg-n-revisoes"></span></button>
   </div>
   <div class="hist-info" id="rg-info">Carregando…</div>
   <div class="hist-filtros">
-    <div class="hist-filtro-campo"><label>De</label><input type="date" id="rg-de"></div>
-    <div class="hist-filtro-campo"><label>Até</label><input type="date" id="rg-ate"></div>
+    <div class="hist-filtro-campo"><label>De</label><input type="date" id="rg-de" autocomplete="off"></div>
+    <div class="hist-filtro-campo"><label>Até</label><input type="date" id="rg-ate" autocomplete="off"></div>
     <div class="hist-filtro-campo"><label>Buscar</label><input type="text" id="rg-busca" placeholder="Equipamento, implemento, local, mecânico…"></div>
     <div class="hist-filtro-campo"><label>Situação</label><select id="rg-prob"><option value="">Todos</option><option value="Sim">Só com problema</option><option value="Não">Sem problema</option></select></div>
     <div class="hist-filtro-campo"><label>&nbsp;</label><button type="button" class="btn-primario" id="rg-atualizar" style="padding:9px 16px">Atualizar</button></div>
@@ -10640,18 +10644,25 @@ function rgDetalhe(o){
 async function rgAbrir(forcar){
   const a = RG.aba, info = document.getElementById('rg-info');
   if (!RG.limpou) { RG.limpou = true; document.getElementById('rg-de').value = ''; document.getElementById('rg-ate').value = ''; }
-  document.querySelectorAll('#rg-abas .topo-toggle-opt').forEach(function(b){ b.classList.toggle('ativo', b.dataset.rg === a); });
+  document.querySelectorAll('#rg-abas .rg-aba').forEach(function(b){ b.classList.toggle('ativo', b.dataset.rg === a); });
   if (forcar || !RG.dados[a]) {
     info.textContent = 'Carregando…';
     try { await rgCarregar(a); }
-    catch (e) { RG.dados[a] = []; document.getElementById('rg-tabela').innerHTML = ''; info.textContent = '⚠ ' + (e && e.message ? e.message : e); return; }
+    catch (e) { document.getElementById('rg-tabela').innerHTML = ''; info.textContent = '⚠ ' + (e && e.message ? e.message : e); return; }
   }
   rgRender();
+  rgContagens();
 }
-document.querySelectorAll('#rg-abas .topo-toggle-opt').forEach(function(b){ b.addEventListener('click', function(e){ e.stopImmediatePropagation(); RG.aba = b.dataset.rg; rgAbrir(); }, true); });
+async function rgContagens(){
+  for (const k of Object.keys(RG.def)) {
+    try { if (!RG.dados[k]) await rgCarregar(k); const n = document.getElementById('rg-n-' + k); if (n) n.textContent = '(' + RG.dados[k].length + ')'; }
+    catch (e) { const n = document.getElementById('rg-n-' + k); if (n) n.textContent = '(sem lista)'; }
+  }
+}
+document.querySelectorAll('#rg-abas .rg-aba').forEach(function(b){ b.onclick = function(){ RG.aba = b.dataset.rg; rgAbrir(); }; });
 ['rg-de', 'rg-ate', 'rg-prob'].forEach(function(id){ document.getElementById(id).onchange = function(){ rgRender(); }; });
 document.getElementById('rg-busca').oninput = function(){ rgRender(); };
-document.getElementById('rg-atualizar').onclick = function(){ rgAbrir(true); };
+document.getElementById('rg-atualizar').onclick = function(){ RG.dados = {}; rgAbrir(true); };
 /* =====================================================================
    PAINEL SAP — OMs, horas dos mecânicos, custos e qualidade dos lançamentos.
    Fonte: exportações do SAP (Fiori) "Ordens de manutenção" e "Confirmações de ordem".
