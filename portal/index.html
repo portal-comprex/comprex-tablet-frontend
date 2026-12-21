@@ -2229,7 +2229,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 18/12/2026 · 140</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 21/12/2026 · 141</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -10627,6 +10627,8 @@ function rgDetalhe(o){
     cab.unshift(['Equipamento', o.titulo]); cab.splice(2, 0, ['Plano', o.plano], ['Revisão', o.revisao]);
     corpo += rgTabelaResp(rgParse(o.g('Respostas')));
   }
+  const ass = String(o.g('Assinatura') || '').trim();
+  if (/^https?:\/\//.test(ass)) corpo += '<p style="margin-top:14px"><b>Assinatura:</b> <a href="' + rgEsc(ass) + '" target="_blank" rel="noopener">✍️ ver assinatura</a></p>';
   let ov = document.getElementById('rg-overlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'rg-overlay'; document.body.appendChild(ov); }
   ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? '✅ Checklist' : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
