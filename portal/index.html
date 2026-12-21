@@ -2229,7 +2229,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 21/12/2026 · 141</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 22/12/2026 · 142</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -10639,6 +10639,7 @@ function rgDetalhe(o){
 }
 async function rgAbrir(forcar){
   const a = RG.aba, info = document.getElementById('rg-info');
+  if (!RG.limpou) { RG.limpou = true; document.getElementById('rg-de').value = ''; document.getElementById('rg-ate').value = ''; }
   document.querySelectorAll('#rg-abas .topo-toggle-opt').forEach(function(b){ b.classList.toggle('ativo', b.dataset.rg === a); });
   if (forcar || !RG.dados[a]) {
     info.textContent = 'Carregando…';
