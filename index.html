@@ -206,7 +206,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v37 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v38 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -627,7 +627,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v37 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v38 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1858,6 +1858,31 @@ const INSP_ITENS = {
     'Inspeção e ajuste das válvulas do bloco hidráulico (verificar torque correto)'
   ]
 };
+const INSP_ITENS_TESOURA = {
+  'INSPEÇÃO DA TESOURA': [
+    'TESOURA - INSPEÇÃO GERAL E ESTRUTURA (MANDÍBULAS / CAIXOTE)',
+    'TESOURA - TRINCAS NA REGIÃO DE FIXAÇÃO DA TESOURA',
+    'TESOURA - TRINCAS DO CILINDRO (CABEÇOTE, ESTRUTURA E OLHAIS / MUNHÃO)',
+    'TESOURA - EIXO DA TESOURA (AJUSTE E ASSENTAMENTO)',
+    'TESOURA - PINOS E TRAVAS DE SEGURANÇA (SEM IMPROVISOS)',
+    'TESOURA - FOLGA ENTRE PINO, BUCHA E OLHAL',
+    'TESOURA - PARAFUSOS ESTRUTURAIS E GIRO (SWIVEL / ANEL / REDUTOR)',
+    'TESOURA - PARAFUSOS DAS LÂMINAS (CORTE, GUIA E PONTA)',
+    'TESOURA - INTEGRIDADE DAS LÂMINAS (TRINCA, LASCADO, DESGASTE)',
+    'TESOURA - FOLGA DAS LÂMINAS E MORDENTE (CORTE / GUIA / PONTA)',
+    'TESOURA - PASSAGEM DA MANDÍBULA NA ESTRUTURA (ALINHAMENTO / FOLGA)',
+    'TESOURA - CALÇOS E PLACAS DE COMPENSAÇÃO',
+    'TESOURA - MANGUEIRAS, CONEXÕES E ENGATES RÁPIDOS',
+    'TESOURA - CILINDRO, MOTOR/REDUTOR DE GIRO E BLOCOS',
+    'TESOURA - NÍVEL E CONDIÇÃO DO ÓLEO DO REDUTOR DE GIRO',
+    'TESOURA - LUBRIFICAÇÃO (A CADA 8 H / POR TURNO)',
+    'TESOURA - TESTE A VAZIO (ABRIR, FECHAR E GIRAR)',
+    'TESOURA - FECHAMENTO / CONFERÊNCIA DE ANOMALIAS',
+    'SITUAÇÃO DA TESOURA'
+  ]
+};
+const INSP_SITUACAO = [['LIBERADA', 'ok'], ['COM RESTRIÇÃO', 'at'], ['PARALISADA', 'ru']];
+function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : INSP_OPCOES; }
 const INSP_ITENS_GARRA = {
   'DIÁRIA (08 H)': [
     'Verificação geral da garra (estrutura e soldas)',
@@ -1881,7 +1906,7 @@ const INSP_ITENS_GARRA = {
   ]
 };
 const INSP_IMPLS = [
-  { nome: 'TESOURA HIDRÁULICA SUCATEIRA', curto: 'tesoura', icone: '✂️', re: /tesoura/i, itens: INSP_ITENS },
+  { nome: 'TESOURA HIDRÁULICA SUCATEIRA', curto: 'tesoura', icone: '✂️', re: /tesoura/i, itens: INSP_ITENS_TESOURA, itensRev: INSP_ITENS },
   { nome: 'GARRA HIDRÁULICA SUCATEIRA', curto: 'garra', icone: '🦾', re: /garra/i, itens: INSP_ITENS_GARRA },
   { nome: 'ROMPEDOR HIDRÁULICO', curto: 'rompedor', icone: '🔨', re: /rompedor|martelo/i, itens: null },
   { nome: 'CAÇAMBA BRITADORA', curto: 'caçamba britadora', icone: '🪣', re: /britador/i, itens: null },
@@ -1996,6 +2021,8 @@ function inspRenderTipos(){
   } else {
     t.innerHTML = Object.keys(inspImpl.itens).map(function(k){ return '<button type="button" class="insp-tipo" data-tipo="' + k + '">' + k + '</button>'; }).join('');
     t.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){ inspEscolherTipo(b.dataset.tipo); }; });
+    const ks = Object.keys(inspImpl.itens);
+    if (ks.length === 1) inspEscolherTipo(ks[0]);
   }
   document.getElementById('insp-div-txt').textContent = 'Inspeção — ' + inspImpl.curto;
 }
@@ -2040,7 +2067,7 @@ function inspEscolherTipo(tipo){
   document.getElementById('insp-cab').style.display = 'flex';
   const cont = document.getElementById('insp-itens');
   cont.innerHTML = inspLista(tipo).map(function(t, i){
-    const op = INSP_OPCOES.map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
+    const op = inspOpcoes(t).map(function(o){ return '<button type="button" class="opt" data-idx="' + i + '" data-valor="' + o[0] + '" data-sev="' + o[1] + '">' + o[0] + '</button>'; }).join('');
     return '<div class="item-check" id="insp-item-' + i + '"><div class="item-titulo"><span>' + t + '</span></div><div class="item-opcoes">' + op + '<input type="text" class="insp-obs" id="insp-obs-' + i + '" placeholder="Observação…" autocomplete="off"><label class="foto-btn" id="insp-fotobtn-' + i + '" title="Adicionar foto">📷<input type="file" accept="image/*" capture="environment" data-foto="' + i + '"></label><div class="foto-thumbs" id="insp-fotos-' + i + '"></div></div></div>';
   }).join('');
   cont.querySelectorAll('input[data-foto]').forEach(function(inp){
@@ -2201,7 +2228,7 @@ function revAcharImplemento(cod){
   for (let i = 0; i < cods.length && !revImp; i++) {
     const f = frota[cods[i]]; if (!f) continue;
     const def = INSP_IMPLS.find(function(x){ return x.itens && (x.re.test(f.descricao || '') || x.re.test(cods[i])); });
-    if (def) revImp = { cod: cods[i], descricao: f.descricao || '', def: def };
+    if (def) revImp = { cod: cods[i], descricao: f.descricao || '', def: { itens: def.itensRev || def.itens } };
   }
 }
 function revTipoImpPadrao(){
