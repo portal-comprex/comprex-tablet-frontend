@@ -215,7 +215,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v42 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v43 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -639,7 +639,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v42 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v43 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1804,9 +1804,8 @@ async function processarFila(mostrarToast){
           break;
         } else {
           const dados = await r.json().catch(function(){ return {}; });
-          ultimoErro = 'Um envio pendente (' + registro.rota + ') foi rejeitado e descartado: ' + (dados.erro || ('erro ' + r.status)) + '.';
-          await filaRemover(registro.id);
-          descartados++;
+          // não descarta: mantém na fila para não perder o registro (ex.: servidor ainda sem a atualização)
+          ultimoErro = 'Um envio pendente (' + registro.rota + ') foi recusado pelo servidor e continua na fila: ' + (dados.erro || ('erro ' + r.status)) + '.';
         }
       } catch (e) {
         ultimoErro = 'Não foi possível falar com o servidor agora (rede instável ou fora do ar). Vai tentar de novo sozinho em instantes.';
@@ -2154,13 +2153,12 @@ function inspValidar(){
   if (!inspImpl.itens) msg = 'Checklist deste implemento ainda não foi cadastrado.';
   else if (!inspTes) msg = 'Selecione o implemento para começar.';
   else if (!hor) msg = 'Informe o horímetro.';
-  else if (!loc) msg = 'Selecione o local.';
   else if (!inspTipo) msg = 'Escolha o tipo da inspeção.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
   else if (!assTem('insp')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a inspeção.';
   document.getElementById('insp-aviso').textContent = msg;
-  const ok = !!(inspTes && hor && loc && inspTipo && n === total && assTem('insp'));
+  const ok = !!(inspTes && hor && inspTipo && n === total && assTem('insp'));
   document.getElementById('insp-enviar').disabled = !ok;
   return ok;
 }
@@ -2383,13 +2381,12 @@ function revValidar(){
   else if (!revPlano) msg = 'Escolha o plano de manutenção.';
   else if (!revRev) msg = 'Escolha a revisão (horas).';
   else if (!hor) msg = 'Informe o horímetro.';
-  else if (!loc) msg = 'Selecione o local.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
   else if (nImpOk < nImp) msg = 'Responda a inspeção do implemento (' + nImpOk + '/' + nImp + ').';
   else if (!assTem('rev')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a revisão.';
   document.getElementById('rev-aviso').textContent = msg;
-  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total && nImpOk === nImp && assTem('rev'));
+  const ok = !!(revEq && revPlano && revRev && hor && total > 0 && n === total && nImpOk === nImp && assTem('rev'));
   document.getElementById('rev-enviar').disabled = !ok;
   return ok;
 }
