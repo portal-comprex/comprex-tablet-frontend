@@ -219,7 +219,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v49 · 21/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v50 · 21/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -644,7 +644,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v49 · 21/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v50 · 21/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1926,7 +1926,7 @@ const INSP_ITENS_TESOURA = {
   ]
 };
 const INSP_SITUACAO = [['LIBERADA', 'ok'], ['COM RESTRIÇÃO', 'at'], ['PARALISADA', 'ru']];
-function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : INSP_OPCOES; }
+function inspOpcoes(t){ return /^SITUAÇÃO DA TESOURA/.test(t) ? INSP_SITUACAO : (inspImpl && inspImpl.curto === 'tesoura' ? INSP_OPCOES.filter(function(o){ return o[0] !== 'NÃO SE APLICA'; }) : INSP_OPCOES); }
 const INSP_ITENS_GARRA = {
   'DIÁRIA (08 H)': [
     'Verificação geral da garra (estrutura e soldas)',
