@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>PM - Portal de Manutenção Comprex</title>
 <link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-title" content="PM Comprex">
+<meta name="application-name" content="PM Comprex">
 <meta name="theme-color" content="#1b4a52">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
@@ -106,6 +108,13 @@
   .item-check .tag-imp{font-size:10px;font-weight:800;letter-spacing:.4px;background:var(--ru);color:#fff;border-radius:6px;padding:2px 7px;white-space:nowrap}
   .chk-divisor{display:flex;align-items:center;gap:10px;margin:22px 2px 10px;font-size:13px;font-weight:800;color:var(--navy);letter-spacing:.4px;text-transform:uppercase}
   .chk-divisor::before,.chk-divisor::after{content:"";flex:1;height:2px;background:var(--navy);opacity:.25}
+  .ass-box{margin:12px 0 6px}
+  .ass-box label{display:block;font-size:12px;font-weight:800;color:var(--navy);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px}
+  .ass-wrap{position:relative;border:2px dashed #9fb3b6;border-radius:12px;background:#fff;touch-action:none}
+  .ass-wrap.ok{border-style:solid;border-color:var(--ok)}
+  .ass-wrap canvas{display:block;width:100%;height:150px;border-radius:10px;touch-action:none}
+  .ass-dica{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa6ad;font-size:14px;pointer-events:none}
+  .ass-limpar{margin-top:6px;border:1px solid var(--linha);background:#fff;border-radius:8px;padding:7px 14px;font-weight:700;color:var(--cinza);cursor:pointer;font-family:inherit}
   .rodape-versao{text-align:center;font-size:11px;font-weight:700;color:var(--cinza);opacity:.75;padding:14px 10px 22px}
   .chk-passos{display:flex;gap:8px;margin:10px 0 4px}
   .chk-passo{flex:1;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;border:2px solid var(--linha);background:#fff;color:var(--cinza);font-weight:800;font-size:12.5px;cursor:pointer;text-align:left}
@@ -206,7 +215,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v38 · 17/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v40 · 17/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -284,6 +293,7 @@
         <button type="button" class="btn-sec-voltar" id="chk-voltar">← Voltar ao equipamento</button>
       </div>
       <div id="chk-final">
+      <div class="ass-box" id="ass-chk"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso" title="Toque para ir ao item pendente"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
@@ -430,6 +440,7 @@
       <div class="chk-cab" id="rev-cab" style="display:none"><span id="rev-cab-tit">📋 Itens</span><span class="chk-cont" id="rev-cont">0/0</span></div>
       <div id="rev-itens"><div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o equipamento para ver o plano de revisão.</div></div>
       <div id="rev-imp"></div>
+      <div class="ass-box" id="ass-rev"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="rev-aviso"></div>
       <button class="btn-primario" id="rev-enviar" style="margin-top:6px" disabled>Finalizar revisão</button>
       <div class="erro-msg" id="rev-erro"></div>
@@ -473,6 +484,7 @@
       <div class="chk-divisor" id="insp-divisor"><span id="insp-div-txt">Inspeção da tesoura</span></div>
       <div class="chk-cab" id="insp-cab" style="display:none"><span id="insp-cab-tit">🔍 Itens</span><span class="chk-cont" id="insp-cont">0/0</span></div>
       <div id="insp-itens"><div class="chk-vazio" style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div></div>
+      <div class="ass-box" id="ass-insp"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="insp-aviso"></div>
       <button class="btn-primario" id="insp-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="insp-erro"></div>
@@ -627,7 +639,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v38 · 17/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v40 · 17/12/2026</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1170,6 +1182,28 @@ function chkExtraOk(def, prefixo){
   const campo = document.getElementById('chk-' + prefixo + '-extra');
   return !!(campo && (campo.disabled || campo.value));
 }
+/* ===== Assinatura manual (canvas) — usada em Checklist, Inspeção e Revisão ===== */
+var ASS = {};
+function assTem(k){ return !!(ASS[k] && ASS[k].tem()); }
+function assCriar(hostId, aoMudar){
+  const host = document.getElementById(hostId); if (!host) return null;
+  host.innerHTML = '<label>✍️ Assinatura do mecânico</label><div class="ass-wrap"><canvas width="900" height="300"></canvas><div class="ass-dica">Assine aqui com o dedo</div></div><button type="button" class="ass-limpar">Limpar assinatura</button>';
+  const wrap = host.querySelector('.ass-wrap'), cv = host.querySelector('canvas'), dica = host.querySelector('.ass-dica');
+  const cx = cv.getContext('2d'); let desenhando = false, tem = false, ult = null;
+  function limparFundo(){ cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.lineWidth = 5; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; }
+  limparFundo();
+  function pos(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
+  cv.addEventListener('pointerdown', function(e){ e.preventDefault(); desenhando = true; ult = pos(e); try { cv.setPointerCapture(e.pointerId); } catch (x) {}
+    cx.beginPath(); cx.arc(ult.x, ult.y, 2.5, 0, 6.3); cx.fillStyle = '#111'; cx.fill(); });
+  cv.addEventListener('pointermove', function(e){ if (!desenhando) return; e.preventDefault(); const p = pos(e);
+    cx.beginPath(); cx.moveTo(ult.x, ult.y); cx.lineTo(p.x, p.y); cx.stroke(); ult = p;
+    if (!tem) { tem = true; dica.style.display = 'none'; wrap.classList.add('ok'); if (aoMudar) aoMudar(); } });
+  function fim(e){ if (!desenhando) return; desenhando = false; if (!tem) { tem = true; dica.style.display = 'none'; wrap.classList.add('ok'); if (aoMudar) aoMudar(); } }
+  cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim); cv.addEventListener('pointerleave', fim);
+  function limpar(){ limparFundo(); tem = false; dica.style.display = 'flex'; wrap.classList.remove('ok'); }
+  host.querySelector('.ass-limpar').onclick = function(){ limpar(); if (aoMudar) aoMudar(); };
+  return { tem: function(){ return tem; }, png: function(){ return tem ? cv.toDataURL('image/png') : ''; }, limpar: limpar };
+}
 function validarChecklistCompleto(){
   const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
   const equipamento = document.getElementById('chk-equipamento').value;
@@ -1188,7 +1222,9 @@ function validarChecklistCompleto(){
   else if (!itensOk) mensagem = 'Responda todos os itens do checklist (' + (nEq + nImpl) + '/' + (totalEq + totalImpl) + ').';
   else if (!extraOk) mensagem = 'Informe ' + (((ctx.eq.def.extraData && !chkExtraOk(ctx.eq.def, 'eq')) ? ctx.eq.def.extraData.rotulo : (ctx.impl && ctx.impl.def.extraData && ctx.impl.def.extraData.rotulo)) || 'a data').toLowerCase() + '.';
   else mensagem = 'Tudo pronto — pode finalizar a inspeção.';
-  const completo = !!(equipamento && horimetro && local && itensOk && extraOk);
+  const assOk = assTem('chk');
+  if (itensOk && extraOk && equipamento && horimetro && local && !assOk) mensagem = 'Assine no quadro abaixo para finalizar.';
+  const completo = !!(equipamento && horimetro && local && itensOk && extraOk && assOk);
   return { completo: completo, mensagem: mensagem };
 }
 function atualizarValidacaoChecklist(){
@@ -1283,6 +1319,7 @@ function limparFormularioChecklist(){
   document.getElementById('chk-observacao').value = '';
   document.getElementById('chk-observacao-impl').value = '';
   atualizarFotoEquipamentoChecklist('');
+  if (ASS.chk) ASS.chk.limpar();
   renderizarItensChecklist();
 }
 document.getElementById('chk-enviar').onclick = async function(){
@@ -1324,9 +1361,10 @@ document.getElementById('chk-enviar').onclick = async function(){
     observacaoImplemento: document.getElementById('chk-observacao-impl').value.trim(),
     perfil: ctx.eq.perfil || 'GERAL', respostas: coletar(def, chkRespostas, 'eq'),
     implemento: ctx.impl ? ctx.impl.codigo : '', perfilImplemento: ctx.impl ? ctx.impl.perfil : '',
-    respostasImplemento: ctx.impl ? coletar(ctx.impl.def, chkRespostasImpl, 'impl') : []
+    respostasImplemento: ctx.impl ? coletar(ctx.impl.def, chkRespostasImpl, 'impl') : [],
+    assinatura: ASS.chk ? ASS.chk.png() : ''
   };
-  const temDetalhes = !!(ctx.eq.perfil || ctx.impl);
+  const temDetalhes = !!(ctx.eq.perfil || ctx.impl || detalhes.assinatura);
   const btn = this;
   btn.disabled = true; btn.textContent = 'Enviando…';
   const resultado = await enviarOuEnfileirar('checklist', { dadosPorRotulo: dadosPorRotulo });
@@ -2110,9 +2148,10 @@ function inspValidar(){
   else if (!loc) msg = 'Selecione o local.';
   else if (!inspTipo) msg = 'Escolha o tipo da inspeção.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
+  else if (!assTem('insp')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a inspeção.';
   document.getElementById('insp-aviso').textContent = msg;
-  const ok = !!(inspTes && hor && loc && inspTipo && n === total);
+  const ok = !!(inspTes && hor && loc && inspTipo && n === total && assTem('insp'));
   document.getElementById('insp-enviar').disabled = !ok;
   return ok;
 }
@@ -2123,6 +2162,7 @@ function inspIrPendente(){
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function inspLimpar(){
+  if (ASS.insp) ASS.insp.limpar();
   inspTes = ''; inspEq = ''; inspTipo = ''; inspResp = {}; inspFotos = {};
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
@@ -2147,6 +2187,7 @@ document.getElementById('insp-enviar').onclick = async function(){
     })
   };
   const listaIt = inspLista(inspTipo);
+  payload.assinatura = ASS.insp ? ASS.insp.png() : '';
   payload.fotos = [];
   Object.keys(inspFotos).forEach(function(k){ (inspFotos[k] || []).forEach(function(d, n){ payload.fotos.push({ idx: Number(k) + 1, item: listaIt[Number(k)] || '', n: n + 1, dados: d }); }); });
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
@@ -2340,9 +2381,10 @@ function revValidar(){
   else if (!loc) msg = 'Selecione o local.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
   else if (nImpOk < nImp) msg = 'Responda a inspeção do implemento (' + nImpOk + '/' + nImp + ').';
+  else if (!assTem('rev')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a revisão.';
   document.getElementById('rev-aviso').textContent = msg;
-  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total && nImpOk === nImp);
+  const ok = !!(revEq && revPlano && revRev && hor && loc && total > 0 && n === total && nImpOk === nImp && assTem('rev'));
   document.getElementById('rev-enviar').disabled = !ok;
   return ok;
 }
@@ -2353,6 +2395,7 @@ function revIrPendente(){
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function revLimpar(){
+  if (ASS.rev) ASS.rev.limpar();
   revEq = ''; revPlano = null; revRev = null; revResp = {}; revImp = null; revImpResp = {};
   if (revComboEq) revComboEq.limpar();
   const info = document.getElementById('rev-info'); info.textContent = ''; info.style.display = 'none';
@@ -2367,7 +2410,7 @@ document.getElementById('rev-enviar').onclick = async function(){
   const hoje = new Date();
   const dataIso = hoje.getFullYear() + '-' + String(hoje.getMonth() + 1).padStart(2, '0') + '-' + String(hoje.getDate()).padStart(2, '0');
   const payload = {
-    equipamento: revEq, plano: revPlano.nome, revisao: revRev.rotulo, horas: revRev.horas, data: dataIso,
+    assinatura: ASS.rev ? ASS.rev.png() : '', equipamento: revEq, plano: revPlano.nome, revisao: revRev.rotulo, horas: revRev.horas, data: dataIso,
     horimetro: document.getElementById('rev-horimetro').value.trim(), local: document.getElementById('rev-local').value,
     respostas: revRev.itens.map(function(it, i){
       return { item: it.titulo + (it.cod ? ' [' + it.cod + ']' : ''), valor: revResp[i].valor, sev: revResp[i].sev, obs: document.getElementById('rev-obs-' + i).value.trim() };
@@ -3066,6 +3109,9 @@ if ('serviceWorker' in navigator) {
   const sessao = sessaoAtual();
   if (sessao) iniciarApp();
 })();
+ASS.chk = assCriar('ass-chk', atualizarValidacaoChecklist);
+ASS.insp = assCriar('ass-insp', inspValidar);
+ASS.rev = assCriar('ass-rev', revValidar);
 </script>
 </body>
 </html>
