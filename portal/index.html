@@ -10580,17 +10580,29 @@ function rgFiltrar(){
     return true;
   });
 }
+/** Hora do envio (hh:mm, horário de São Paulo) a partir de LancadoEm / data de criação. Aceita 'AAAA-MM-DDTHH:MM' (já em horário local) ou ISO com Z/fuso. */
+function rgHora(v){
+  const s = String(v == null ? '' : v).trim();
+  if (!s) return '';
+  if (/(Z|[+-]\d{2}:?\d{2})$/.test(s) && /T\d{2}:\d{2}/.test(s)) {
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+  }
+  const m = s.match(/[T ](\d{2}:\d{2})/);
+  return m ? m[1] : '';
+}
 function rgDataBr(d){ const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : (d || ''); }
 function rgRender(){
   const a = RG.aba, l = rgFiltrar(), t = document.getElementById('rg-tabela');
-  const cab = { checklists: ['Data', 'Equipamento', 'Perfil', 'Implemento', 'Local', 'Operador', 'Horímetro', 'Situação', ''],
+  const cab = { checklists: ['Data', 'Hora', 'Equipamento', 'Perfil', 'Implemento', 'Local', 'Operador', 'Horímetro', 'Situação', ''],
     inspecoes: ['Data', 'Implemento', 'Tipo', 'Equipamento', 'Local', 'Mecânico', 'Horímetro', 'Situação', ''],
     revisoes: ['Data', 'Equipamento', 'Plano', 'Revisão', 'Local', 'Mecânico', 'Horímetro', 'Situação', ''] }[a];
   const lin = l.slice(0, 400).map(function(o, i){
     const c = a === 'checklists' ? [o.titulo, o.perfil, o.impl, o.local, o.quem, o.horimetro]
       : a === 'inspecoes' ? [o.titulo, o.tipo, o.equip, o.local, o.quem, o.horimetro]
       : [o.titulo, o.plano, o.revisao, o.local, o.quem, o.horimetro];
-    return '<tr><td>' + rgDataBr(o.data) + '</td>' + c.map(function(x){ return '<td>' + rgEsc(x) + '</td>'; }).join('') +
+    return '<tr><td>' + rgDataBr(o.data) + '</td>' + (a === 'checklists' ? '<td>' + rgEsc(rgHora(o.lancado)) + '</td>' : '') + c.map(function(x){ return '<td>' + rgEsc(x) + '</td>'; }).join('') +
       '<td>' + (o.problema === 'Sim' ? '<span class="rg-bad">⚠ Com problema</span>' : '<span class="rg-ok">✔ OK</span>') + '</td>' +
       '<td><button type="button" class="rg-ver" data-i="' + i + '">Ver</button></td></tr>';
   }).join('');
@@ -10620,7 +10632,7 @@ function rgDetalhe(o){
   let corpo = '';
   const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' ? 'Operador' : 'Mecânico', o.quem]];
   if (a === 'checklists') {
-    cab.unshift(['Equipamento', o.titulo + (o.perfil ? ' (' + o.perfil + ')' : '')]);
+    cab.unshift(['Equipamento', o.titulo + (o.perfil ? ' (' + o.perfil + ')' : '')]); if (rgHora(o.lancado)) cab.splice(2, 0, ['Hora do envio', rgHora(o.lancado)]);
     const obs = o.g('Observacao'), obsI = o.g('ObservacaoImplemento');
     corpo += '<h4>Equipamento ' + rgEsc(o.titulo) + '</h4>' + rgTabelaResp(rgParse(o.g('Respostas'))) + (obs ? '<p><b>Observação:</b> ' + rgEsc(obs) + '</p>' : '');
     if (o.impl || rgParse(o.g('RespostasImplemento')).length) corpo += '<h4>Implemento ' + rgEsc(o.impl) + (o.perfilImpl ? ' (' + rgEsc(o.perfilImpl) + ')' : '') + '</h4>' + rgTabelaResp(rgParse(o.g('RespostasImplemento'))) + (obsI ? '<p><b>Observação:</b> ' + rgEsc(obsI) + '</p>' : '');
