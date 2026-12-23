@@ -198,6 +198,8 @@
     padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:50;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2)}
   .fila-lista{font-size:12px;color:var(--cinza)}
   .fila-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linha)}
+  #aba-manutencao.sem-form > .card:first-child,#aba-manutencao.sem-form #mnt-enviar,#aba-manutencao.sem-form #mnt-erro,#aba-manutencao.sem-form #mnt-ok{display:none !important}
+  @media (min-width:1100px){ main.largo #aba-manutencao.sem-form{display:block !important} main.largo #aba-atividades{max-width:760px;margin:0 auto} }
   .lib-faixa{background:#fff8e6;border:1.5px solid #f0d58a;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;font-weight:700;color:#8a6300}
   .rev-foto{display:flex;gap:10px;align-items:center;border:1.5px solid var(--linha);border-radius:12px;padding:8px;margin-bottom:8px}
   .rev-foto img{width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;flex:none}
@@ -232,7 +234,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v54 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v55 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -253,15 +255,14 @@
     <!-- -------- SUB-ABAS DA MANUTENÇÃO -------- -->
     <div class="man-subabas" id="man-subabas" style="display:none">
       <button type="button" data-sub="parada">🛠️ Parada</button>
-      <button type="button" data-sub="atividades">⏱️ Atividades</button>
-      <button type="button" data-sub="liberacao">✅ Checklist de liberação</button>
+      <button type="button" data-sub="liberacao">✅ Checklist de Saída</button>
       <button type="button" data-sub="desmobilizacao">🚚 Desmobilização</button>
       <button type="button" data-sub="inspecao">🔍 Inspeção</button>
       <button type="button" data-sub="revisao">📋 Revisão preventiva</button>
     </div>
     <!-- -------- CHECKLIST -------- -->
     <div id="aba-checklist">
-      <div class="lib-faixa" id="lib-faixa" style="display:none">🔧 Checklist diário de liberação — a manutenção confere o equipamento antes de disponibilizar. Precisa das assinaturas do mecânico e do motorista.</div>
+      <div class="lib-faixa" id="lib-faixa" style="display:none">🔧 Checklist de Saída — a manutenção confere o equipamento antes de disponibilizar. Precisa das assinaturas do mecânico e do motorista.</div>
       <div class="card chk-compacto">
         <div class="equip-cabecalho">
           <div class="equip-foto-mini" id="chk-equip-foto">🚜</div>
@@ -497,7 +498,7 @@
         <div class="erro-msg" id="atv-erro"></div>
       </div>
       <div class="ok-msg" id="atv-ok"></div>
-      <div id="atv-pendentes" style="margin-top:14px"></div>
+      <button type="button" id="mnt-form-btn" class="btn-secundario" style="width:100%;margin:8px 0;padding:11px">🛠️ Só registrar a parada (sem iniciar atividade)</button>
     </div>
     <!-- -------- REVISÃO PREVENTIVA -------- -->
     <div id="aba-revisao" style="display:none">
@@ -590,7 +591,7 @@
       <div class="ok-msg" id="insp-ok"></div>
     </div>
     <!-- -------- MANUTENÇÃO (parada do equipamento) -------- -->
-    <div id="aba-manutencao" style="display:none">
+    <div id="aba-manutencao" class="sem-form" style="display:none">
       <div class="card">
         <h2>Parada para manutenção</h2>
         <div class="equip-cabecalho">
@@ -670,11 +671,10 @@
           <h2 id="mnt-acao-titulo" style="margin-bottom:4px">—</h2>
           <div id="mnt-acao-sub" style="font-size:12.5px;color:var(--cinza);margin-bottom:12px"></div>
           <div id="mnt-acao-probs" style="display:none;background:#fff8e1;border:1px solid #f0d58a;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13.5px"></div>
+          <button type="button" class="btn-primario" id="mnt-acao-atividade" style="margin-bottom:14px">▶ Iniciar atividade neste equipamento</button>
           <div class="campo">
             <label>O que você quer fazer?</label>
             <select id="mnt-acao-tipo">
-              <option value="iniciar">▶ Iniciar atuação (começa a contar o meu tempo)</option>
-              <option value="pausar">⏸ Pausar atuação (o equipamento continua parado)</option>
               <option value="etapa">Atualizar situação</option>
               <option value="intervencao">Concluir intervenção (equipamento continua parado)</option>
               <option value="novo">Novo problema encontrado</option>
@@ -738,7 +738,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v54 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v55 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -1382,7 +1382,7 @@ function validarChecklistCompleto(){
     if (completo && !motOk) mensagem = 'Informe o nome do motorista que vai transportar.';
     else if (completo && !assMotOk) mensagem = 'Falta a assinatura do motorista.';
     completo = completo && motOk && assMotOk;
-    if (completo) mensagem = 'Tudo pronto — pode finalizar a liberação.';
+    if (completo) mensagem = 'Tudo pronto — pode finalizar a saída.';
   }
   return { completo: completo, mensagem: mensagem };
 }
@@ -1494,7 +1494,7 @@ function chkDefinirModo(modo){
   const lib = modo === 'liberacao';
   document.getElementById('lib-faixa').style.display = lib ? '' : 'none';
   document.getElementById('lib-motorista-box').style.display = lib ? '' : 'none';
-  document.getElementById('chk-enviar').textContent = lib ? 'Finalizar liberação' : 'Finalizar inspeção';
+  document.getElementById('chk-enviar').textContent = lib ? 'Finalizar saída' : 'Finalizar inspeção';
   document.getElementById('chk-erro').style.display = 'none';
   document.getElementById('chk-ok').style.display = 'none';
   chkRestaurarRascunho(chkRascunhos[modo]);
@@ -1580,9 +1580,9 @@ document.getElementById('chk-enviar').onclick = async function(){
     detalhes.motorista = document.getElementById('lib-motorista').value.trim();
     detalhes.assinaturaMotorista = ASS.libMot.png();
     const r = await enviarOuEnfileirar('checklist/detalhes', detalhes);
-    btn.textContent = 'Finalizar liberação';
+    btn.textContent = 'Finalizar saída';
     if (r.ok) {
-      okEl.textContent = r.online ? '✅ Checklist de liberação enviado com sucesso!' : '💾 Sem internet — liberação salva no tablet e será enviada automaticamente quando a conexão voltar.';
+      okEl.textContent = r.online ? '✅ Checklist de Saída enviado com sucesso!' : '💾 Sem internet — checklist de saída salvo no tablet e será enviada automaticamente quando a conexão voltar.';
       okEl.style.display = 'block';
       limparFormularioChecklist();
       setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
@@ -2844,20 +2844,7 @@ function atvPreencher(){
   sel.value = atual;
   if (!atvCombo) atvCombo = comboCriar(document.getElementById('atv-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: revEquipamentos, onEscolher: atvEscolherEquip });
   atvDesenhar();
-  mntCarregarAbertas().then(function(){ atvDesenharPendentes(); if (atvEq) atvEscolherEquip(atvEq); }).catch(function(){});
-}
-function atvDesenharPendentes(){
-  const meus = atvTodas().map(function(a){ return a.eq; });
-  const l = mntAbertas.filter(function(p){ return meus.indexOf(p.equipamento) === -1 && (p.problemas || []).some(function(i){ return i.status !== 'Feito'; }); });
-  document.getElementById('atv-pendentes').innerHTML = l.length ? '<div style="font-weight:800;font-size:13px;margin-bottom:6px">Equipamentos com problemas apontados</div>' + l.map(function(p){
-    return '<div class="card" style="padding:12px;margin-bottom:8px;border-left:6px solid #d92d20"><b>' + mntEsc(p.equipamento) + '</b> ' + mntEsc(p.descricao || '') +
-      '<div style="font-size:12.5px;margin:6px 0">' + p.problemas.filter(function(i){ return i.status !== 'Feito'; }).map(function(i){ return '• ' + mntEsc(i.texto); }).join('<br>') + '</div>' +
-      '<button type="button" class="insp-tipo" data-atender="' + mntEsc(p.equipamento) + '">🔧 Atender</button></div>'; }).join('') : '';
-  document.querySelectorAll('[data-atender]').forEach(function(b){ b.onclick = function(){
-    document.getElementById('atv-nova').style.display = '';
-    atvCombo.set(b.dataset.atender); atvEscolherEquip(b.dataset.atender);
-    document.getElementById('atv-nova').scrollIntoView({ behavior: 'smooth' });
-  }; });
+  mntCarregarAbertas().then(function(){ if (atvEq) atvEscolherEquip(atvEq); }).catch(function(){});
 }
 function atvDesenhar(){
   const lista = atvTodas(), box = document.getElementById('atv-lista');
@@ -2888,7 +2875,6 @@ function atvDesenhar(){
       '</div>';
   }).join('');
   box.querySelectorAll('[data-atv]').forEach(atvLigarCartao);
-  atvDesenharPendentes();
 }
 function atvMudar(id, fn){
   const lista = atvTodas(), a = lista.find(function(x){ return x.id === id; });
@@ -3182,7 +3168,7 @@ function manSubsLiberadas(){
   const sessao = sessaoAtual();
   const abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || [];
   const r = [];
-  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'atividades', 'liberacao');
+  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'liberacao');
   if (abas.indexOf('manutencao') >= 0 || abas.indexOf('desmobilizacao') >= 0) r.push('desmobilizacao');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
   if (abas.indexOf('revisao') >= 0) r.push('revisao');
@@ -3203,8 +3189,8 @@ function manMostrarSub(sub){
   document.querySelector('main').classList.toggle('largo', sub === 'parada');
   if (sub === 'inspecao') inspPreencher();
   if (sub === 'revisao') { revPreencher(); revtDesenhar(); }
-  document.getElementById('aba-atividades').style.display = sub === 'atividades' ? 'block' : 'none';
-  if (sub === 'atividades') atvPreencher();
+  document.getElementById('aba-atividades').style.display = sub === 'parada' ? 'block' : 'none';
+  if (sub === 'parada') atvPreencher();
   document.getElementById('aba-desmob').style.display = sub === 'desmobilizacao' ? 'block' : 'none';
   if (sub === 'desmobilizacao') desPreencher();
   if (sub === 'parada') {
@@ -3746,7 +3732,7 @@ function mntAbrirAcao(p){
       (obs ? '<div style="margin-top:6px;color:#5c4a00"><b>Observação:</b> ' + mntEsc(obs) + '</div>' : '');
     pb.style.display = '';
   } else { pb.style.display = 'none'; pb.innerHTML = ''; }
-  document.getElementById('mnt-acao-tipo').value = 'iniciar';
+  document.getElementById('mnt-acao-tipo').value = 'etapa';
   document.getElementById('mnt-acao-mecanico').innerHTML = '<option value="">Selecione…</option>' + mntMecanicos().map(function(m){ return '<option value="' + m[0] + '">' + m[1] + ' - ' + m[0] + '</option>'; }).join('') + '<option value="__terceiro">PRESTADOR DE SERVIÇO / TERCEIRO (digitar)</option>';
   document.getElementById('mnt-acao-motivo').innerHTML = '<option value="">Selecione…</option>' + MOTIVOS_PARADA.map(function(m){ return '<option>' + m + '</option>'; }).join('');
   document.getElementById('mnt-acao-fim').value = mntAgoraLocal();
@@ -3764,6 +3750,19 @@ document.getElementById('mnt-acao-horimetro').addEventListener('input', function
 document.getElementById('mnt-busca-par').oninput = mntDesenharAbertas;
 document.getElementById('mnt-acao-cancelar').onclick = function(){ document.getElementById('mnt-acao-overlay').style.display = 'none'; };
 document.getElementById('mnt-abertas-atualizar').onclick = mntCarregarAbertas;
+document.getElementById('mnt-acao-atividade').onclick = function(){
+  const eq = mntAcaoAtual && mntAcaoAtual.equipamento;
+  document.getElementById('mnt-acao-overlay').style.display = 'none';
+  if (!eq) return;
+  document.getElementById('atv-nova').style.display = '';
+  atvCombo.set(eq); atvEscolherEquip(eq);
+  document.getElementById('atv-nova').scrollIntoView({ behavior: 'smooth' });
+};
+document.getElementById('mnt-form-btn').onclick = function(){
+  const escondido = document.getElementById('aba-manutencao').classList.toggle('sem-form');
+  this.textContent = escondido ? '🛠️ Só registrar a parada (sem iniciar atividade)' : '✕ Fechar o registro de parada';
+  if (!escondido) document.getElementById('aba-manutencao').scrollIntoView({ behavior: 'smooth' });
+};
 document.getElementById('mnt-acao-salvar').onclick = async function(){
   const erroEl = document.getElementById('mnt-acao-erro');
   function falha(t){ erroEl.textContent = t; erroEl.style.display = 'block'; }
