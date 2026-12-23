@@ -2233,7 +2233,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 147</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 148</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -5952,7 +5952,7 @@ function tabletFormatarHaQuanto(ts){
   if (diffH < 24) return 'há ' + diffH + 'h';
   return 'há ' + Math.round(diffH / 24) + ' dia(s)';
 }
-const TABLET_ABAS = [['checklist', '✅ Checklist'], ['partediaria', '🧮 Parte Diária'], ['manutencao', '🔧 Manutenção'], ['inspecao', '🔍 Inspeção'], ['revisao', '📋 Revisão']];
+const TABLET_ABAS = [['checklist', '✅ Checklist'], ['partediaria', '🧮 Parte Diária'], ['manutencao', '🔧 Manutenção'], ['inspecao', '🔍 Inspeção'], ['revisao', '📋 Revisão'], ['desmobilizacao', '🚚 Desmobilização']];
 function tabletAbasHtml(op){
   const abas = op.abas || ['checklist', 'partediaria'];
   return '<span style="display:inline-flex;gap:10px;flex-wrap:wrap;margin-top:4px">' + TABLET_ABAS.map(function(a){
@@ -10630,7 +10630,7 @@ function rgDetalhe(o){
   if (!o) return;
   const a = RG.aba;
   let corpo = '';
-  const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' && !/^LIBERAÇÃO/.test(String(o.perfil || '')) ? 'Operador' : 'Mecânico', o.quem]];
+  const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' && /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? 'Preenchido por' : a === 'checklists' && !/^LIBERAÇÃO/.test(String(o.perfil || '')) ? 'Operador' : 'Mecânico', o.quem]];
   if (a === 'checklists') {
     cab.unshift(['Equipamento', o.titulo + (o.perfil ? ' (' + o.perfil + ')' : '')]); if (rgHora(o.lancado)) cab.splice(2, 0, ['Hora do envio', rgHora(o.lancado)]);
     const obs = o.g('Observacao'), obsI = o.g('ObservacaoImplemento');
@@ -10653,7 +10653,7 @@ function rgDetalhe(o){
   if (/^https?:\/\//.test(ass)) corpo += '<p style="margin-top:14px"><b>Assinatura:</b> <a href="' + rgEsc(ass) + '" target="_blank" rel="noopener">✍️ ver assinatura</a></p>';
   let ov = document.getElementById('rg-overlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'rg-overlay'; document.body.appendChild(ov); }
-  ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? (/^LIBERAÇÃO/.test(String(o.perfil || '')) ? '🔧 Checklist de liberação' : '✅ Checklist') : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
+  ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? (/^LIBERAÇÃO/.test(String(o.perfil || '')) ? '🔧 Checklist de liberação' : /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? '🚚 Checklist de desmobilização' : '✅ Checklist') : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
     cab.filter(function(c){ return c[1]; }).map(function(c){ return '<div><span>' + c[0] + '</span><b>' + rgEsc(c[1]) + '</b></div>'; }).join('') + '</div>' + corpo + '</div></div>';
   ov.style.display = 'flex';
   document.getElementById('rg-fechar').onclick = function(){ ov.style.display = 'none'; };
