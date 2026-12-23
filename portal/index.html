@@ -2234,7 +2234,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 150</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 151</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -7882,6 +7882,43 @@ document.getElementById('extras-add').onclick = function(){
   extrasGravar(eq, (IMPL_EXTRAS[eq] || []).concat(impl));
 };
 document.getElementById('extras-fechar').onclick = function(){ document.getElementById('extras-overlay').classList.remove('aberto'); };
+/** "Outros implementos" dentro da ficha do equipamento (salva na hora, mesma lista de Implementos adicionais). */
+async function extrasNaFicha(eq){
+  const caixa = function(){ return document.getElementById('mov-edit-extras'); };
+  const desenhar = function(aviso){
+    const box = caixa(); if (!box) return;
+    const lista = IMPL_EXTRAS[eq] || [], ocupados = {};
+    const desc = function(c){ return frotaEsc(c + (frotaDescricao[c] ? ' — ' + frotaDescricao[c] : '')); };
+    Object.keys(IMPL_EXTRAS).forEach(function(m){ IMPL_EXTRAS[m].forEach(function(c){ ocupados[c] = m; }); });
+    Object.keys(frotaItemVinculado).forEach(function(m){ if (frotaItemVinculado[m]) ocupados[frotaItemVinculado[m]] = m; });
+    const livres = Object.keys(frotaTipoItem).filter(function(c){ return frotaTipoItem[c] === 'implemento' && !ocupados[c]; }).sort(extrasOrdem);
+    box.innerHTML = lista.map(function(c){ return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><b>' + desc(c) + '</b><button type="button" class="oc-equip-editar-btn" data-tirar="' + frotaEsc(c) + '">✕ Tirar</button></div>'; }).join('') +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="mov-edit-extra-novo" style="flex:1;min-width:200px"><option value="">Escolha outro implemento…</option>' + livres.map(function(c){ return '<option value="' + frotaEsc(c) + '">' + desc(c) + '</option>'; }).join('') +
+      '</select><button type="button" class="oc-equip-editar-btn" id="mov-edit-extra-add">➕ Adicionar</button></div>' +
+      '<div class="modal-dica" style="margin-top:4px">' + (aviso || 'Grava na hora. O implemento vai para o local do equipamento e aparece no checklist do tablet.') + '</div>';
+    box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){
+      if (confirm('Tirar ' + b.dataset.tirar + ' de ' + eq + '? Ele continua no local atual.')) gravar(function(l){ return l.filter(function(c){ return c !== b.dataset.tirar; }); });
+    }; });
+    document.getElementById('mov-edit-extra-add').onclick = function(){
+      const novo = document.getElementById('mov-edit-extra-novo').value;
+      if (novo) gravar(function(l){ return l.indexOf(novo) === -1 ? l.concat(novo) : l; });
+    };
+  };
+  const gravar = async function(mudar){
+    const box = caixa(); if (box) box.querySelectorAll('button,select').forEach(function(x){ x.disabled = true; });
+    try {
+      await extrasCarregar(true); // relê antes, para não apagar o que outra pessoa gravou
+      const nova = mudar(IMPL_EXTRAS[eq] || []);
+      if (nova.length) IMPL_EXTRAS[eq] = nova; else delete IMPL_EXTRAS[eq];
+      await extrasSalvar();
+      if (nova.length && frotaLocalAtual[eq]) await extrasAcompanhar(vincIdFrota(eq), { LocalAtual: frotaLocalAtual[eq], StatusAtual: frotaStatusAtual[eq] });
+      desenhar('✔ Salvo. O tablet pega a mudança na próxima vez que entrar.');
+    } catch (e) { desenhar('⚠️ ' + frotaEsc(e.message)); }
+  };
+  try { await garantirDadosFrotaExtra(); await extrasCarregar(true); desenhar(); }
+  catch (e) { const box = caixa(); if (box) box.textContent = '⚠️ ' + e.message; }
+}
+
 const MARCADOR_SEM_HISTORICO = '[[SEM_HISTORICO]]';
 /** Implemento -> máquina em que está acoplado hoje (pelo ItemVinculado da Frota). */
 function locDonosDeImplemento(){
@@ -10671,7 +10708,7 @@ async function rgCarregar(aba){
     const o = { id: it.id, titulo: f.Title || '', data: String(g('Data') || '').slice(0, 10), lancado: g('LancadoEm') || it.createdDateTime || '',
       local: g('Local'), horimetro: g('Horimetro'), problema: /^(sim|true|1)$/i.test(String(g('TemProblema'))) ? 'Sim' : 'Não', f: f, g: g };
     if (!o.data && o.lancado) o.data = String(o.lancado).slice(0, 10);
-    if (aba === 'checklists') { o.quem = g('Operador'); o.perfil = g('Perfil'); o.impl = g('Implemento'); o.perfilImpl = g('PerfilImplemento'); }
+    if (aba === 'checklists') { o.quem = g('Operador'); o.perfil = String(g('Perfil') || '').replace(/^LIBERAÇÃO/, 'SAÍDA'); o.impl = g('Implemento'); o.perfilImpl = g('PerfilImplemento'); }
     if (aba === 'inspecoes') { o.quem = g('Mecanico'); o.equip = g('Equipamento'); o.tipo = g(['Tipos', 'Tipo', 'TipoInspecao']); o.modelo = g('Modelo'); }
     if (aba === 'revisoes') { o.quem = g('Mecanico'); o.plano = g('Plano'); o.revisao = g('Revisao'); }
     return o;
@@ -10741,7 +10778,7 @@ function rgDetalhe(o){
   if (!o) return;
   const a = RG.aba;
   let corpo = '';
-  const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' && /^ATIVIDADE/.test(String(o.perfil || '')) ? 'Mecânico' : a === 'checklists' && /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? 'Preenchido por' : a === 'checklists' && !/^LIBERAÇÃO/.test(String(o.perfil || '')) ? 'Operador' : 'Mecânico', o.quem]];
+  const cab = [['Data', rgDataBr(o.data)], ['Local', o.local], ['Horímetro', o.horimetro], [a === 'checklists' && /^ATIVIDADE/.test(String(o.perfil || '')) ? 'Mecânico' : a === 'checklists' && /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? 'Preenchido por' : a === 'checklists' && !/^SAÍDA/.test(String(o.perfil || '')) ? 'Operador' : 'Mecânico', o.quem]];
   if (a === 'checklists') {
     cab.unshift(['Equipamento', o.titulo + (o.perfil ? ' (' + o.perfil + ')' : '')]); if (rgHora(o.lancado)) cab.splice(2, 0, ['Hora do envio', rgHora(o.lancado)]);
     const obs = o.g('Observacao'), obsI = o.g('ObservacaoImplemento');
@@ -10764,7 +10801,7 @@ function rgDetalhe(o){
   if (/^https?:\/\//.test(ass)) corpo += '<p style="margin-top:14px"><b>Assinatura:</b> <a href="' + rgEsc(ass) + '" target="_blank" rel="noopener">✍️ ver assinatura</a></p>';
   let ov = document.getElementById('rg-overlay');
   if (!ov) { ov = document.createElement('div'); ov.id = 'rg-overlay'; document.body.appendChild(ov); }
-  ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? (/^LIBERAÇÃO/.test(String(o.perfil || '')) ? '🔧 Checklist de liberação' : /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? '🚚 Checklist de desmobilização' : /^ATIVIDADE/.test(String(o.perfil || '')) ? '⏱️ Atividade do mecânico' : '✅ Checklist') : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
+  ov.innerHTML = '<div class="rg-modal"><div class="rg-modal-cab"><b>' + (a === 'checklists' ? (/^SAÍDA/.test(String(o.perfil || '')) ? '🔧 Checklist de Saída' : /^DESMOBILIZAÇÃO/.test(String(o.perfil || '')) ? '🚚 Checklist de desmobilização' : /^ATIVIDADE/.test(String(o.perfil || '')) ? '⏱️ Atividade do mecânico' : '✅ Checklist') : a === 'inspecoes' ? '🔍 Inspeção de implemento' : '📋 Revisão preventiva') + '</b><button type="button" id="rg-fechar">✕</button></div><div class="rg-modal-corpo"><div class="rg-info-grade">' +
     cab.filter(function(c){ return c[1]; }).map(function(c){ return '<div><span>' + c[0] + '</span><b>' + rgEsc(c[1]) + '</b></div>'; }).join('') + '</div>' + corpo + '</div></div>';
   ov.style.display = 'flex';
   document.getElementById('rg-fechar').onclick = function(){ ov.style.display = 'none'; };
@@ -16316,7 +16353,7 @@ function renderizarSecaoCadastroEquip(){
         '<div class="oc-info-item"><label>Local atual</label><div class="valor">' + frotaEsc(frotaLocalAtual[equip] || '—') + '</div></div>' +
         '<div class="oc-info-item"><label>Regime de trabalho</label><div class="valor">' + frotaEsc(frotaRegimeTrabalho[equip] || '8h') + '</div></div>' +
         (ehImplemento ? '' : '<div class="oc-info-item" style="grid-column:1 / -1"><label>Linhas (opera com)</label><div class="valor">' + (frotaLinhasDe(equip) ? frotaLinhasLista(equip).map(function(x){ return '<span style="display:inline-block;background:#e4f3e8;color:#1b6b34;border-radius:10px;padding:2px 9px;margin:0 4px 4px 0;font-size:12px">' + frotaEsc(x) + '</span>'; }).join('') : '<i style="opacity:.6;font-weight:400">Não informado — clique em Editar</i>') + '</div></div>') +
-        '<div class="oc-info-item"><label>' + vinculadoLabel + '</label><div class="valor" style="text-transform:uppercase">' + (vinculado ? frotaEsc(vinculado) : '—') + '</div></div>' +
+        '<div class="oc-info-item"><label>' + vinculadoLabel + '</label><div class="valor" style="text-transform:uppercase">' + (frotaEsc([vinculado].concat((IMPL_EXTRAS || {})[equip] || []).filter(Boolean).join(' + ')) || '—') + '</div></div>' +
         (function(){
           const ft = frotaFichaTecnica[equip] || {};
           if (ehImplemento && !(ft.marca || ft.modelo || ft.ano || ft.serie || ft.aquisicao)) return '';
@@ -16364,6 +16401,7 @@ function renderizarSecaoCadastroEquip(){
         '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="text-transform:uppercase">' + (vinculadoAtual ? frotaEsc(vinculadoAtual) : '—') + '</b>' +
         '<button type="button" class="oc-equip-editar-btn" id="mov-edit-vinculo-btn">🔗 ' + (ehImplemento ? 'Montar / desmontar' : 'Trocar / tirar implemento') + '</button></div>' +
         '<div class="modal-dica" style="margin-top:4px">Abre a janela de mover: o implemento vai para o local da máquina e, ao desmontar, é preciso informar o contrato onde ele fica.</div></div>' +
+      (ehImplemento ? '' : '<div class="oc-edit-campo"><label>Outros implementos que vão junto</label><div id="mov-edit-extras">Carregando…</div></div>') +
       '<div class="oc-edit-campo"><button type="button" class="oc-equip-editar-btn" id="mov-edit-trocar-foto">📷 Trocar foto</button>' +
         '<div class="modal-dica" style="margin-top:6px">Pra mudar o local, use "Mover Equip./Implemento" — assim fica registrado no histórico de movimentações.</div></div>' +
       '<div class="oc-edit-acoes">' +
@@ -16372,6 +16410,7 @@ function renderizarSecaoCadastroEquip(){
       '</div>' +
       '<div class="oc-edit-feedback" id="mov-edit-feedback"></div>' +
     '</div>';
+  if (!ehImplemento) extrasNaFicha(equip);
   document.getElementById('mov-edit-vinculo-btn').onclick = function(){
     movEquipEditando = false;
     document.getElementById('mov-equip-overlay').classList.remove('aberto');
