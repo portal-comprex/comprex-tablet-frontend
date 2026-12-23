@@ -2227,13 +2227,14 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
         <div class="sidebar-item acao" id="btn-abrir-acessos">Gerenciar Acessos</div>
         <div class="sidebar-item acao" id="btn-abrir-tablet-login">LOGIN TABLET</div>
         <div class="sidebar-item acao" id="btn-abrir-ckedit">Checklists (itens por perfil)</div>
+        <div class="sidebar-item acao" id="btn-abrir-extras">Implementos adicionais</div>
         <div class="sidebar-item acao" id="btn-abrir-revedit">Revisões preventivas</div>
       </div>
     </div>
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 148</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 149</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -3975,6 +3976,21 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </div>
   </div>
 </div>
+<div class="hist-detalhe-overlay" id="extras-overlay">
+  <div class="hist-detalhe-modal">
+    <div class="hist-detalhe-header">
+      <h3>🔧 Implementos adicionais</h3>
+      <button class="modal-fechar" id="extras-fechar" style="color:#1a2430">✕</button>
+    </div>
+    <div class="hist-detalhe-corpo">
+      <div style="font-size:12px;color:var(--cinza);margin-bottom:12px">Para equipamento que vai com <b>mais de um implemento</b> (ex.: concha e rompedor). O implemento montado continua sendo definido como sempre; aqui entram os outros que acompanham o equipamento. No tablet, com dois ou mais, o checklist dos implementos é opcional.</div>
+      <div class="cke-barra"><select id="extras-equip" style="flex:1"></select></div>
+      <div id="extras-lista"></div>
+      <div class="cke-barra" style="margin-top:10px"><select id="extras-novo" style="flex:1"></select><button class="cke-btn prim" id="extras-add">➕ Vincular</button></div>
+      <div id="extras-msg" style="font-size:12.5px;font-weight:700;margin-top:8px"></div>
+    </div>
+  </div>
+</div>
 <div class="hist-detalhe-overlay" id="ckedit-overlay">
   <div class="hist-detalhe-modal">
     <div class="hist-detalhe-header">
@@ -4750,7 +4766,9 @@ async function atualizarCamposItem(listaId, itemId, campos){
     body: JSON.stringify(campos)
   });
   if (!r.ok) { const texto = await r.text(); throw new Error('Erro ' + r.status + ': ' + texto); }
-  return r.json();
+  const json = await r.json();
+  if (listaId === LISTA_FROTA_ID) { try { await extrasAcompanhar(itemId, campos); } catch (e) { console.warn('Implementos adicionais não atualizados:', e); } }
+  return json;
 }
 /** Troca o código de um equipamento/implemento nos registros que guardam o código como texto:
  *  movimentações (Equipamento e ItemVinculado), vínculo de implemento na Frota e as listas da
@@ -4914,6 +4932,7 @@ async function iniciarAplicacao(){
     document.getElementById('btn-abrir-acessos').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-tablet-login').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-ckedit').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
+    document.getElementById('btn-abrir-extras').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('btn-abrir-revedit').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     document.getElementById('status-eq-email-dia').style.display = usuarioEhAdmin(contaAtual) ? '' : 'none';
     pdRenderizarParadas();
@@ -7105,6 +7124,7 @@ async function garantirDadosFrotaExtra(forcar){
     frotaTipoManutencao[nome] = f.TipoManutencao || '';
     frotaResponsavelTecnico[nome] = f.ResponsavelTecnico || '';
   });
+  try { await extrasCarregar(forcar); } catch (e) { console.warn('Implementos adicionais:', e); }
   frotaExtraCarregada = true;
 }
 let movInicializado = false;
@@ -7434,7 +7454,7 @@ function locRenderizarTabela(){
     const emManutLinha = (frotaStatusAtual[eq] || '') === 'EM MANUTENÇÃO';
     const estiloLinha = (podeEditar || emManutLinha) ? 'cursor:pointer' : 'cursor:default;opacity:.6';
     const dica = emManutLinha ? 'Clique para abrir a ficha de manutenção' : podeEditar ? 'Clique para mover este equipamento' : 'Somente leitura — apenas administradores podem mover por aqui';
-    return '<tr class="hist-linha-clicavel" data-equip="'+eq+'" style="'+estiloLinha+'" title="'+dica+'"><td>' + eq + (podeEditar?'':' 🔒') + '</td><td>' + (frotaItemVinculado[eq] || '—') + '</td>' +
+    return '<tr class="hist-linha-clicavel" data-equip="'+eq+'" style="'+estiloLinha+'" title="'+dica+'"><td>' + eq + (podeEditar?'':' 🔒') + '</td><td>' + ([frotaItemVinculado[eq]].concat((IMPL_EXTRAS || {})[eq] || []).filter(Boolean).join(' + ') || '—') + '</td>' +
       '<td>' + (frotaLocalAtual[eq] ? '<span class="hist-st ok">' + frotaLocalAtual[eq] + '</span>' : '<span style="color:var(--cinza)">Sem registro</span>') + '</td>' +
       '<td>' + locBadgeStatus(frotaStatusAtual[eq]) + (frotaStatusAtual[eq] === 'EM MANUTENÇÃO' ? '<br><a class="mt-mini-link" data-ficha-eq="' + eq + '" title="Abrir a ficha de manutenção">🛠️ Ficha</a>' : '') + '</td>' +
       '<td>' + diasTxt + '</td></tr>';
@@ -7738,7 +7758,7 @@ document.getElementById('loc-atual-imprimir').onclick = function(){
   const corpo = linhas.map(function(eq){
     const dias = frotaDiasNoLocal[eq];
     const diasTxt = (typeof dias === 'number') ? (dias + (dias === 1 ? ' dia' : ' dias')) : '—';
-    return '<tr><td>' + eq + '</td><td>' + (frotaItemVinculado[eq] || '—') + '</td>' +
+    return '<tr><td>' + eq + '</td><td>' + ([frotaItemVinculado[eq]].concat((IMPL_EXTRAS || {})[eq] || []).filter(Boolean).join(' + ') || '—') + '</td>' +
       '<td>' + (frotaLocalAtual[eq] || 'Sem registro') + '</td>' +
       '<td>' + (frotaStatusAtual[eq] || 'EM OPERAÇÃO') + '</td><td>' + diasTxt + '</td></tr>';
   }).join('');
@@ -7771,6 +7791,97 @@ let locMoverEquipAlvo = null;
 // Marca movimentações de "correção de cadastro" (admin) que não devem
 // aparecer no Histórico de Movimentações, mas continuam contando pro
 // cálculo de dias/status (usam os mesmos dados de sempre).
+/* ===== Implementos adicionais (equipamento que vai com mais de um implemento) =====
+   Ficam na lista Configuracoes (chave IMPLEMENTOS_EXTRAS = { "ESC0056": ["ROM0001"] }). O implemento montado
+   continua no ItemVinculado da Frota. O tablet recebe os dois juntos pelo backend. */
+const EXTRAS_CHAVE = 'IMPLEMENTOS_EXTRAS';
+let IMPL_EXTRAS = null;
+async function extrasCarregar(forcar){
+  if (IMPL_EXTRAS && !forcar) return IMPL_EXTRAS;
+  let url = GRAPH + '/sites/' + SITE_ID + '/lists/' + LISTA_CONFIGURACOES_ID + '/items?$expand=fields&$top=999', it = null;
+  while (url && !it) {
+    const d = await graphGet(url);
+    it = (d.value || []).find(function(i){ return String(i.fields.Title || '').trim().toUpperCase() === EXTRAS_CHAVE; });
+    url = d['@odata.nextLink'] || null;
+  }
+  if (it) configuracoesIds[EXTRAS_CHAVE] = it.id;
+  let v = {};
+  if (it) v = JSON.parse(it.fields.Valor || '{}') || {}; // texto inválido vira erro, para não sobrescrever o que existe
+  IMPL_EXTRAS = v;
+  return v;
+}
+async function extrasSalvar(){ await salvarConfiguracaoChave(EXTRAS_CHAVE, JSON.stringify(IMPL_EXTRAS)); }
+/** Chamada depois de cada alteração na Frota: os adicionais acompanham o equipamento; se um deles
+ *  for montado como implemento principal de alguma máquina, deixa de ser adicional. */
+async function extrasAcompanhar(itemId, campos){
+  if (!campos.LocalAtual && !campos.ItemVinculado) return;
+  await extrasCarregar();
+  if (campos.ItemVinculado) {
+    let mudou = false;
+    Object.keys(IMPL_EXTRAS).forEach(function(eq){
+      const n = IMPL_EXTRAS[eq].filter(function(x){ return x !== campos.ItemVinculado; });
+      if (n.length !== IMPL_EXTRAS[eq].length) { mudou = true; if (n.length) IMPL_EXTRAS[eq] = n; else delete IMPL_EXTRAS[eq]; }
+    });
+    if (mudou) await extrasSalvar();
+  }
+  if (!campos.LocalAtual) return;
+  const maq = Object.keys(IMPL_EXTRAS).find(function(eq){ return String(vincIdFrota(eq)) === String(itemId); });
+  if (!maq) return;
+  for (const impl of IMPL_EXTRAS[maq]) {
+    if (!vincIdFrota(impl)) continue;
+    const status = vincStatusDoImpl(campos.StatusAtual || frotaStatusAtual[maq], frotaStatusAtual[impl]);
+    await atualizarCamposItem(LISTA_FROTA_ID, vincIdFrota(impl), { LocalAtual: campos.LocalAtual, StatusAtual: status });
+    frotaLocalAtual[impl] = normLocal(campos.LocalAtual); frotaStatusAtual[impl] = status;
+  }
+}
+function extrasOrdem(a, b){ return a.localeCompare(b, 'pt-BR', { numeric: true }); }
+function extrasDesenhar(){
+  const eq = document.getElementById('extras-equip').value, lista = IMPL_EXTRAS[eq] || [];
+  const desc = function(c){ return frotaEsc(c + (frotaDescricao[c] ? ' — ' + frotaDescricao[c] : '')); };
+  const box = document.getElementById('extras-lista');
+  box.innerHTML = !eq ? '' : '<div style="font-size:13px;margin:8px 0"><b>Montado:</b> ' + (frotaItemVinculado[eq] ? desc(frotaItemVinculado[eq]) : '—') + '</div>' +
+    (lista.length ? lista.map(function(c){ return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;padding:6px 0;border-top:1px solid var(--linha)"><span>' + desc(c) + '</span><button type="button" class="cke-mini" data-tirar="' + frotaEsc(c) + '" title="Desvincular" style="color:#b42318">✕</button></div>'; }).join('') : '<div style="font-size:13px;color:var(--cinza)">Nenhum implemento adicional.</div>');
+  const ocupados = {};
+  Object.keys(IMPL_EXTRAS).forEach(function(m){ IMPL_EXTRAS[m].forEach(function(c){ ocupados[c] = m; }); });
+  Object.keys(frotaItemVinculado).forEach(function(m){ if (frotaItemVinculado[m]) ocupados[frotaItemVinculado[m]] = m; });
+  const livres = Object.keys(frotaTipoItem).filter(function(c){ return frotaTipoItem[c] === 'implemento' && !ocupados[c]; }).sort(extrasOrdem);
+  document.getElementById('extras-novo').innerHTML = '<option value="">Escolha o implemento…</option>' + livres.map(function(c){ return '<option value="' + frotaEsc(c) + '">' + desc(c) + '</option>'; }).join('');
+  box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){
+    if (!confirm('Desvincular ' + b.dataset.tirar + ' de ' + eq + '? Ele continua no local atual.')) return;
+    extrasGravar(eq, (IMPL_EXTRAS[eq] || []).filter(function(c){ return c !== b.dataset.tirar; }));
+  }; });
+}
+async function extrasGravar(eq, lista){
+  const msg = document.getElementById('extras-msg');
+  msg.textContent = 'Salvando…';
+  try {
+    await extrasCarregar(true); // relê antes, para não apagar o que outra pessoa gravou
+    if (lista.length) IMPL_EXTRAS[eq] = lista; else delete IMPL_EXTRAS[eq];
+    await extrasSalvar();
+    if (lista.length && frotaLocalAtual[eq]) await extrasAcompanhar(vincIdFrota(eq), { LocalAtual: frotaLocalAtual[eq], StatusAtual: frotaStatusAtual[eq] });
+    msg.textContent = '✔ Salvo. O tablet pega a mudança na próxima vez que entrar.';
+  } catch (e) { msg.textContent = '⚠️ ' + e.message; }
+  extrasDesenhar();
+}
+document.getElementById('btn-abrir-extras').onclick = async function(){
+  const ov = document.getElementById('extras-overlay'), msg = document.getElementById('extras-msg');
+  ov.classList.add('aberto'); msg.textContent = 'Carregando…';
+  try {
+    await garantirDadosFrotaExtra(true);
+    await extrasCarregar(true);
+    const sel = document.getElementById('extras-equip');
+    sel.innerHTML = '<option value="">Escolha o equipamento…</option>' + Object.keys(frotaTipoItem).filter(function(c){ return frotaTipoItem[c] !== 'implemento'; }).sort(extrasOrdem)
+      .map(function(c){ return '<option value="' + frotaEsc(c) + '">' + frotaEsc(c + (frotaDescricao[c] ? ' — ' + frotaDescricao[c] : '')) + '</option>'; }).join('');
+    msg.textContent = ''; extrasDesenhar();
+  } catch (e) { msg.textContent = '⚠️ ' + e.message; }
+};
+document.getElementById('extras-equip').onchange = function(){ document.getElementById('extras-msg').textContent = ''; extrasDesenhar(); };
+document.getElementById('extras-add').onclick = function(){
+  const eq = document.getElementById('extras-equip').value, impl = document.getElementById('extras-novo').value;
+  if (!eq || !impl) { document.getElementById('extras-msg').textContent = 'Escolha o equipamento e o implemento.'; return; }
+  extrasGravar(eq, (IMPL_EXTRAS[eq] || []).concat(impl));
+};
+document.getElementById('extras-fechar').onclick = function(){ document.getElementById('extras-overlay').classList.remove('aberto'); };
 const MARCADOR_SEM_HISTORICO = '[[SEM_HISTORICO]]';
 /** Implemento -> máquina em que está acoplado hoje (pelo ItemVinculado da Frota). */
 function locDonosDeImplemento(){
