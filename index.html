@@ -198,6 +198,19 @@
     padding:12px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:50;display:none;box-shadow:0 4px 16px rgba(0,0,0,.2)}
   .fila-lista{font-size:12px;color:var(--cinza)}
   .fila-item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--linha)}
+  .lib-faixa{background:#fff8e6;border:1.5px solid #f0d58a;border-radius:12px;padding:10px 14px;margin-bottom:10px;font-size:13px;font-weight:700;color:#8a6300}
+  .rev-foto{display:flex;gap:10px;align-items:center;border:1.5px solid var(--linha);border-radius:12px;padding:8px;margin-bottom:8px}
+  .rev-foto img{width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:pointer;flex:none}
+  .rev-foto .meio{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .rev-foto input{width:100%;padding:9px 11px;border:1.5px solid var(--linha);border-radius:9px;font-size:13px}
+  .rev-foto button, .marca-barra button{border:1.5px solid var(--linha);background:#fff;border-radius:9px;padding:8px 12px;font-weight:800;font-size:12.5px;cursor:pointer;color:var(--tinta);font-family:inherit}
+  #marca-overlay{display:none;position:fixed;inset:0;background:#111;z-index:300;flex-direction:column}
+  .marca-barra{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px}
+  .marca-barra button.sel{background:var(--navy);border-color:var(--navy);color:#fff}
+  .marca-barra button.cor{width:38px;height:38px;border-radius:50%;padding:0;border:3px solid #fff}
+  .marca-barra button.cor.sel{box-shadow:0 0 0 3px #4da3ff}
+  #marca-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
+  #marca-canvas{max-width:100%;max-height:100%;touch-action:none}
 </style>
 </head>
 <body>
@@ -219,7 +232,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v50 · 22/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v51 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -237,8 +250,16 @@
     <button data-aba="partediaria">🧮 Parte Diária</button>
   </div>
   <main>
+    <!-- -------- SUB-ABAS DA MANUTENÇÃO -------- -->
+    <div class="man-subabas" id="man-subabas" style="display:none">
+      <button type="button" data-sub="parada">🛠️ Parada</button>
+      <button type="button" data-sub="liberacao">✅ Checklist de liberação</button>
+      <button type="button" data-sub="inspecao">🔍 Inspeção</button>
+      <button type="button" data-sub="revisao">📋 Revisão preventiva</button>
+    </div>
     <!-- -------- CHECKLIST -------- -->
     <div id="aba-checklist">
+      <div class="lib-faixa" id="lib-faixa" style="display:none">🔧 Checklist diário de liberação — a manutenção confere o equipamento antes de disponibilizar. Precisa das assinaturas do mecânico e do motorista.</div>
       <div class="card chk-compacto">
         <div class="equip-cabecalho">
           <div class="equip-foto-mini" id="chk-equip-foto">🚜</div>
@@ -298,6 +319,10 @@
       </div>
       <div id="chk-final">
       <div class="ass-box" id="ass-chk"></div>
+      <div id="lib-motorista-box" style="display:none">
+        <div class="campo" style="margin-top:12px"><label>Nome do motorista que vai transportar</label><input type="text" id="lib-motorista" autocomplete="off" placeholder="Nome completo"></div>
+        <div class="ass-box" id="ass-lib-mot"></div>
+      </div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:4px 0 8px" id="chk-aviso" title="Toque para ir ao item pendente"></div>
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
@@ -406,12 +431,6 @@
       <div class="ok-msg" id="pd-ok"></div>
       </div>
     </div>
-    <!-- -------- SUB-ABAS DA MANUTENÇÃO -------- -->
-    <div class="man-subabas" id="man-subabas" style="display:none">
-      <button type="button" data-sub="parada">🛠️ Parada</button>
-      <button type="button" data-sub="inspecao">🔍 Inspeção</button>
-      <button type="button" data-sub="revisao">📋 Revisão preventiva</button>
-    </div>
     <!-- -------- REVISÃO PREVENTIVA -------- -->
     <div id="aba-revisao" style="display:none">
       <div class="card chk-compacto">
@@ -444,6 +463,12 @@
       <div class="chk-cab" id="rev-cab" style="display:none"><span id="rev-cab-tit">📋 Itens</span><span class="chk-cont" id="rev-cont">0/0</span></div>
       <div id="rev-itens"><div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o equipamento para ver o plano de revisão.</div></div>
       <div id="rev-imp"></div>
+      <div class="card" style="margin-top:14px">
+        <h2>📷 Fotos da revisão</h2>
+        <div id="rev-fotos"></div>
+        <label class="pd-add-btn" style="display:block;text-align:center">+ Adicionar fotos<input type="file" id="rev-fotos-input" accept="image/*" multiple style="display:none"></label>
+        <div style="font-size:12px;color:var(--cinza);font-weight:600">Opcional, até 15 fotos. Toque na foto para fazer marcações.</div>
+      </div>
       <div class="ass-box" id="ass-rev"></div>
       <div style="font-size:12px;color:var(--cinza);font-weight:600;margin:10px 0 8px" id="rev-aviso"></div>
       <button class="btn-primario" id="rev-enviar" style="margin-top:6px" disabled>Finalizar revisão</button>
@@ -644,7 +669,24 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v50 · 22/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v51 · 23/12/2026</div>
+</div>
+
+<div id="marca-overlay">
+  <div class="marca-barra">
+    <button type="button" data-ferr="caneta" class="sel">✏️ Caneta</button>
+    <button type="button" data-ferr="circulo">⭕ Círculo</button>
+    <button type="button" data-ferr="seta">➡️ Seta</button>
+    <button type="button" class="cor sel" data-cor="#ff2d20" style="background:#ff2d20" aria-label="Vermelho"></button>
+    <button type="button" class="cor" data-cor="#ffd60a" style="background:#ffd60a" aria-label="Amarelo"></button>
+    <button type="button" class="cor" data-cor="#1e6bff" style="background:#1e6bff" aria-label="Azul"></button>
+  </div>
+  <div id="marca-area"><canvas id="marca-canvas"></canvas></div>
+  <div class="marca-barra">
+    <button type="button" id="marca-desfazer">↩ Desfazer</button>
+    <button type="button" id="marca-cancelar">Cancelar</button>
+    <button type="button" id="marca-salvar" class="sel">Salvar marcações</button>
+  </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -1197,9 +1239,9 @@ function chkExtraOk(def, prefixo){
 /* ===== Assinatura manual (canvas) — usada em Checklist, Inspeção e Revisão ===== */
 var ASS = {};
 function assTem(k){ return !!(ASS[k] && ASS[k].tem()); }
-function assCriar(hostId, aoMudar){
+function assCriar(hostId, aoMudar, rotulo){
   const host = document.getElementById(hostId); if (!host) return null;
-  host.innerHTML = '<label>✍️ Assinatura do mecânico</label><div class="ass-wrap"><canvas width="900" height="300"></canvas><div class="ass-dica">Assine aqui com o dedo</div></div><button type="button" class="ass-limpar">Limpar assinatura</button>';
+  host.innerHTML = '<label>✍️ ' + (rotulo || 'Assinatura do mecânico') + '</label><div class="ass-wrap"><canvas width="900" height="300"></canvas><div class="ass-dica">Assine aqui com o dedo</div></div><button type="button" class="ass-limpar">Limpar assinatura</button>';
   const wrap = host.querySelector('.ass-wrap'), cv = host.querySelector('canvas'), dica = host.querySelector('.ass-dica');
   const cx = cv.getContext('2d'); let desenhando = false, tem = false, ult = null;
   function limparFundo(){ cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.lineWidth = 5; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; }
@@ -1236,7 +1278,14 @@ function validarChecklistCompleto(){
   else mensagem = 'Tudo pronto — pode finalizar a inspeção.';
   const assOk = assTem('chk');
   if (itensOk && extraOk && equipamento && horimetro && local && !assOk) mensagem = 'Assine no quadro abaixo para finalizar.';
-  const completo = !!(equipamento && horimetro && local && itensOk && extraOk && assOk);
+  let completo = !!(equipamento && horimetro && local && itensOk && extraOk && assOk);
+  if (chkModo === 'liberacao') {
+    const motOk = !!document.getElementById('lib-motorista').value.trim(), assMotOk = assTem('libMot');
+    if (completo && !motOk) mensagem = 'Informe o nome do motorista que vai transportar.';
+    else if (completo && !assMotOk) mensagem = 'Falta a assinatura do motorista.';
+    completo = completo && motOk && assMotOk;
+    if (completo) mensagem = 'Tudo pronto — pode finalizar a liberação.';
+  }
   return { completo: completo, mensagem: mensagem };
 }
 function atualizarValidacaoChecklist(){
@@ -1304,8 +1353,54 @@ function atualizarFotoEquipamentoParteDiaria(nomeEquip){ atualizarFotoEquipament
 document.getElementById('chk-equipamento').addEventListener('change', function(){
   renderizarItensChecklist();
   atualizarFotoEquipamentoChecklist(this.value);
-  salvarMeuUltimoEquipamento(this.value);
+  if (chkModo === 'diario') salvarMeuUltimoEquipamento(this.value);
 });
+
+/* ===== Checklist de liberação (Manutenção): mesma tela e mesmos itens do checklist diário,
+   com rascunho separado, nome do motorista e duas assinaturas ===== */
+let chkModo = 'diario'; // 'diario' | 'liberacao'
+let chkRascunhos = {};
+document.getElementById('lib-motorista').addEventListener('input', atualizarValidacaoChecklist);
+function chkGuardarRascunho(){
+  const v = function(id){ const e = document.getElementById(id); return e ? e.value : ''; };
+  return { eq: v('chk-equipamento'), hor: v('chk-horimetro'), local: v('chk-local'), obs: v('chk-observacao'), obsImpl: v('chk-observacao-impl'),
+    extra: v('chk-eq-extra'), extraImpl: v('chk-impl-extra'), motorista: v('lib-motorista'),
+    resp: Object.assign({}, chkRespostas), respImpl: Object.assign({}, chkRespostasImpl) };
+}
+function chkRestaurarRascunho(r){
+  limparFormularioChecklist();
+  if (!r || !r.eq) return;
+  const sel = document.getElementById('chk-equipamento');
+  sel.value = r.eq; sel.dispatchEvent(new Event('change'));
+  document.getElementById('chk-horimetro').value = r.hor;
+  if (!document.getElementById('chk-local').disabled) document.getElementById('chk-local').value = r.local;
+  document.getElementById('chk-observacao').value = r.obs;
+  document.getElementById('chk-observacao-impl').value = r.obsImpl;
+  document.getElementById('lib-motorista').value = r.motorista;
+  [['eq', r.resp, chkRespostas], ['impl', r.respImpl, chkRespostasImpl]].forEach(function(g){
+    Object.keys(g[1]).forEach(function(i){
+      const item = document.getElementById('chk-' + g[0] + '-item-' + i); if (!item) return;
+      g[2][i] = g[1][i]; item.classList.add('respondido');
+      item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b.dataset.valor === g[1][i].valor ? ' sel-' + g[1][i].severidade : ''); });
+      const def = g[0] === 'impl' ? chkCtx.impl && chkCtx.impl.def : chkCtx.eq.def;
+      if (def && def.extraData && def.extraData.label === item.getAttribute('data-titulo')) atualizarCampoExtraData(g[0], g[1][i].valor);
+    });
+  });
+  [['chk-eq-extra', r.extra], ['chk-impl-extra', r.extraImpl]].forEach(function(x){ const e = document.getElementById(x[0]); if (e && !e.disabled) e.value = x[1]; });
+  atualizarProgressoChecklist();
+}
+function chkDefinirModo(modo){
+  if (modo === chkModo) return;
+  chkRascunhos[chkModo] = chkGuardarRascunho();
+  chkModo = modo;
+  const lib = modo === 'liberacao';
+  document.getElementById('lib-faixa').style.display = lib ? '' : 'none';
+  document.getElementById('lib-motorista-box').style.display = lib ? '' : 'none';
+  document.getElementById('chk-enviar').textContent = lib ? 'Finalizar liberação' : 'Finalizar inspeção';
+  document.getElementById('chk-erro').style.display = 'none';
+  document.getElementById('chk-ok').style.display = 'none';
+  chkRestaurarRascunho(chkRascunhos[modo]);
+}
 // Melhor esforço: guarda no backend o último equipamento escolhido por este operador, pra ele
 // vir pré-selecionado da próxima vez (mesmo em outro tablet/dispositivo). Nunca bloqueia a tela
 // nem mostra erro — se falhar (offline, etc.), simplesmente não atualiza dessa vez.
@@ -1332,6 +1427,8 @@ function limparFormularioChecklist(){
   document.getElementById('chk-observacao-impl').value = '';
   atualizarFotoEquipamentoChecklist('');
   if (ASS.chk) ASS.chk.limpar();
+  if (ASS.libMot) ASS.libMot.limpar();
+  document.getElementById('lib-motorista').value = '';
   renderizarItensChecklist();
 }
 document.getElementById('chk-enviar').onclick = async function(){
@@ -1379,6 +1476,21 @@ document.getElementById('chk-enviar').onclick = async function(){
   const temDetalhes = !!(ctx.eq.perfil || ctx.impl || detalhes.assinatura);
   const btn = this;
   btn.disabled = true; btn.textContent = 'Enviando…';
+  if (chkModo === 'liberacao') {
+    // Não grava na lista de checklists do operador: vai só para o registro detalhado, com as duas assinaturas.
+    detalhes.tipo = 'liberacao';
+    detalhes.motorista = document.getElementById('lib-motorista').value.trim();
+    detalhes.assinaturaMotorista = ASS.libMot.png();
+    const r = await enviarOuEnfileirar('checklist/detalhes', detalhes);
+    btn.textContent = 'Finalizar liberação';
+    if (r.ok) {
+      okEl.textContent = r.online ? '✅ Checklist de liberação enviado com sucesso!' : '💾 Sem internet — liberação salva no tablet e será enviada automaticamente quando a conexão voltar.';
+      okEl.style.display = 'block';
+      limparFormularioChecklist();
+      setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
+    } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
+    return;
+  }
   const resultado = await enviarOuEnfileirar('checklist', { dadosPorRotulo: dadosPorRotulo });
   btn.textContent = 'Finalizar inspeção';
   if (resultado.ok && temDetalhes) { try { await enviarOuEnfileirar('checklist/detalhes', detalhes); } catch (e) {} }
@@ -2422,8 +2534,80 @@ function revIrPendente(){
   revRev.itens.forEach(function(_, k){ const el = document.getElementById('rev-item-' + k); if (el && !revResp[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+/* ===== Fotos da revisão preventiva, com marcações ===== */
+const REV_MAX_FOTOS = 15;
+let revFotos = []; // { orig, dados (com marcações), tracos, legenda }
+function revRenderFotos(){
+  const box = document.getElementById('rev-fotos');
+  box.innerHTML = revFotos.map(function(f, k){
+    return '<div class="rev-foto"><img src="' + f.dados + '" data-k="' + k + '" alt="Foto ' + (k + 1) + '"><div class="meio"><input type="text" data-k="' + k + '" placeholder="Legenda da foto ' + (k + 1) + ' (opcional)" autocomplete="off" maxlength="300">' +
+      '<div style="display:flex;gap:8px"><button type="button" data-marcar="' + k + '">✏️ Marcar</button><button type="button" data-tirar="' + k + '">✕ Remover</button></div></div></div>';
+  }).join('');
+  box.querySelectorAll('input').forEach(function(i){ i.value = revFotos[i.dataset.k].legenda; i.oninput = function(){ revFotos[i.dataset.k].legenda = i.value; }; });
+  box.querySelectorAll('img').forEach(function(i){ i.onclick = function(){ marcaAbrir(Number(i.dataset.k)); }; });
+  box.querySelectorAll('[data-marcar]').forEach(function(b){ b.onclick = function(){ marcaAbrir(Number(b.dataset.marcar)); }; });
+  box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){ if (!confirm('Remover esta foto?')) return; revFotos.splice(Number(b.dataset.tirar), 1); revRenderFotos(); }; });
+}
+document.getElementById('rev-fotos-input').onchange = async function(){
+  const arquivos = Array.from(this.files || []); this.value = '';
+  for (const arq of arquivos) {
+    if (revFotos.length >= REV_MAX_FOTOS) { alert('Máximo de ' + REV_MAX_FOTOS + ' fotos por revisão.'); break; }
+    try { const d = await fotoComprimir(arq); revFotos.push({ orig: d, dados: d, tracos: [], legenda: '' }); revRenderFotos(); }
+    catch (e) { alert(e.message); }
+  }
+};
+let marca = null; // { k, img, tracos, atual }
+let marcaFerr = 'caneta', marcaCor = '#ff2d20';
+const marcaCv = document.getElementById('marca-canvas');
+function marcaDesenhar(){
+  const cx = marcaCv.getContext('2d');
+  cx.drawImage(marca.img, 0, 0, marcaCv.width, marcaCv.height);
+  cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(4, Math.max(marcaCv.width, marcaCv.height) / 160);
+  marca.tracos.concat(marca.atual ? [marca.atual] : []).forEach(function(t){
+    const a = t.p[0], b = t.p[t.p.length - 1];
+    cx.strokeStyle = t.cor; cx.beginPath();
+    if (t.ferr === 'circulo') {
+      cx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2);
+    } else if (t.ferr === 'seta') {
+      const ang = Math.atan2(b.y - a.y, b.x - a.x), tam = cx.lineWidth * 5;
+      cx.moveTo(a.x, a.y); cx.lineTo(b.x, b.y);
+      [-0.5, 0.5].forEach(function(d){ cx.moveTo(b.x, b.y); cx.lineTo(b.x - tam * Math.cos(ang + d), b.y - tam * Math.sin(ang + d)); });
+    } else {
+      cx.moveTo(a.x, a.y); t.p.forEach(function(p){ cx.lineTo(p.x, p.y); });
+    }
+    cx.stroke();
+  });
+}
+function marcaAbrir(k){
+  const f = revFotos[k]; if (!f) return;
+  const img = new Image();
+  img.onload = function(){
+    marca = { k: k, img: img, tracos: f.tracos.slice(), atual: null };
+    marcaCv.width = img.width; marcaCv.height = img.height;
+    document.getElementById('marca-overlay').style.display = 'flex';
+    marcaDesenhar();
+  };
+  img.src = f.orig;
+}
+function marcaFechar(){ marca = null; document.getElementById('marca-overlay').style.display = 'none'; }
+function marcaPos(e){ const r = marcaCv.getBoundingClientRect(); return { x: (e.clientX - r.left) * marcaCv.width / r.width, y: (e.clientY - r.top) * marcaCv.height / r.height }; }
+marcaCv.addEventListener('pointerdown', function(e){ if (!marca) return; e.preventDefault(); try { marcaCv.setPointerCapture(e.pointerId); } catch (x) {} marca.atual = { ferr: marcaFerr, cor: marcaCor, p: [marcaPos(e)] }; });
+marcaCv.addEventListener('pointermove', function(e){ if (!marca || !marca.atual) return; e.preventDefault(); marca.atual.p.push(marcaPos(e)); marcaDesenhar(); });
+['pointerup', 'pointercancel'].forEach(function(ev){ marcaCv.addEventListener(ev, function(){ if (!marca || !marca.atual) return; if (marca.atual.p.length > 1) marca.tracos.push(marca.atual); marca.atual = null; marcaDesenhar(); }); });
+document.querySelectorAll('#marca-overlay [data-ferr]').forEach(function(b){ b.onclick = function(){ marcaFerr = b.dataset.ferr; document.querySelectorAll('#marca-overlay [data-ferr]').forEach(function(x){ x.classList.toggle('sel', x === b); }); }; });
+document.querySelectorAll('#marca-overlay [data-cor]').forEach(function(b){ b.onclick = function(){ marcaCor = b.dataset.cor; document.querySelectorAll('#marca-overlay [data-cor]').forEach(function(x){ x.classList.toggle('sel', x === b); }); }; });
+document.getElementById('marca-desfazer').onclick = function(){ if (marca) { marca.tracos.pop(); marcaDesenhar(); } };
+document.getElementById('marca-cancelar').onclick = marcaFechar;
+document.getElementById('marca-salvar').onclick = function(){
+  if (!marca) return;
+  const f = revFotos[marca.k];
+  f.tracos = marca.tracos; f.dados = f.tracos.length ? marcaCv.toDataURL('image/jpeg', 0.75) : f.orig;
+  marcaFechar(); revRenderFotos();
+};
+
 function revLimpar(){
   if (ASS.rev) ASS.rev.limpar();
+  revFotos = []; revRenderFotos();
   revEq = ''; revPlano = null; revRev = null; revResp = {}; revImp = null; revImpResp = {};
   if (revComboEq) revComboEq.limpar();
   const info = document.getElementById('rev-info'); info.textContent = ''; info.style.display = 'none';
@@ -2449,13 +2633,16 @@ document.getElementById('rev-enviar').onclick = async function(){
       payload.respostas.push({ item: 'IMPLEMENTO ' + revImp.cod + ' (' + revImpTipo + ') — ' + t, valor: revImpResp[i].valor, sev: revImpResp[i].sev, obs: document.getElementById('revimp-obs-' + i).value.trim() });
     });
   }
+  payload.fotos = revFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; });
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   const r = await enviarOuEnfileirar('revisao/preventiva', payload);
   btn.textContent = 'Finalizar revisão';
   if (r.ok) {
     okEl.textContent = r.online ? '✅ Revisão enviada com sucesso!' : '💾 Sem internet — revisão salva no tablet e será enviada automaticamente quando a conexão voltar.';
+    const semFotos = r.online && payload.fotos.length && (!r.dados || r.dados.fotos !== payload.fotos.length);
+    if (semFotos) okEl.textContent += ' ⚠ Atenção: o servidor não confirmou as fotos. Avise o planejamento.';
     okEl.style.display = 'block'; revLimpar();
-    setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
+    setTimeout(function(){ okEl.style.display = 'none'; }, semFotos ? 25000 : 6000);
   } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
 };
 
@@ -2467,7 +2654,7 @@ function manSubsLiberadas(){
   const sessao = sessaoAtual();
   const abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || [];
   const r = [];
-  if (abas.indexOf('manutencao') >= 0) r.push('parada');
+  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'liberacao');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
   if (abas.indexOf('revisao') >= 0) r.push('revisao');
   return r;
@@ -2479,6 +2666,8 @@ function manMostrarSub(sub){
   const bar = document.getElementById('man-subabas');
   bar.style.display = lib.length > 1 ? 'flex' : 'none';
   bar.querySelectorAll('button').forEach(function(b){ b.style.display = lib.indexOf(b.dataset.sub) < 0 ? 'none' : ''; b.classList.toggle('sel', b.dataset.sub === sub); });
+  if (sub === 'liberacao') { chkDefinirModo('liberacao'); if (!chkPerfis) carregarPerfisChecklist(); }
+  document.getElementById('aba-checklist').style.display = sub === 'liberacao' ? 'block' : 'none';
   document.getElementById('aba-manutencao').style.display = sub === 'parada' ? '' : 'none';
   document.getElementById('aba-inspecao').style.display = sub === 'inspecao' ? 'block' : 'none';
   document.getElementById('aba-revisao').style.display = sub === 'revisao' ? 'block' : 'none';
@@ -2495,6 +2684,7 @@ document.querySelectorAll('.abas button').forEach(function(btn){
   btn.onclick = function(){
     document.querySelectorAll('.abas button').forEach(function(b){ b.classList.remove('ativa'); });
     btn.classList.add('ativa');
+    if (btn.dataset.aba === 'checklist') chkDefinirModo('diario');
     document.getElementById('aba-checklist').style.display = btn.dataset.aba === 'checklist' ? 'block' : 'none';
     document.getElementById('aba-partediaria').style.display = btn.dataset.aba === 'partediaria' ? 'block' : 'none';
     document.getElementById('aba-apropriacao').style.display = btn.dataset.aba === 'apropriacao' ? '' : 'none';
@@ -3115,6 +3305,7 @@ async function iniciarApp(){
   atualizarDataChecklist();
   atualizarStatusConexao();
   atualizarStatusApropriacao();
+  chkDefinirModo('diario'); chkRascunhos = {}; // outro login não herda rascunho
   await carregarDadosIniciais();
   await carregarPerfisChecklist();
   aplicarAbasDoLogin();
@@ -3140,6 +3331,7 @@ if ('serviceWorker' in navigator) {
 ASS.chk = assCriar('ass-chk', atualizarValidacaoChecklist);
 ASS.insp = assCriar('ass-insp', inspValidar);
 ASS.rev = assCriar('ass-rev', revValidar);
+ASS.libMot = assCriar('ass-lib-mot', atualizarValidacaoChecklist, 'Assinatura do motorista');
 </script>
 </body>
 </html>
