@@ -232,7 +232,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v52 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v53 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -710,7 +710,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v52 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v53 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -1113,17 +1113,23 @@ async function carregarPerfisChecklistBase(){
   try { chkPerfis = JSON.parse(localStorage.getItem('chkPerfisCache') || 'null'); } catch(e){ chkPerfis = null; }
 }
 // perfil cuja palavra-chave aparece em marca+modelo+descrição; a palavra mais longa vence (modelo > tipo)
-function chkAcharPerfil(info){
+function chkAcharPerfil(info, ignorar){
   if (!chkPerfis || !info) return null;
   const texto = chkNorm([info.marca, info.modelo, info.descricao].join(' '));
   let melhor = null, tam = 0;
-  (chkPerfis.perfis || []).forEach(function(p){
+  (chkPerfis.perfis || []).forEach(function(p){ if (ignorar && ignorar[p.nome]) return;
     (p.palavras || []).forEach(function(w){
       const k = chkNorm(w);
       if (k && texto.indexOf(k) >= 0 && k.length > tam) { melhor = p; tam = k.length; }
     });
   });
   return melhor;
+}
+// Implemento não usa checklist de máquina: a concha "DX530" não pode receber o checklist da escavadeira DX530.
+function chkPerfilImplemento(inf, frota){
+  const deMaquina = {};
+  Object.keys(frota).forEach(function(k){ if (frota[k].tipoItem !== 'implemento') { const p = chkAcharPerfil(frota[k]); if (p) deMaquina[p.nome] = true; } });
+  return chkAcharPerfil(inf, deMaquina);
 }
 function chkResolverContexto(){
   const geral = { itens: [], extraData: null }; // não existe mais checklist geral: só por perfil do equipamento
@@ -1140,14 +1146,34 @@ function chkResolverContexto(){
       const ap = String(frota[k].itemVinculado || '').split(/[,;\/]/).map(function(x){ return x.trim().toUpperCase(); });
       if (ap.indexOf(String(cod).toUpperCase()) >= 0) cods.push(k);
     });
-    for (let k = 0; k < cods.length && !ctx.impl; k++) {
+    const ligados = cods.filter(function(c){ return frota[c] && frota[c].tipoItem === 'implemento'; });
+    if (ligados.length > 1) ctx.impl = chkJuntarImplementos(ligados, frota);
+    for (let k = 0; k < cods.length && !ctx.impl && ligados.length < 2; k++) {
       const inf = frota[cods[k]];
-      const pf = inf ? chkAcharPerfil(inf) : null;
+      const pf = inf ? chkPerfilImplemento(inf, frota) : null;
       if (pf) ctx.impl = { def: { itens: pf.itens, extraData: pf.extraData }, perfil: pf.nome, codigo: cods[k], descricao: inf.descricao || '' };
     }
   }
   chkCtx = ctx;
   return ctx;
+}
+// Equipamento com 2 ou mais implementos: todos entram no mesmo passo e o preenchimento deles é opcional.
+function chkJuntarImplementos(cods, frota){
+  const itens = [], cabecalhos = {}, donos = [], usados = [];
+  cods.forEach(function(cod){
+    const inf = frota[cod], pf = chkPerfilImplemento(inf, frota);
+    if (!pf || !pf.itens.length) return;
+    cabecalhos[itens.length] = cod + (inf.descricao ? ' — ' + inf.descricao : '');
+    pf.itens.forEach(function(it){ itens.push(it); donos.push(cod); });
+    usados.push({ cod: cod, perfil: pf.nome });
+  });
+  if (!itens.length) return null;
+  return { def: { itens: itens, cabecalhos: cabecalhos, extraData: null }, opcional: true, donos: donos,
+    perfil: usados.map(function(x){ return x.perfil.split('|')[0].trim(); }).join(' + '),
+    codigo: usados.map(function(x){ return x.cod; }).join(', '), descricao: '' };
+}
+function chkImplRespondidos(impl, resp){
+  return impl.def.itens.map(function(item, i){ return resp[i] ? { item: impl.donos[i] + ' — ' + item[0], valor: resp[i].valor, sev: resp[i].severidade } : null; }).filter(Boolean);
 }
 function chkHtmlItens(def, prefixo){
   const extra = def.extraData;
@@ -1163,13 +1189,15 @@ function chkHtmlItens(def, prefixo){
         '<label>' + (extra.rotulo || 'Data') + ' <span class="obrig" id="chk-' + prefixo + '-extra-obrig">*</span></label>' +
         '<input type="date" id="chk-' + prefixo + '-extra"></div>';
     }
-    return html;
+    const cab = def.cabecalhos && def.cabecalhos[i];
+    return (cab ? '<div style="font-size:13px;font-weight:800;color:var(--navy);margin:14px 2px 8px">' + mntEsc(cab) + '</div>' : '') + html;
   }).join('');
 }
 // Depois de responder, leva a tela suavemente pro próximo item sem resposta (equipamento → implemento).
 function chkIrParaProximo(prefixo, idxAtual){
   setTimeout(function(){
-    const lista = prefixo === 'impl' ? chkCtx.impl.def.itens : chkCtx.eq.def.itens;
+    const lista = prefixo === 'impl' ? (chkCtx.impl && chkCtx.impl.def.itens) : chkCtx.eq.def.itens;
+    if (!lista) return;
     const resp = prefixo === 'impl' ? chkRespostasImpl : chkRespostas;
     let alvo = null;
     for (let k = Number(idxAtual) + 1; k < lista.length; k++) { if (!resp[k]) { alvo = document.getElementById('chk-' + prefixo + '-item-' + k); break; } }
@@ -1222,7 +1250,7 @@ function renderizarItensChecklist(){
   chkLigarItens(cont, ctx.eq.def, 'eq', chkRespostas);
   const wrap = document.getElementById('chk-impl-wrap');
   if (ctx.impl) {
-    document.getElementById('chk-impl-titulo').textContent = '🔧 IMPLEMENTO: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
+    document.getElementById('chk-impl-titulo').textContent = ctx.impl.opcional ? '🔧 IMPLEMENTOS: ' + ctx.impl.codigo : '🔧 IMPLEMENTO: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
     const c2 = document.getElementById('chk-itens-impl');
     c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
     chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
@@ -1307,7 +1335,8 @@ function validarChecklistCompleto(){
   const totalEq = (ctx.eq.def.itens || []).length;
   const totalImpl = ctx.impl ? ctx.impl.def.itens.length : 0;
   const nEq = Object.keys(chkRespostas).length, nImpl = Object.keys(chkRespostasImpl).length;
-  const itensOk = totalEq > 0 && nEq === totalEq && nImpl === totalImpl;
+  const implOpc = !!(ctx.impl && ctx.impl.opcional);
+  const itensOk = totalEq > 0 && nEq === totalEq && (implOpc || nImpl === totalImpl);
   const extraOk = chkExtraOk(ctx.eq.def, 'eq') && (!ctx.impl || chkExtraOk(ctx.impl.def, 'impl'));
   let mensagem;
   if (!equipamento) mensagem = 'Selecione o equipamento para começar.';
@@ -1511,7 +1540,7 @@ document.getElementById('chk-enviar').onclick = async function(){
     observacaoImplemento: document.getElementById('chk-observacao-impl').value.trim(),
     perfil: ctx.eq.perfil || 'GERAL', respostas: coletar(def, chkRespostas, 'eq'),
     implemento: ctx.impl ? ctx.impl.codigo : '', perfilImplemento: ctx.impl ? ctx.impl.perfil : '',
-    respostasImplemento: ctx.impl ? coletar(ctx.impl.def, chkRespostasImpl, 'impl') : [],
+    respostasImplemento: !ctx.impl ? [] : ctx.impl.opcional ? chkImplRespondidos(ctx.impl, chkRespostasImpl) : coletar(ctx.impl.def, chkRespostasImpl, 'impl'),
     assinatura: ASS.chk ? ASS.chk.png() : ''
   };
   const temDetalhes = !!(ctx.eq.perfil || ctx.impl || detalhes.assinatura);
