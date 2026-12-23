@@ -232,7 +232,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v53 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v54 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -253,6 +253,7 @@
     <!-- -------- SUB-ABAS DA MANUTENÇÃO -------- -->
     <div class="man-subabas" id="man-subabas" style="display:none">
       <button type="button" data-sub="parada">🛠️ Parada</button>
+      <button type="button" data-sub="atividades">⏱️ Atividades</button>
       <button type="button" data-sub="liberacao">✅ Checklist de liberação</button>
       <button type="button" data-sub="desmobilizacao">🚚 Desmobilização</button>
       <button type="button" data-sub="inspecao">🔍 Inspeção</button>
@@ -472,6 +473,32 @@
       <div class="erro-msg" id="des-erro"></div>
       <div class="ok-msg" id="des-ok"></div>
     </div>
+    <!-- -------- ATIVIDADES DO MECÂNICO -------- -->
+    <div id="aba-atividades" style="display:none">
+      <div id="atv-lista"></div>
+      <button type="button" class="pd-add-btn" id="atv-nova-btn">+ Nova atividade</button>
+      <div class="card" id="atv-nova" style="display:none;margin-top:10px">
+        <div class="campo" style="margin-bottom:10px"><label>Equipamento</label><div id="atv-combo-eq"></div></div>
+        <div class="chk-equip-info" id="atv-info" style="margin-left:0"></div>
+        <div class="campo"><label>Horímetro</label><input type="text" id="atv-horimetro" inputmode="numeric" placeholder="ex: 1024,5"></div>
+        <div class="grid2">
+          <div class="campo"><label>Tipo de manutenção</label><select id="atv-tipo"><option value="">Selecione…</option><option>Corretiva planejada</option><option>Corretiva emergencial</option><option>Lubrificação</option><option>Melhoria</option><option>Modificação</option></select></div>
+          <div class="campo"><label>Área</label><select id="atv-area"></select></div>
+        </div>
+        <div class="campo"><label>Problema / serviço</label><select id="atv-comum"></select></div>
+        <div class="campo" id="atv-titulo-box" style="display:none"><label>Escreva o problema / serviço</label><input type="text" id="atv-titulo" maxlength="40" autocomplete="off" placeholder="ex: Vazamento no cilindro da lança"></div>
+        <datalist id="atv-sugestoes"></datalist>
+        <div id="atv-problemas-box" class="lib-faixa" style="display:none"></div>
+        <div class="campo"><label>O equipamento está parado?</label>
+          <div class="insp-tipos"><button type="button" class="insp-tipo" data-atvp="sim" style="flex:1">🔴 Sim, parado</button><button type="button" class="insp-tipo" data-atvp="nao" style="flex:1">🟢 Não, está rodando</button></div>
+        </div>
+        <div class="campo" id="atv-local-box" style="display:none"><label>Onde ele está parado</label><select id="atv-local"></select></div>
+        <button type="button" class="btn-primario" id="atv-iniciar">▶ Iniciar atividade</button>
+        <div class="erro-msg" id="atv-erro"></div>
+      </div>
+      <div class="ok-msg" id="atv-ok"></div>
+      <div id="atv-pendentes" style="margin-top:14px"></div>
+    </div>
     <!-- -------- REVISÃO PREVENTIVA -------- -->
     <div id="aba-revisao" style="display:none">
       <div class="card chk-compacto">
@@ -491,6 +518,7 @@
           </div>
         </div>
       </div>
+      <div id="rev-tempo" style="margin-bottom:10px"></div>
       <div class="campo" id="rev-bloco-plano" style="margin-bottom:6px;display:none">
         <label>Plano de manutenção</label>
         <div class="insp-tipos" id="rev-planos"></div>
@@ -710,7 +738,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v53 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v54 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -2132,12 +2160,51 @@ const INSP_ITENS_GARRA = {
     'Folga de pinos e buchas (medição e troca se necessário)'
   ]
 };
+/* Inspeções diárias de implemento montadas a partir de manuais encontrados na internet.
+   "fonte" aparece na tela: trocar pelo manual do equipamento quando ele for enviado. */
+const INSP_ITENS_ROMPEDOR = { 'DIÁRIA (08 H)': [
+  'Retentores da ferramenta e pinos-trava',
+  'Mangueiras, tubos, engates e acumulador',
+  'Parafusos e conexões (danos e aperto)',
+  'Placa de desgaste e seus parafusos',
+  'Suporte de montagem e soldas (desgaste, danos, trincas)',
+  'Pinos de articulação e alojamentos',
+  'Vazamentos nas linhas hidráulicas',
+  'Lubrificação da ferramenta (graxa na haste)'
+] };
+const INSP_ITENS_CONCHA = { 'DIÁRIA (08 H)': [
+  'Trincas nas soldas dos adaptadores e da borda base',
+  'Desgaste da borda base (entre os dentes e nas extremidades)',
+  'Desgaste dos dentes e adaptadores',
+  'Revestimento interno, soldas e chapas soltando',
+  'Trincas sob a chapa de articulação',
+  'Desgaste das laterais',
+  'Cortadores laterais e protetores'
+] };
+const INSP_ITENS_ELETROIMA = { 'DIÁRIA (08 H)': [
+  'Trincas na carcaça, face de contato, olhal e soldas',
+  'Elos e pinos da corrente (desgaste)',
+  'Olhal / alça de içamento (desgaste)',
+  'Contrapinos, chapas e arruelas',
+  'Cabo de energia (cortes, abrasão, esforço)',
+  'Plugue com trava bem preso à tomada',
+  'Etiquetas de operação e segurança'
+] };
+const INSP_ITENS_PENEIRA = { 'DIÁRIA (08 H)': [
+  'Lubrificação dos mancais dos rotores e pinos de montagem',
+  'Rotores, contralâminas e borda de corte',
+  'Motores e mangueiras (danos, vazamentos)',
+  'Drenos da caixa de corrente desobstruídos',
+  'Limpeza e estrutura (trincas e danos)'
+] };
 const INSP_IMPLS = [
   { nome: 'TESOURA HIDRÁULICA SUCATEIRA', curto: 'tesoura', icone: '✂️', re: /tesoura/i, itens: INSP_ITENS_TESOURA, itensRev: INSP_ITENS },
   { nome: 'GARRA HIDRÁULICA SUCATEIRA', curto: 'garra', icone: '🦾', re: /garra/i, itens: INSP_ITENS_GARRA },
-  { nome: 'ROMPEDOR HIDRÁULICO', curto: 'rompedor', icone: '🔨', re: /rompedor|martelo/i, itens: null },
+  { nome: 'ROMPEDOR HIDRÁULICO', curto: 'rompedor', icone: '🔨', re: /rompedor|martelo/i, itens: INSP_ITENS_ROMPEDOR, semRevisao: true, fonte: 'manuais Epiroc / Bobcat' },
   { nome: 'CAÇAMBA BRITADORA', curto: 'caçamba britadora', icone: '🪣', re: /britador/i, itens: null },
-  { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: null }
+  { nome: 'PENEIRA ROTATIVA', curto: 'peneira rotativa', icone: '⚙️', re: /peneira/i, itens: INSP_ITENS_PENEIRA, semRevisao: true, fonte: 'manual de peneira de outra marca (REMU), genérico' },
+  { nome: 'CONCHA CAÇAMBA', curto: 'concha', icone: '🪣', re: /concha/i, itens: INSP_ITENS_CONCHA, semRevisao: true, fonte: 'guia Cat de caçambas, genérico' },
+  { nome: 'ELETROÍMÃ', curto: 'eletroímã', icone: '🧲', re: /eletro[ií]m/i, itens: INSP_ITENS_ELETROIMA, semRevisao: true, fonte: 'manual Walker (ímã retangular), genérico' }
 ];
 let inspImpl = INSP_IMPLS[0];
 // Formulários controlados (pasta Confiabilidade > 01 Modelos). Ao revisar um modelo, suba a revisão e a data dele aqui.
@@ -2263,6 +2330,7 @@ function inspRenderTipos(){
     t.innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:6px 2px">Checklist de inspeção da ' + inspImpl.nome.toLowerCase() + ' ainda em preparação.</div>';
   } else {
     t.innerHTML = Object.keys(inspImpl.itens).map(function(k){ return '<button type="button" class="insp-tipo" data-tipo="' + k + '">' + k + '</button>'; }).join('');
+    if (inspImpl.fonte) t.insertAdjacentHTML('beforeend', '<div style="flex-basis:100%;font-size:11.5px;color:var(--cinza);font-weight:600">Base: ' + inspImpl.fonte + '. Confira com o manual do implemento.</div>');
     t.querySelectorAll('.insp-tipo').forEach(function(b){ b.onclick = function(){ inspEscolherTipo(b.dataset.tipo); }; });
     const ks = Object.keys(inspImpl.itens);
     if (ks.length === 1) inspEscolherTipo(ks[0]);
@@ -2373,8 +2441,10 @@ function inspLimpar(){
   const info = document.getElementById('insp-info'); info.textContent = ''; info.style.display = 'none';
   document.getElementById('insp-horimetro').value = ''; document.getElementById('insp-local').value = ''; localDestravar(document.getElementById('insp-local'));
   inspRenderTipos();
+  if (!inspTipo) {
   document.getElementById('insp-itens').innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o tipo da inspeção para ver os itens.</div>';
   document.getElementById('insp-cab').style.display = 'none';
+  }
   inspValidar();
 }
 document.getElementById('insp-enviar').onclick = async function(){
@@ -2455,7 +2525,7 @@ function revPreencher(){
   sel.value = atual;
   if (!revComboEq) {
     revComboEq = comboCriar(document.getElementById('rev-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: revEquipamentos, onEscolher: function(cod, it){
-      revEq = cod;
+      revEq = cod; revtDesenhar();
       const info = document.getElementById('rev-info');
       info.textContent = it ? (it.descricao || '') : ''; info.style.display = info.textContent ? 'block' : 'none';
       localTravar(sel, it && it.local);
@@ -2479,7 +2549,7 @@ function revAcharImplemento(cod){
   });
   for (let i = 0; i < cods.length && !revImp; i++) {
     const f = frota[cods[i]]; if (!f) continue;
-    const def = INSP_IMPLS.find(function(x){ return x.itens && (x.re.test(f.descricao || '') || x.re.test(cods[i])); });
+    const def = INSP_IMPLS.find(function(x){ return x.itens && !x.semRevisao && (x.re.test(f.descricao || '') || x.re.test(cods[i])); });
     if (def) revImp = { cod: cods[i], descricao: f.descricao || '', def: { itens: def.itensRev || def.itens } };
   }
 }
@@ -2591,10 +2661,11 @@ function revValidar(){
   else if (!hor) msg = 'Informe o horímetro.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
   else if (nImpOk < nImp) msg = 'Responda a inspeção do implemento (' + nImpOk + '/' + nImp + ').';
+  else if (!revtDaTela()) msg = 'Toque em "Iniciar revisão" para contar o tempo.';
   else if (!assTem('rev')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a revisão.';
   document.getElementById('rev-aviso').textContent = msg;
-  const ok = !!(revEq && revPlano && revRev && hor && total > 0 && n === total && nImpOk === nImp && assTem('rev'));
+  const ok = !!(revEq && revPlano && revRev && hor && total > 0 && n === total && nImpOk === nImp && assTem('rev') && revtDaTela());
   document.getElementById('rev-enviar').disabled = !ok;
   return ok;
 }
@@ -2693,6 +2764,296 @@ document.getElementById('des-enviar').onclick = async function(){
   okEl.style.display = 'block'; desLimpar();
   setTimeout(function(){ okEl.style.display = 'none'; }, 8000);
 };
+
+/* ===== Cronômetro comum (atividades corretivas e revisão preventiva) =====
+   Os horários ficam gravados no tablet; o tempo continua certo mesmo fechando o app ou sem internet. */
+function tmpUsuario(){ const s = sessaoAtual(); return s ? s.nome : ''; }
+function tmpLer(chave, padrao){ try { const v = JSON.parse(localStorage.getItem(chave + ':' + tmpUsuario()) || 'null'); return v || padrao; } catch (e) { return padrao; } }
+function tmpGravar(chave, v){ localStorage.setItem(chave + ':' + tmpUsuario(), JSON.stringify(v)); }
+function tmpSoma(segs){ return (segs || []).reduce(function(t, s){ return t + ((s.f || Date.now()) - s.i); }, 0); }
+function tmpDur(ms){ const m = Math.floor(ms / 60000); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'min'; }
+function tmpRelogio(ms){ const s = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(s / 3600)).padStart(2, '0') + ':' + String(Math.floor(s % 3600 / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }
+function tmpFechar(segs){ const u = segs[segs.length - 1]; if (u && !u.f) u.f = Date.now(); }
+function tmpMotivoPausa(tipo){
+  if (tipo === 'almoco') return { m: 'Almoço', det: '' };
+  if (tipo === 'peca') { const p = prompt('Qual peça está aguardando?'); return p && p.trim() ? { m: 'Aguardando peça', det: p.trim() } : null; }
+  const o = prompt('Motivo da pausa (ex.: deslocamento, apoio em outro equipamento, fim de turno):');
+  return o && o.trim() ? { m: 'Outra pausa', det: o.trim() } : null;
+}
+function tmpBotoesPausa(){
+  return '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">' + [['almoco', '🍽 Almoço'], ['peca', '📦 Aguardando peça'], ['outra', '⏸ Outra pausa']].map(function(b){
+    return '<button type="button" class="insp-tipo" data-pausa="' + b[0] + '" style="flex:1">' + b[1] + '</button>'; }).join('') + '</div>';
+}
+
+/* ===== Atividades corretivas ===== */
+let atvEq = '', atvParado = '', atvCombo = null, atvFinalizando = '', atvFotos = [];
+function atvTodas(){ return tmpLer('atividades', []); }
+function atvSalvar(l){ tmpGravar('atividades', l); }
+function atvRodando(a){ return a.pausas.every(function(p){ return p.f; }); }
+function atvPausar(a, motivo){
+  if (!atvRodando(a)) return;
+  tmpFechar(a.tarefas[a.cur].segs);
+  a.pausas.push({ m: motivo.m, det: motivo.det, i: Date.now(), f: 0 });
+}
+function atvRetomar(a){
+  const p = a.pausas[a.pausas.length - 1];
+  if (p && !p.f) p.f = Date.now();
+  a.tarefas[a.cur].segs.push({ i: Date.now(), f: 0 });
+}
+// só uma contagem por vez: pausa as outras atividades e a revisão preventiva
+function atvPausarOutras(lista, menosId){
+  lista.forEach(function(x){ if (x.id !== menosId) atvPausar(x, { m: 'Outra atividade', det: '' }); });
+  const r = tmpLer('revTempo', null);
+  if (r && menosId !== 'revisao' && revtRodando(r)) { tmpFechar(r.segs); r.pausas.push({ m: 'Outra atividade', det: '', i: Date.now(), f: 0 }); tmpGravar('revTempo', r); }
+}
+function atvProblemasDe(eq){
+  const p = mntAbertas.find(function(x){ return String(x.equipamento).toUpperCase() === String(eq).toUpperCase(); });
+  return { parada: p || null, problemas: p ? (p.problemas || []).filter(function(i){ return i.status !== 'Feito'; }).map(function(i){ return i.texto; }) : [] };
+}
+function atvEscolherEquip(eq){
+  atvEq = eq;
+  const it = revEquipamentos().find(function(x){ return x.nome === eq; }), info = atvProblemasDe(eq);
+  const el = document.getElementById('atv-info'); el.textContent = it ? (it.descricao || '') : ''; el.style.display = el.textContent ? 'block' : 'none';
+  const box = document.getElementById('atv-problemas-box');
+  box.style.display = info.problemas.length ? '' : 'none';
+  box.innerHTML = '📋 Problemas já apontados (entram na atividade):<br>' + info.problemas.map(function(t){ return '• ' + mntEsc(t); }).join('<br>');
+  atvComuns(info.problemas.length > 0);
+  if (info.parada) atvMarcarParado('sim');
+  const sel = document.getElementById('atv-local');
+  const ops = Array.prototype.map.call(sel.options, function(o){ return o.value; });
+  sel.value = (it && ops.indexOf(it.local) >= 0) ? it.local : '';
+  atvAtualizarLocal();
+}
+function atvMarcarParado(v){
+  atvParado = v;
+  document.querySelectorAll('[data-atvp]').forEach(function(b){ b.classList.toggle('sel', b.dataset.atvp === v); });
+  atvAtualizarLocal();
+}
+function atvAtualizarLocal(){ document.getElementById('atv-local-box').style.display = (atvParado === 'sim' && atvEq && !atvProblemasDe(atvEq).parada) ? '' : 'none'; }
+function atvFecharForm(){
+  atvEq = ''; atvMarcarParado('');
+  ['atv-horimetro', 'atv-titulo', 'atv-tipo', 'atv-area'].forEach(function(i){ document.getElementById(i).value = ''; });
+  atvComuns(false);
+  if (atvCombo) atvCombo.limpar();
+  ['atv-info', 'atv-problemas-box', 'atv-nova'].forEach(function(i){ document.getElementById(i).style.display = 'none'; });
+  document.getElementById('atv-erro').style.display = 'none';
+}
+function atvPreencher(){
+  const sel = document.getElementById('atv-local'), atual = sel.value;
+  sel.innerHTML = '<option value="">Selecione…</option>' + ((dadosIniciais && dadosIniciais.locais) || []).map(function(l){ return '<option value="' + mntEsc(l) + '">' + mntEsc(l) + '</option>'; }).join('');
+  sel.value = atual;
+  if (!atvCombo) atvCombo = comboCriar(document.getElementById('atv-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: revEquipamentos, onEscolher: atvEscolherEquip });
+  atvDesenhar();
+  mntCarregarAbertas().then(function(){ atvDesenharPendentes(); if (atvEq) atvEscolherEquip(atvEq); }).catch(function(){});
+}
+function atvDesenharPendentes(){
+  const meus = atvTodas().map(function(a){ return a.eq; });
+  const l = mntAbertas.filter(function(p){ return meus.indexOf(p.equipamento) === -1 && (p.problemas || []).some(function(i){ return i.status !== 'Feito'; }); });
+  document.getElementById('atv-pendentes').innerHTML = l.length ? '<div style="font-weight:800;font-size:13px;margin-bottom:6px">Equipamentos com problemas apontados</div>' + l.map(function(p){
+    return '<div class="card" style="padding:12px;margin-bottom:8px;border-left:6px solid #d92d20"><b>' + mntEsc(p.equipamento) + '</b> ' + mntEsc(p.descricao || '') +
+      '<div style="font-size:12.5px;margin:6px 0">' + p.problemas.filter(function(i){ return i.status !== 'Feito'; }).map(function(i){ return '• ' + mntEsc(i.texto); }).join('<br>') + '</div>' +
+      '<button type="button" class="insp-tipo" data-atender="' + mntEsc(p.equipamento) + '">🔧 Atender</button></div>'; }).join('') : '';
+  document.querySelectorAll('[data-atender]').forEach(function(b){ b.onclick = function(){
+    document.getElementById('atv-nova').style.display = '';
+    atvCombo.set(b.dataset.atender); atvEscolherEquip(b.dataset.atender);
+    document.getElementById('atv-nova').scrollIntoView({ behavior: 'smooth' });
+  }; });
+}
+function atvDesenhar(){
+  const lista = atvTodas(), box = document.getElementById('atv-lista');
+  box.innerHTML = lista.map(function(a){
+    const roda = atvRodando(a), pausa = a.pausas[a.pausas.length - 1], fim = atvFinalizando === a.id;
+    const tarefas = a.tarefas.map(function(t, k){
+      const atual = k === a.cur;
+      return '<div style="display:flex;gap:8px;align-items:center;border-top:1px solid var(--linha);padding:8px 0;font-size:13px">' +
+        '<input type="checkbox" data-feito="' + k + '"' + (t.feito ? ' checked' : '') + ' style="width:22px;height:22px;flex:none" title="Concluído">' +
+        '<span style="flex:1;min-width:0;font-weight:' + (atual ? 800 : 500) + '">' + (t.problema ? '📋 ' : '') + mntEsc(t.d) + '</span>' +
+        '<span data-tempo="' + a.id + '|' + k + '" style="font-variant-numeric:tabular-nums;color:var(--cinza)">' + (t.segs.length ? tmpDur(tmpSoma(t.segs)) : '—') + '</span>' +
+        (atual && roda ? '<span style="font-size:11px;font-weight:800;color:#1e8a4c">AGORA</span>' : '<button type="button" class="insp-tipo" data-fazer="' + k + '" style="padding:6px 10px">▶</button>') + '</div>';
+    }).join('');
+    return '<div class="card" data-atv="' + a.id + '" style="border:2px solid ' + (roda ? '#1e8a4c' : '#f5a524') + '">' +
+      '<div style="font-weight:800">' + mntEsc(a.eq) + ' — ' + mntEsc(a.titulo) + '</div>' +
+      '<div style="font-size:12px;color:var(--cinza);font-weight:700">' + mntEsc([a.tipoMan, a.area].filter(Boolean).join(' · ')) + '</div>' +
+      '<div style="text-align:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums" data-relogio="' + a.id + '">' + tmpRelogio(a.tarefas.reduce(function(s, t){ return s + tmpSoma(t.segs); }, 0)) + '</div>' +
+      '<div style="text-align:center;font-size:12.5px;font-weight:700;color:' + (roda ? '#1e8a4c' : '#8a6300') + '">' + (roda ? 'Tempo trabalhado — em andamento' : '⏸ Pausada: ' + mntEsc(pausa.m + (pausa.det ? ' (' + pausa.det + ')' : ''))) + '</div>' +
+      (roda && Date.now() - a.tarefas[a.cur].segs[a.tarefas[a.cur].segs.length - 1].i > 12 * 3600000 ? '<div class="lib-faixa">⚠ Contando há mais de 12 horas sem parar. Esqueceu de pausar?</div>' : '') +
+      (roda ? tmpBotoesPausa() : '<button type="button" class="btn-primario" data-retomar="1" style="margin-top:8px">▶ Retomar</button>') +
+      '<div style="margin-top:12px;font-size:12px;font-weight:800;text-transform:uppercase;color:var(--cinza)">O que foi feito (marque o que ficou resolvido)</div>' + tarefas +
+      '<div style="display:flex;gap:8px;margin-top:8px"><input type="text" data-novatarefa="1" list="atv-sugestoes" maxlength="200" autocomplete="off" placeholder="O que vai fazer agora?" style="flex:1;min-width:0;padding:10px;border:1.5px solid var(--linha);border-radius:10px"><button type="button" class="insp-tipo" data-addtarefa="1">+ Iniciar</button></div>' +
+      (fim ? '<div style="border-top:2px solid var(--linha);margin-top:12px;padding-top:12px"><div class="campo"><label>Horímetro final</label><input type="text" data-horfim="1" inputmode="numeric" value="' + mntEsc(a.horIni) + '"></div>' +
+        '<div class="campo"><label>Observação (opcional)</label><textarea data-obs="1" maxlength="600"></textarea></div>' +
+        '<div id="atv-fotos"></div><label class="pd-add-btn" style="display:block;text-align:center">📷 Adicionar fotos<input type="file" id="atv-fotos-input" accept="image/*" multiple style="display:none"></label>' +
+        '<button type="button" class="btn-primario" data-enviar="1">✔ Confirmar e finalizar</button><div class="erro-msg" data-erro="1"></div></div>'
+        : '<button type="button" class="btn-primario" data-finalizar="1" style="margin-top:10px">✔ Finalizar atividade</button>') +
+      '</div>';
+  }).join('');
+  box.querySelectorAll('[data-atv]').forEach(atvLigarCartao);
+  atvDesenharPendentes();
+}
+function atvMudar(id, fn){
+  const lista = atvTodas(), a = lista.find(function(x){ return x.id === id; });
+  if (!a) return;
+  fn(a, lista);
+  atvSalvar(lista); atvDesenhar();
+}
+function atvLigarCartao(card){
+  const id = card.dataset.atv, q = function(s){ return card.querySelector(s); };
+  card.querySelectorAll('[data-pausa]').forEach(function(b){ b.onclick = function(){ const m = tmpMotivoPausa(b.dataset.pausa); if (m) atvMudar(id, function(a){ atvPausar(a, m); }); }; });
+  if (q('[data-retomar]')) q('[data-retomar]').onclick = function(){ atvMudar(id, function(a, l){ atvPausarOutras(l, id); atvRetomar(a); }); };
+  card.querySelectorAll('[data-feito]').forEach(function(c){ c.onchange = function(){ atvMudar(id, function(a){ a.tarefas[Number(c.dataset.feito)].feito = c.checked; }); }; });
+  const trocar = function(a, l, k){
+    atvPausarOutras(l, id);
+    if (atvRodando(a)) tmpFechar(a.tarefas[a.cur].segs); else { const p = a.pausas[a.pausas.length - 1]; p.f = Date.now(); }
+    a.cur = k; a.tarefas[k].segs.push({ i: Date.now(), f: 0 });
+  };
+  card.querySelectorAll('[data-fazer]').forEach(function(b){ b.onclick = function(){ atvMudar(id, function(a, l){ trocar(a, l, Number(b.dataset.fazer)); }); }; });
+  q('[data-addtarefa]').onclick = function(){
+    const t = q('[data-novatarefa]').value.trim();
+    if (!t) { q('[data-novatarefa]').focus(); return; }
+    atvMudar(id, function(a, l){ a.tarefas.push({ d: t, problema: false, feito: true, segs: [] }); trocar(a, l, a.tarefas.length - 1); });
+  };
+  if (q('[data-finalizar]')) q('[data-finalizar]').onclick = function(){ atvFinalizando = id; atvFotos = []; atvDesenhar(); };
+  if (q('[data-enviar]')) {
+    fotosLigarEntrada('atv-fotos-input', 'atv-fotos', function(){ return atvFotos; });
+    fotosRender('atv-fotos', atvFotos);
+    q('[data-horfim]').addEventListener('input', function(){ aplicarMascaraHorimetro(this); });
+    q('[data-enviar]').onclick = function(){ atvEnviar(id, card, this); };
+  }
+}
+async function atvEnviar(id, card, btn){
+  const erro = card.querySelector('[data-erro]'), falha = function(t){ erro.textContent = t; erro.style.display = 'block'; };
+  const a = atvTodas().find(function(x){ return x.id === id; });
+  const horFim = card.querySelector('[data-horfim]').value.trim(), obs = card.querySelector('[data-obs]').value.trim();
+  if (!horFim) return falha('Informe o horímetro final.');
+  if (pdnNum(horFim) < pdnNum(a.horIni)) return falha('O horímetro final não pode ser menor que o inicial (' + a.horIni + ').');
+  const abertos = a.tarefas.filter(function(t){ return t.problema && !t.feito; }).length;
+  if (abertos && !confirm(abertos + ' problema(s) apontado(s) não foram marcados como resolvidos. Eles continuam pendentes na Parada. Finalizar assim mesmo?')) return;
+  if (atvRodando(a)) tmpFechar(a.tarefas[a.cur].segs); else a.pausas[a.pausas.length - 1].f = Date.now();
+  const payload = {
+    idCliente: a.id, tipo: 'corretiva', tipoManutencao: a.tipoMan || '', area: a.area || '', equipamento: a.eq, titulo: a.titulo, parado: a.parado, local: a.local, horimetroInicial: a.horIni, horimetroFinal: horFim,
+    inicio: new Date(a.inicio).toISOString(), fim: new Date().toISOString(), observacao: obs,
+    tarefas: a.tarefas.map(function(t){ return { descricao: t.d, problema: t.problema, feito: t.feito, segs: t.segs.map(function(s){ return { i: s.i, f: s.f }; }) }; }),
+    pausas: a.pausas.map(function(p){ return { motivo: p.m, detalhe: p.det, i: p.i, f: p.f }; }),
+    fotos: atvFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; })
+  };
+  btn.disabled = true; btn.textContent = 'Enviando…';
+  const r = await enviarOuEnfileirar('atividade', payload);
+  if (!r.ok) { btn.disabled = false; btn.textContent = '✔ Confirmar e finalizar'; return falha(r.erro); }
+  atvSalvar(atvTodas().filter(function(x){ return x.id !== id; })); atvFinalizando = ''; atvFotos = [];
+  const ok = document.getElementById('atv-ok');
+  ok.textContent = r.online ? '✅ Atividade finalizada e registrada.' : '💾 Sem internet — atividade salva no tablet e será enviada quando a conexão voltar.';
+  ok.style.display = 'block'; setTimeout(function(){ ok.style.display = 'none'; }, 7000);
+  atvDesenhar();
+}
+/* Paradas mais comuns por área (ajuste aqui). "Outro" abre o campo para escrever. */
+const ATV_COMUNS = {
+  'Hidráulica': ['Mangueira hidráulica rompida', 'Vazamento em cilindro', 'Bomba hidráulica com falha', 'Vazamento no comando', 'Pressão do comando desregulada', 'Aquecimento do óleo hidráulico', 'Vedação estourada'],
+  'Elétrica': ['Pane elétrica', 'Bateria descarregada', 'Motor de partida / alternador', 'Lanternas e faróis', 'Falha de sensor', 'Chicote danificado'],
+  'Motor': ['Superaquecimento do motor', 'Motor perdendo força', 'Vazamento de óleo no motor', 'Falha na partida', 'Correia danificada', 'Troca de filtros'],
+  'Material rodante / Pneus': ['Pino de esteira quebrado', 'Esteira solta / desregulada', 'Parafuso da roda motriz quebrado', 'Pneu furado / avariado', 'Rolete ou roda guia'],
+  'Transmissão / Freios': ['Problema na transmissão', 'Problema na direção', 'Falha no freio', 'Redutor de giro / translação'],
+  'Cabine / Ar-condicionado': ['Ar-condicionado sem gelar', 'Vidro trincado', 'Porta / fechadura', 'Banco / cinto de segurança'],
+  'Estrutura / Solda': ['Trinca na estrutura', 'Solda em lança ou braço', 'Folga em pinos e buchas', 'Estabilizadores / patolas'],
+  'Lubrificação': ['Lubrificação geral', 'Completar níveis', 'Troca de óleo'],
+  'Outra': []
+};
+function atvOpcoes(sel, lista, vazio){ sel.innerHTML = '<option value="">' + vazio + '</option>' + lista.map(function(x){ return '<option>' + mntEsc(x) + '</option>'; }).join(''); }
+function atvComuns(problemas){
+  const area = document.getElementById('atv-area').value, sel = document.getElementById('atv-comum');
+  const lista = (problemas ? ['Problemas apontados'] : []).concat(ATV_COMUNS[area] || []).concat('Outro (escrever)');
+  atvOpcoes(sel, lista, 'Selecione…');
+  if (problemas) sel.value = 'Problemas apontados';
+  else if (area === 'Outra') sel.value = 'Outro (escrever)';
+  atvTituloVisivel();
+}
+function atvTituloVisivel(){ document.getElementById('atv-titulo-box').style.display = document.getElementById('atv-comum').value === 'Outro (escrever)' ? '' : 'none'; }
+function atvTitulo(){ const c = document.getElementById('atv-comum').value; return c === 'Outro (escrever)' ? document.getElementById('atv-titulo').value.trim() : c; }
+atvOpcoes(document.getElementById('atv-area'), Object.keys(ATV_COMUNS), 'Selecione…');
+document.getElementById('atv-area').onchange = function(){ atvComuns(atvProblemasDe(atvEq).problemas.length > 0); };
+document.getElementById('atv-comum').onchange = atvTituloVisivel;
+document.getElementById('atv-sugestoes').innerHTML = Object.keys(ATV_COMUNS).reduce(function(t, k){ return t.concat(ATV_COMUNS[k]); }, []).map(function(x){ return '<option value="' + mntEsc(x) + '"></option>'; }).join('');
+atvComuns(false);
+document.getElementById('atv-nova-btn').onclick = function(){ const n = document.getElementById('atv-nova'); if (n.style.display === 'none') n.style.display = ''; else atvFecharForm(); };
+document.getElementById('atv-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); });
+document.querySelectorAll('[data-atvp]').forEach(function(b){ b.onclick = function(){ atvMarcarParado(b.dataset.atvp); }; });
+document.getElementById('atv-iniciar').onclick = async function(){
+  const erro = document.getElementById('atv-erro'), falha = function(t){ erro.textContent = t; erro.style.display = 'block'; };
+  erro.style.display = 'none';
+  const hor = document.getElementById('atv-horimetro').value.trim(), titulo = atvTitulo(), local = document.getElementById('atv-local').value;
+  const tipoMan = document.getElementById('atv-tipo').value, area = document.getElementById('atv-area').value;
+  if (!atvEq) return falha('Escolha o equipamento.');
+  if (!hor) return falha('Informe o horímetro.');
+  if (!tipoMan) return falha('Escolha o tipo de manutenção.');
+  if (!area) return falha('Escolha a área (elétrica, hidráulica…).');
+  if (!titulo) return falha('Escolha o problema / serviço, ou escreva em "Outro".');
+  if (!atvParado) return falha('Marque se o equipamento está parado.');
+  const info = atvProblemasDe(atvEq);
+  if (atvParado === 'sim' && !info.parada && !local) return falha('Escolha onde o equipamento está parado.');
+  if (atvTodas().some(function(a){ return a.eq === atvEq; })) return falha('Você já tem uma atividade aberta neste equipamento.');
+  const eq = atvEq, parado = atvParado === 'sim', agora = Date.now(), lista = atvTodas();
+  const id = agora.toString(36) + Math.random().toString(36).slice(2, 7);
+  atvPausarOutras(lista, id);
+  const tarefas = [{ d: titulo, problema: false, feito: true, segs: [{ i: agora, f: 0 }] }].concat(info.problemas.map(function(t){ return { d: t, problema: true, feito: false, segs: [] }; }));
+  lista.unshift({ id: id, eq: eq, titulo: titulo, tipoMan: tipoMan, area: area, parado: parado, local: local, horIni: hor, inicio: agora, cur: 0, tarefas: tarefas, pausas: [] });
+  atvSalvar(lista); atvFecharForm(); atvDesenhar();
+  // equipamento parado que ainda não está em Parada: abre a parada agora
+  if (parado && !info.parada) {
+    const r = await enviarOuEnfileirar('manutencao', { equipamento: eq, local: local, motivo: titulo, mecanicoNome: tmpUsuario(), mecanicoMatricula: '', horimetro: hor, paradaEm: new Date(agora).toISOString(), situacao: 'Em manutenção', observacao: 'Aberta pela atividade do mecânico' });
+    if (!r.ok) mostrarToastMsg('⚠️ Atividade iniciada, mas a parada não foi aberta: ' + r.erro);
+    else if (r.online) mntCarregarAbertas();
+  }
+};
+setInterval(function(){
+  const aba = document.getElementById('aba-atividades');
+  if (!sessaoAtual()) return;
+  if (aba.offsetParent !== null) atvTodas().forEach(function(a){
+    if (!atvRodando(a)) return;
+    const el = aba.querySelector('[data-relogio="' + a.id + '"]'); if (el) el.textContent = tmpRelogio(a.tarefas.reduce(function(s, t){ return s + tmpSoma(t.segs); }, 0));
+    const tt = aba.querySelector('[data-tempo="' + a.id + '|' + a.cur + '"]'); if (tt) tt.textContent = tmpDur(tmpSoma(a.tarefas[a.cur].segs));
+  });
+  const r = tmpLer('revTempo', null), rel = document.getElementById('revt-relogio');
+  if (r && rel && revtRodando(r)) rel.textContent = tmpRelogio(tmpSoma(r.segs));
+}, 1000);
+
+/* ===== Contador da revisão preventiva ===== */
+function revtRodando(r){ return r.pausas.every(function(p){ return p.f; }); }
+function revtDaTela(){ const r = tmpLer('revTempo', null); return r && r.eq === revEq ? r : null; }
+function revtDesenhar(){
+  const box = document.getElementById('rev-tempo'), r = tmpLer('revTempo', null);
+  if (!r) {
+    box.innerHTML = '<button type="button" class="btn-primario" id="revt-iniciar">▶ Iniciar revisão (começa a contar o tempo)</button>';
+  } else {
+    const roda = revtRodando(r), p = r.pausas[r.pausas.length - 1];
+    box.innerHTML = '<div class="card" style="border:2px solid ' + (roda ? '#1e8a4c' : '#f5a524') + '">' +
+      (r.eq !== revEq ? '<div class="lib-faixa">Há uma revisão em andamento no ' + mntEsc(r.eq) + '. Escolha esse equipamento para continuar.</div>' : '') +
+      '<div style="text-align:center;font-size:36px;font-weight:800;font-variant-numeric:tabular-nums" id="revt-relogio">' + tmpRelogio(tmpSoma(r.segs)) + '</div>' +
+      '<div style="text-align:center;font-size:12.5px;font-weight:700">' + mntEsc(r.eq) + ' — ' + (roda ? 'em andamento' : '⏸ ' + mntEsc(p.m + (p.det ? ' (' + p.det + ')' : ''))) + '</div>' +
+      (roda ? tmpBotoesPausa() : '<button type="button" class="btn-primario" id="revt-retomar" style="margin-top:8px">▶ Retomar</button>') +
+      '<button type="button" id="revt-cancelar" style="margin-top:8px;border:none;background:none;color:var(--ru);font-weight:700;cursor:pointer">Descartar contagem</button></div>';
+  }
+  const mudar = function(fn){ const x = tmpLer('revTempo', null); if (x) { fn(x); tmpGravar('revTempo', x); } revtDesenhar(); revValidar(); };
+  const ini = document.getElementById('revt-iniciar');
+  if (ini) ini.onclick = function(){
+    if (!revEq || !document.getElementById('rev-horimetro').value.trim()) { alert('Escolha o equipamento e informe o horímetro antes de iniciar.'); return; }
+    const l = atvTodas(); atvPausarOutras(l, 'revisao'); atvSalvar(l);
+    tmpGravar('revTempo', { eq: revEq, inicio: Date.now(), segs: [{ i: Date.now(), f: 0 }], pausas: [] });
+    revtDesenhar(); revValidar();
+  };
+  box.querySelectorAll('[data-pausa]').forEach(function(b){ b.onclick = function(){ const m = tmpMotivoPausa(b.dataset.pausa); if (m) mudar(function(x){ tmpFechar(x.segs); x.pausas.push({ m: m.m, det: m.det, i: Date.now(), f: 0 }); }); }; });
+  const ret = document.getElementById('revt-retomar');
+  if (ret) ret.onclick = function(){ const l = atvTodas(); atvPausarOutras(l, 'revisao'); atvSalvar(l); mudar(function(x){ x.pausas[x.pausas.length - 1].f = Date.now(); x.segs.push({ i: Date.now(), f: 0 }); }); };
+  const can = document.getElementById('revt-cancelar');
+  if (can) can.onclick = function(){ if (!confirm('Descartar o tempo contado desta revisão?')) return; tmpGravar('revTempo', null); revtDesenhar(); revValidar(); };
+}
+/** Tempo para enviar junto da revisão (fecha os períodos abertos). */
+function revtResumo(){
+  const r = revtDaTela();
+  if (!r) return null;
+  const agora = Date.now();
+  return { inicio: new Date(r.inicio).toISOString(), fim: new Date(agora).toISOString(),
+    trabalhadoMs: r.segs.reduce(function(t, s){ return t + ((s.f || agora) - s.i); }, 0),
+    pausas: r.pausas.map(function(p){ return { motivo: p.m, detalhe: p.det, ms: (p.f || agora) - p.i }; }) };
+}
 
 /* ===== Fotos da revisão preventiva, com marcações ===== */
 const REV_MAX_FOTOS = 15;
@@ -2800,6 +3161,7 @@ document.getElementById('rev-enviar').onclick = async function(){
     });
   }
   payload.fotos = revFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; });
+  payload.tempo = revtResumo();
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
   const r = await enviarOuEnfileirar('revisao/preventiva', payload);
   btn.textContent = 'Finalizar revisão';
@@ -2807,7 +3169,7 @@ document.getElementById('rev-enviar').onclick = async function(){
     okEl.textContent = r.online ? '✅ Revisão enviada com sucesso!' : '💾 Sem internet — revisão salva no tablet e será enviada automaticamente quando a conexão voltar.';
     const semFotos = r.online && payload.fotos.length && (!r.dados || r.dados.fotos !== payload.fotos.length);
     if (semFotos) okEl.textContent += ' ⚠ Atenção: o servidor não confirmou as fotos. Avise o planejamento.';
-    okEl.style.display = 'block'; revLimpar();
+    okEl.style.display = 'block'; tmpGravar('revTempo', null); revLimpar(); revtDesenhar();
     setTimeout(function(){ okEl.style.display = 'none'; }, semFotos ? 25000 : 6000);
   } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
 };
@@ -2820,7 +3182,7 @@ function manSubsLiberadas(){
   const sessao = sessaoAtual();
   const abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || [];
   const r = [];
-  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'liberacao');
+  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'atividades', 'liberacao');
   if (abas.indexOf('manutencao') >= 0 || abas.indexOf('desmobilizacao') >= 0) r.push('desmobilizacao');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
   if (abas.indexOf('revisao') >= 0) r.push('revisao');
@@ -2840,7 +3202,9 @@ function manMostrarSub(sub){
   document.getElementById('aba-revisao').style.display = sub === 'revisao' ? 'block' : 'none';
   document.querySelector('main').classList.toggle('largo', sub === 'parada');
   if (sub === 'inspecao') inspPreencher();
-  if (sub === 'revisao') revPreencher();
+  if (sub === 'revisao') { revPreencher(); revtDesenhar(); }
+  document.getElementById('aba-atividades').style.display = sub === 'atividades' ? 'block' : 'none';
+  if (sub === 'atividades') atvPreencher();
   document.getElementById('aba-desmob').style.display = sub === 'desmobilizacao' ? 'block' : 'none';
   if (sub === 'desmobilizacao') desPreencher();
   if (sub === 'parada') {
@@ -2858,7 +3222,7 @@ document.querySelectorAll('.abas button').forEach(function(btn){
     document.getElementById('aba-partediaria').style.display = btn.dataset.aba === 'partediaria' ? 'block' : 'none';
     document.getElementById('aba-apropriacao').style.display = btn.dataset.aba === 'apropriacao' ? '' : 'none';
     if (btn.dataset.aba === 'manutencao') manMostrarSub(manSubAtual || '');
-    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.getElementById('aba-revisao').style.display = 'none'; document.getElementById('aba-desmob').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
+    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.getElementById('aba-revisao').style.display = 'none'; document.getElementById('aba-desmob').style.display = 'none'; document.getElementById('aba-atividades').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
     if (btn.dataset.aba === 'apropriacao') { carregarApropriacao(); pedirAbaLancar(); }
   };
 });
