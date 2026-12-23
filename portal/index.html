@@ -2233,7 +2233,7 @@ body.tema-escuro .resumo-equip{color:var(--tinta)}
     </nav>
     <div class="sidebar-sair">
       <div class="sidebar-item" id="sidebar-sair"><i>↩️</i> Sair do sistema</div>
-      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 146</div>
+      <div style="font-size:10px;opacity:.55;padding:2px 14px 8px;color:#fff" title="Se este número não mudar depois de atualizar, a página ainda está em cache: use Ctrl+F5">Versão 23/12/2026 · 147</div>
     </div>
     <div class="sidebar-tag">Gestão inteligente.<span>Operação segura.</span></div>
   </aside>
@@ -6167,7 +6167,7 @@ function ckeCamposDe(o, i){
   const titulo = ckeTxt(o.titulo) + (o.imp ? CKE_SUF : '');
   return {
     Title: titulo, Ordem: i + 1, RespostasBoas: ckeTxt(o.boas), RespostasAtencao: ckeTxt(o.aten), RespostasRuins: ckeTxt(o.ruins), RespostasNaoSeAplica: ckeTxt(o.na),
-    CampoExtraTipo: o.extra ? 'Data' : '', CampoExtraRotulo: o.extra ? ckeTxt(o.rotulo) : '', CampoExtraOpcionalSe: o.extra ? ckeTxt(o.opcSe) : '', Perfil: CKE.perfil
+    CampoExtraTipo: o.extra ? 'Data' : 'Nenhum', CampoExtraRotulo: o.extra ? ckeTxt(o.rotulo) : '', CampoExtraOpcionalSe: o.extra ? ckeTxt(o.opcSe) : '', Perfil: CKE.perfil
   };
 }
 function ckeParaGraph(campos, soPreenchidos){
