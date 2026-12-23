@@ -232,7 +232,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v51 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v52 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -254,6 +254,7 @@
     <div class="man-subabas" id="man-subabas" style="display:none">
       <button type="button" data-sub="parada">🛠️ Parada</button>
       <button type="button" data-sub="liberacao">✅ Checklist de liberação</button>
+      <button type="button" data-sub="desmobilizacao">🚚 Desmobilização</button>
       <button type="button" data-sub="inspecao">🔍 Inspeção</button>
       <button type="button" data-sub="revisao">📋 Revisão preventiva</button>
     </div>
@@ -430,6 +431,46 @@
       <div class="erro-msg" id="pd-erro"></div>
       <div class="ok-msg" id="pd-ok"></div>
       </div>
+    </div>
+    <!-- -------- DESMOBILIZAÇÃO -------- -->
+    <div id="aba-desmob" style="display:none">
+      <div class="lib-faixa">🚚 Desmobilização — equipamento saindo do contrato. Ao registrar, ele entra em Parada.</div>
+      <div class="card chk-compacto">
+        <div class="campo" style="margin-bottom:10px"><label>1. Equipamento</label><div id="des-combo-eq"></div></div>
+        <div class="chk-equip-info" id="des-info" style="margin-left:0"></div>
+        <div class="grid2">
+          <div class="campo" style="margin-bottom:0"><label>Horímetro</label><input type="text" id="des-horimetro" inputmode="numeric" placeholder="ex: 1024,5"></div>
+          <div class="campo" style="margin-bottom:0"><label>Vai para</label><select id="des-local"><option value="">Selecione…</option></select></div>
+        </div>
+      </div>
+      <div class="campo"><label>2. Tem algum problema no equipamento?</label>
+        <div class="insp-tipos">
+          <button type="button" class="insp-tipo" data-des="nao" style="flex:1">✅ Sem problema</button>
+          <button type="button" class="insp-tipo" data-des="sim" style="flex:1">⚠️ Com problema</button>
+        </div>
+      </div>
+      <div id="des-sem" style="display:none">
+        <div class="campo"><label>Motivo da desmobilização</label><select id="des-motivo"><option value="">Selecione…</option><option>Sem frente de serviço</option><option>Fim de contrato</option><option>Troca de equipamento</option><option>Outro</option></select></div>
+        <div class="campo" id="des-motivo-outro-box" style="display:none"><label>Qual o motivo?</label><input type="text" id="des-motivo-outro" autocomplete="off" maxlength="200"></div>
+      </div>
+      <div id="des-com" style="display:none">
+        <div class="campo"><label>Toque em onde está o problema</label><div class="insp-tipos" id="des-cats"></div></div>
+        <div id="des-problemas"></div>
+      </div>
+      <div class="card">
+        <h2>📷 Fotos (opcional)</h2>
+        <div id="des-fotos"></div>
+        <label class="pd-add-btn" style="display:block;text-align:center">+ Adicionar fotos<input type="file" id="des-fotos-input" accept="image/*" multiple style="display:none"></label>
+        <div style="font-size:12px;color:var(--cinza);font-weight:600">Toque na foto para fazer marcações.</div>
+      </div>
+      <div class="campo"><label>Observação (opcional)</label><textarea id="des-observacao" maxlength="600"></textarea></div>
+      <div class="campo" style="margin-top:12px"><label>3. Responsável pela desmobilização</label><input type="text" id="des-responsavel" autocomplete="off" placeholder="Nome completo"></div>
+      <div class="ass-box" id="ass-des-resp"></div>
+      <div class="campo" style="margin-top:12px"><label>Motorista que vai transportar</label><input type="text" id="des-motorista" autocomplete="off" placeholder="Nome completo"></div>
+      <div class="ass-box" id="ass-des-mot"></div>
+      <button class="btn-primario" id="des-enviar" style="margin-top:10px">🚚 Registrar desmobilização</button>
+      <div class="erro-msg" id="des-erro"></div>
+      <div class="ok-msg" id="des-ok"></div>
     </div>
     <!-- -------- REVISÃO PREVENTIVA -------- -->
     <div id="aba-revisao" style="display:none">
@@ -669,7 +710,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v51 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v52 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -2534,28 +2575,124 @@ function revIrPendente(){
   revRev.itens.forEach(function(_, k){ const el = document.getElementById('rev-item-' + k); if (el && !revResp[k]) { el.classList.add('pendente-alerta'); if (!alvo) alvo = el; } });
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
+/* ===== Desmobilização: equipamento saindo do contrato; o registro entra em Parada ===== */
+const DES_CATEGORIAS = ['Motor', 'Hidráulico', 'Elétrico', 'Material rodante / Pneus', 'Cabine / Vidros', 'Estrutura / Lança', 'Vazamento', 'Outro'];
+let desEq = '', desOrigem = '', desTem = '', desProblemas = {}, desFotos = [], desCombo = null;
+function desLocalPadrao(){
+  const sel = document.getElementById('des-local');
+  const ops = Array.prototype.map.call(sel.options, function(o){ return o.value; });
+  sel.value = ops.find(function(v){ return /^\s*em manuten/i.test(v); }) || ops.find(function(v){ return /manuten|oficina/i.test(v); }) || '';
+}
+function desPreencher(){
+  const sel = document.getElementById('des-local'), atual = sel.value;
+  sel.innerHTML = '<option value="">Selecione…</option>' + ((dadosIniciais && dadosIniciais.locais) || []).map(function(l){ return '<option value="' + mntEsc(l) + '">' + mntEsc(l) + '</option>'; }).join('');
+  if (atual) sel.value = atual; else desLocalPadrao();
+  if (desCombo) return;
+  desCombo = comboCriar(document.getElementById('des-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: revEquipamentos, onEscolher: function(cod, it){
+    desEq = cod; desOrigem = (it && it.local) || '';
+    const info = document.getElementById('des-info');
+    info.textContent = it ? (it.descricao || '') + (desOrigem ? ' · Saindo de: ' + desOrigem : '') : '';
+    info.style.display = info.textContent ? 'block' : 'none';
+  } });
+  fotosLigarEntrada('des-fotos-input', 'des-fotos', function(){ return desFotos; });
+  document.getElementById('des-horimetro').addEventListener('input', function(){ aplicarMascaraHorimetro(this); });
+  document.getElementById('des-motivo').addEventListener('change', function(){ document.getElementById('des-motivo-outro-box').style.display = this.value === 'Outro' ? '' : 'none'; });
+  document.querySelectorAll('[data-des]').forEach(function(b){ b.onclick = function(){ desEscolher(b.dataset.des); }; });
+  const cats = document.getElementById('des-cats');
+  cats.innerHTML = DES_CATEGORIAS.map(function(c){ return '<button type="button" class="insp-tipo" data-cat="' + c + '">' + c + '</button>'; }).join('');
+  cats.querySelectorAll('[data-cat]').forEach(function(b){ b.onclick = function(){
+    const c = b.dataset.cat;
+    if (desProblemas[c] === undefined) desProblemas[c] = ''; else delete desProblemas[c];
+    desRenderProblemas();
+  }; });
+}
+function desEscolher(v){
+  desTem = v;
+  document.querySelectorAll('[data-des]').forEach(function(b){ b.classList.toggle('sel', b.dataset.des === v); });
+  document.getElementById('des-sem').style.display = v === 'nao' ? '' : 'none';
+  document.getElementById('des-com').style.display = v === 'sim' ? '' : 'none';
+}
+function desRenderProblemas(){
+  document.querySelectorAll('#des-cats [data-cat]').forEach(function(b){ b.classList.toggle('sel', desProblemas[b.dataset.cat] !== undefined); });
+  const box = document.getElementById('des-problemas'), nomes = Object.keys(desProblemas);
+  box.innerHTML = nomes.map(function(c){ return '<div class="campo"><label>' + c + ' — o que está acontecendo?</label><input type="text" data-cat="' + c + '" autocomplete="off" maxlength="200"></div>'; }).join('');
+  box.querySelectorAll('input').forEach(function(i){ i.value = desProblemas[i.dataset.cat]; i.oninput = function(){ desProblemas[i.dataset.cat] = i.value; }; });
+}
+function desLimpar(){
+  desEq = ''; desOrigem = ''; desProblemas = {}; desFotos = [];
+  if (desCombo) desCombo.limpar();
+  ['des-horimetro', 'des-motivo', 'des-motivo-outro', 'des-observacao', 'des-responsavel', 'des-motorista'].forEach(function(i){ document.getElementById(i).value = ''; });
+  document.getElementById('des-motivo-outro-box').style.display = 'none';
+  const info = document.getElementById('des-info'); info.textContent = ''; info.style.display = 'none';
+  desEscolher(''); desRenderProblemas(); fotosRender('des-fotos', desFotos); desLocalPadrao();
+  if (ASS.desResp) ASS.desResp.limpar();
+  if (ASS.desMot) ASS.desMot.limpar();
+}
+document.getElementById('des-enviar').onclick = async function(){
+  const erroEl = document.getElementById('des-erro'), okEl = document.getElementById('des-ok');
+  erroEl.style.display = 'none'; okEl.style.display = 'none';
+  const falha = function(t){ erroEl.textContent = t; erroEl.style.display = 'block'; };
+  const gv = function(i){ return document.getElementById(i).value.trim(); };
+  const motivo = gv('des-motivo') === 'Outro' ? gv('des-motivo-outro') : gv('des-motivo');
+  const nomes = Object.keys(desProblemas);
+  if (!desEq) return falha('Escolha o equipamento.');
+  if (!gv('des-horimetro')) return falha('Informe o horímetro.');
+  if (!gv('des-local')) return falha('Escolha para onde o equipamento vai.');
+  if (!desTem) return falha('Marque se o equipamento tem problema ou não.');
+  if (desTem === 'nao' && !motivo) return falha('Informe o motivo da desmobilização.');
+  if (desTem === 'sim' && !nomes.length) return falha('Toque em onde está o problema.');
+  if (desTem === 'sim' && nomes.some(function(c){ return !desProblemas[c].trim(); })) return falha('Descreva cada problema marcado.');
+  if (!gv('des-responsavel')) return falha('Informe o responsável pela desmobilização.');
+  if (!assTem('desResp')) return falha('Falta a assinatura do responsável.');
+  if (!gv('des-motorista')) return falha('Informe o motorista.');
+  if (!assTem('desMot')) return falha('Falta a assinatura do motorista.');
+  const payload = {
+    idCliente: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), quando: new Date().toISOString(),
+    equipamento: desEq, origem: desOrigem, local: gv('des-local'), horimetro: gv('des-horimetro'),
+    comProblema: desTem === 'sim', problemas: desTem === 'sim' ? nomes.map(function(c){ return { categoria: c, descricao: desProblemas[c].trim() }; }) : [],
+    motivoSemProblema: desTem === 'nao' ? motivo : '', observacao: gv('des-observacao'),
+    fotos: desFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; }),
+    responsavel: gv('des-responsavel'), motorista: gv('des-motorista'),
+    assinaturaResponsavel: ASS.desResp.png(), assinaturaMotorista: ASS.desMot.png()
+  };
+  const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
+  const r = await enviarOuEnfileirar('desmobilizacao', payload);
+  btn.disabled = false; btn.textContent = '🚚 Registrar desmobilização';
+  if (!r.ok) return falha(r.erro);
+  okEl.textContent = !r.online ? '💾 Sem internet — desmobilização salva no tablet e será enviada quando a conexão voltar.'
+    : (r.dados && r.dados.jaTinhaParada) ? '✅ Enviado. Este equipamento já estava em Parada: os dados foram somados a ela.' : '✅ Desmobilização registrada — o equipamento entrou em Parada.';
+  okEl.style.display = 'block'; desLimpar();
+  setTimeout(function(){ okEl.style.display = 'none'; }, 8000);
+};
+
 /* ===== Fotos da revisão preventiva, com marcações ===== */
 const REV_MAX_FOTOS = 15;
 let revFotos = []; // { orig, dados (com marcações), tracos, legenda }
-function revRenderFotos(){
-  const box = document.getElementById('rev-fotos');
-  box.innerHTML = revFotos.map(function(f, k){
+function fotosRender(boxId, lista){
+  const box = document.getElementById(boxId);
+  const redesenhar = function(){ fotosRender(boxId, lista); };
+  box.innerHTML = lista.map(function(f, k){
     return '<div class="rev-foto"><img src="' + f.dados + '" data-k="' + k + '" alt="Foto ' + (k + 1) + '"><div class="meio"><input type="text" data-k="' + k + '" placeholder="Legenda da foto ' + (k + 1) + ' (opcional)" autocomplete="off" maxlength="300">' +
       '<div style="display:flex;gap:8px"><button type="button" data-marcar="' + k + '">✏️ Marcar</button><button type="button" data-tirar="' + k + '">✕ Remover</button></div></div></div>';
   }).join('');
-  box.querySelectorAll('input').forEach(function(i){ i.value = revFotos[i.dataset.k].legenda; i.oninput = function(){ revFotos[i.dataset.k].legenda = i.value; }; });
-  box.querySelectorAll('img').forEach(function(i){ i.onclick = function(){ marcaAbrir(Number(i.dataset.k)); }; });
-  box.querySelectorAll('[data-marcar]').forEach(function(b){ b.onclick = function(){ marcaAbrir(Number(b.dataset.marcar)); }; });
-  box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){ if (!confirm('Remover esta foto?')) return; revFotos.splice(Number(b.dataset.tirar), 1); revRenderFotos(); }; });
+  box.querySelectorAll('input').forEach(function(i){ i.value = lista[i.dataset.k].legenda; i.oninput = function(){ lista[i.dataset.k].legenda = i.value; }; });
+  box.querySelectorAll('img').forEach(function(i){ i.onclick = function(){ marcaAbrir(lista, Number(i.dataset.k), redesenhar); }; });
+  box.querySelectorAll('[data-marcar]').forEach(function(b){ b.onclick = function(){ marcaAbrir(lista, Number(b.dataset.marcar), redesenhar); }; });
+  box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){ if (!confirm('Remover esta foto?')) return; lista.splice(Number(b.dataset.tirar), 1); redesenhar(); }; });
 }
-document.getElementById('rev-fotos-input').onchange = async function(){
-  const arquivos = Array.from(this.files || []); this.value = '';
-  for (const arq of arquivos) {
-    if (revFotos.length >= REV_MAX_FOTOS) { alert('Máximo de ' + REV_MAX_FOTOS + ' fotos por revisão.'); break; }
-    try { const d = await fotoComprimir(arq); revFotos.push({ orig: d, dados: d, tracos: [], legenda: '' }); revRenderFotos(); }
-    catch (e) { alert(e.message); }
-  }
-};
+function fotosLigarEntrada(inputId, boxId, obterLista){
+  document.getElementById(inputId).onchange = async function(){
+    const arquivos = Array.from(this.files || []); this.value = '';
+    const lista = obterLista();
+    for (const arq of arquivos) {
+      if (lista.length >= REV_MAX_FOTOS) { alert('Máximo de ' + REV_MAX_FOTOS + ' fotos.'); break; }
+      try { const d = await fotoComprimir(arq); lista.push({ orig: d, dados: d, tracos: [], legenda: '' }); fotosRender(boxId, lista); }
+      catch (e) { alert(e.message); }
+    }
+  };
+}
+function revRenderFotos(){ fotosRender('rev-fotos', revFotos); }
+fotosLigarEntrada('rev-fotos-input', 'rev-fotos', function(){ return revFotos; });
 let marca = null; // { k, img, tracos, atual }
 let marcaFerr = 'caneta', marcaCor = '#ff2d20';
 const marcaCv = document.getElementById('marca-canvas');
@@ -2578,11 +2715,11 @@ function marcaDesenhar(){
     cx.stroke();
   });
 }
-function marcaAbrir(k){
-  const f = revFotos[k]; if (!f) return;
+function marcaAbrir(lista, k, redesenhar){
+  const f = lista[k]; if (!f) return;
   const img = new Image();
   img.onload = function(){
-    marca = { k: k, img: img, tracos: f.tracos.slice(), atual: null };
+    marca = { f: f, redesenhar: redesenhar, img: img, tracos: f.tracos.slice(), atual: null };
     marcaCv.width = img.width; marcaCv.height = img.height;
     document.getElementById('marca-overlay').style.display = 'flex';
     marcaDesenhar();
@@ -2600,9 +2737,9 @@ document.getElementById('marca-desfazer').onclick = function(){ if (marca) { mar
 document.getElementById('marca-cancelar').onclick = marcaFechar;
 document.getElementById('marca-salvar').onclick = function(){
   if (!marca) return;
-  const f = revFotos[marca.k];
+  const f = marca.f, redesenhar = marca.redesenhar;
   f.tracos = marca.tracos; f.dados = f.tracos.length ? marcaCv.toDataURL('image/jpeg', 0.75) : f.orig;
-  marcaFechar(); revRenderFotos();
+  marcaFechar(); redesenhar();
 };
 
 function revLimpar(){
@@ -2655,6 +2792,7 @@ function manSubsLiberadas(){
   const abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || [];
   const r = [];
   if (abas.indexOf('manutencao') >= 0) r.push('parada', 'liberacao');
+  if (abas.indexOf('manutencao') >= 0 || abas.indexOf('desmobilizacao') >= 0) r.push('desmobilizacao');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
   if (abas.indexOf('revisao') >= 0) r.push('revisao');
   return r;
@@ -2674,6 +2812,8 @@ function manMostrarSub(sub){
   document.querySelector('main').classList.toggle('largo', sub === 'parada');
   if (sub === 'inspecao') inspPreencher();
   if (sub === 'revisao') revPreencher();
+  document.getElementById('aba-desmob').style.display = sub === 'desmobilizacao' ? 'block' : 'none';
+  if (sub === 'desmobilizacao') desPreencher();
   if (sub === 'parada') {
     mntCarregarAbertas();
     if (navigator.onLine && !document.getElementById('mnt-equipamento').value) carregarDadosIniciais().then(function(){ if (!document.getElementById('mnt-equipamento').value) mntPreencher(); }).catch(function(){});
@@ -2689,7 +2829,7 @@ document.querySelectorAll('.abas button').forEach(function(btn){
     document.getElementById('aba-partediaria').style.display = btn.dataset.aba === 'partediaria' ? 'block' : 'none';
     document.getElementById('aba-apropriacao').style.display = btn.dataset.aba === 'apropriacao' ? '' : 'none';
     if (btn.dataset.aba === 'manutencao') manMostrarSub(manSubAtual || '');
-    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.getElementById('aba-revisao').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
+    else { document.getElementById('man-subabas').style.display = 'none'; document.getElementById('aba-manutencao').style.display = 'none'; document.getElementById('aba-inspecao').style.display = 'none'; document.getElementById('aba-revisao').style.display = 'none'; document.getElementById('aba-desmob').style.display = 'none'; document.querySelector('main').classList.remove('largo'); }
     if (btn.dataset.aba === 'apropriacao') { carregarApropriacao(); pedirAbaLancar(); }
   };
 });
@@ -2752,7 +2892,7 @@ function abrirAbaChecklist(){
 }
 /* Abas liberadas para este login (definidas no Portal > Login Tablet):
    checklist, partediaria, manutencao. Sem informação, vale Checklist + Parte Diária. */
-const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao', revisao: 'revisao' };
+const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao', revisao: 'revisao', desmobilizacao: 'desmobilizacao' };
 function aplicarAbasDoLogin(){
   const sessao = sessaoAtual();
   let abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || ['checklist', 'partediaria'];
@@ -2761,7 +2901,7 @@ function aplicarAbasDoLogin(){
   const liberadas = abas.map(function(a){ return ABA_POR_PERMISSAO[a]; }).filter(Boolean);
   document.querySelectorAll('.abas button').forEach(function(b){
     if (b.getAttribute('aria-hidden') === 'true') return;
-    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1 && liberadas.indexOf('revisao') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
+    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1 && liberadas.indexOf('revisao') === -1 && liberadas.indexOf('desmobilizacao') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
     b.style.display = b.hidden ? 'none' : '';
   });
 }
@@ -3332,6 +3472,8 @@ ASS.chk = assCriar('ass-chk', atualizarValidacaoChecklist);
 ASS.insp = assCriar('ass-insp', inspValidar);
 ASS.rev = assCriar('ass-rev', revValidar);
 ASS.libMot = assCriar('ass-lib-mot', atualizarValidacaoChecklist, 'Assinatura do motorista');
+ASS.desResp = assCriar('ass-des-resp', null, 'Assinatura do responsável pela desmobilização');
+ASS.desMot = assCriar('ass-des-mot', null, 'Assinatura do motorista');
 </script>
 </body>
 </html>
