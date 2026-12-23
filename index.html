@@ -234,7 +234,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v56 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v57 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -739,7 +739,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v56 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v57 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -1197,7 +1197,7 @@ function chkJuntarImplementos(cods, frota){
     usados.push({ cod: cod, perfil: pf.nome });
   });
   if (!itens.length) return null;
-  return { def: { itens: itens, cabecalhos: cabecalhos, extraData: null }, opcional: true, donos: donos,
+  return { def: { itens: itens, cabecalhos: cabecalhos, extraData: null }, opcional: true, donos: donos, provisorio: usados.some(function(x){ return chkProvisorio(x.perfil); }),
     perfil: usados.map(function(x){ return x.perfil.split('|')[0].trim(); }).join(' + '),
     codigo: usados.map(function(x){ return x.cod; }).join(', '), descricao: '' };
 }
@@ -1255,6 +1255,9 @@ function chkLigarItens(cont, def, prefixo, respostas){
   const campoExtra = document.getElementById('chk-' + prefixo + '-extra');
   if (campoExtra) campoExtra.addEventListener('input', atualizarProgressoChecklist);
 }
+// Checklists marcados "PROVISÓRIO" no Portal ainda não seguem o manual do modelo.
+const CHK_AVISO_PROVISORIO = '<div class="lib-faixa">⚠ Checklist provisório: ainda não é o do manual deste modelo. Se faltar algum item, escreva na observação.</div>';
+function chkProvisorio(nome){ return /PROVIS/i.test(String(nome || '')); }
 function renderizarItensChecklist(){
   atualizarDataChecklist();
   const ctx = chkResolverContexto();
@@ -1276,12 +1279,14 @@ function renderizarItensChecklist(){
   cont.innerHTML = ctx.semPerfil
     ? '<div style="padding:16px 12px;margin:8px 0;border:1.5px dashed #d92d20;border-radius:12px;background:#fef3f2;color:#b42318;font-weight:700;font-size:14px">⚠️ Este equipamento ainda não tem checklist cadastrado. Avise o planejamento de manutenção.</div>'
     : (!document.getElementById('chk-equipamento').value ? '<div style="padding:12px 4px;color:var(--cinza);font-size:13px">Selecione o equipamento para ver o checklist.</div>' : chkHtmlItens(ctx.eq.def, 'eq'));
+  if (document.getElementById('chk-equipamento').value && chkProvisorio(ctx.eq.perfil)) cont.insertAdjacentHTML('afterbegin', CHK_AVISO_PROVISORIO);
   chkLigarItens(cont, ctx.eq.def, 'eq', chkRespostas);
   const wrap = document.getElementById('chk-impl-wrap');
   if (ctx.impl) {
     document.getElementById('chk-impl-titulo').textContent = ctx.impl.opcional ? '🔧 IMPLEMENTOS: ' + ctx.impl.codigo : '🔧 IMPLEMENTO: ' + ctx.impl.codigo + (ctx.impl.descricao ? ' — ' + ctx.impl.descricao : '');
     const c2 = document.getElementById('chk-itens-impl');
     c2.innerHTML = chkHtmlItens(ctx.impl.def, 'impl');
+    if (ctx.impl.provisorio || chkProvisorio(ctx.impl.perfil)) c2.insertAdjacentHTML('afterbegin', CHK_AVISO_PROVISORIO);
     chkLigarItens(c2, ctx.impl.def, 'impl', chkRespostasImpl);
     wrap.classList.remove('fechado');
     document.getElementById('chk-impl-div-txt').textContent = 'Implemento — checklist da ' + ctx.impl.perfil.split('|')[0].trim().toLowerCase();
