@@ -50,8 +50,8 @@
   .status-conexao.offline .ponto{background:#ffd54f}
   .pendencias-badge{background:#c79a3a;color:#1a2430;font-size:11px;font-weight:800;padding:4px 10px;border-radius:20px;cursor:pointer;display:none}
   .btn-header{background:rgba(255,255,255,.15);color:#fff;border:none;border-radius:9px;padding:8px 12px;font-size:12px;font-weight:700;cursor:pointer}
-  .man-subabas{display:flex;gap:8px;margin:12px 0 10px;flex-wrap:wrap}
-  .man-subabas button{flex:1;min-width:120px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--linha);background:#fff;font-size:13.5px;font-weight:800;color:var(--cinza);cursor:pointer}
+  .man-subabas{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:nowrap}
+  .man-subabas button{flex:1 1 0;min-width:0;padding:10px 3px;border-radius:12px;border:1.5px solid var(--linha);background:#fff;font-size:clamp(10px,1.9vw,13.5px);line-height:1.25;overflow-wrap:anywhere;font-weight:800;color:var(--cinza);cursor:pointer}
   .man-subabas button.sel{background:var(--navy-gradient);border-color:var(--navy);color:#fff}
   .abas{display:flex;background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:56px;z-index:19}
   .abas button{flex:1;padding:14px;border:none;background:none;font-size:13.5px;font-weight:700;color:var(--cinza);cursor:pointer;border-bottom:3px solid transparent}
@@ -234,7 +234,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v55 · 23/12/2026</div>
+  <div class="rodape-versao">Comprex Tablet · v56 · 23/12/2026</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -487,6 +487,7 @@
           <div class="campo"><label>Área</label><select id="atv-area"></select></div>
         </div>
         <div class="campo"><label>Problema / serviço</label><select id="atv-comum"></select></div>
+        <div class="campo"><label>Prioridade</label><select id="atv-prioridade"><option value="">Selecione…</option><option>1-Muito elevado</option><option>2-Elevado</option><option>3-Médio</option><option>4-Baixo</option></select></div>
         <div class="campo" id="atv-titulo-box" style="display:none"><label>Escreva o problema / serviço</label><input type="text" id="atv-titulo" maxlength="40" autocomplete="off" placeholder="ex: Vazamento no cilindro da lança"></div>
         <datalist id="atv-sugestoes"></datalist>
         <div id="atv-problemas-box" class="lib-faixa" style="display:none"></div>
@@ -738,7 +739,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v55 · 23/12/2026</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v56 · 23/12/2026</div>
 </div>
 
 <div id="marca-overlay">
@@ -2832,7 +2833,7 @@ function atvMarcarParado(v){
 function atvAtualizarLocal(){ document.getElementById('atv-local-box').style.display = (atvParado === 'sim' && atvEq && !atvProblemasDe(atvEq).parada) ? '' : 'none'; }
 function atvFecharForm(){
   atvEq = ''; atvMarcarParado('');
-  ['atv-horimetro', 'atv-titulo', 'atv-tipo', 'atv-area'].forEach(function(i){ document.getElementById(i).value = ''; });
+  ['atv-horimetro', 'atv-titulo', 'atv-tipo', 'atv-area', 'atv-prioridade'].forEach(function(i){ document.getElementById(i).value = ''; });
   atvComuns(false);
   if (atvCombo) atvCombo.limpar();
   ['atv-info', 'atv-problemas-box', 'atv-nova'].forEach(function(i){ document.getElementById(i).style.display = 'none'; });
@@ -2860,7 +2861,7 @@ function atvDesenhar(){
     }).join('');
     return '<div class="card" data-atv="' + a.id + '" style="border:2px solid ' + (roda ? '#1e8a4c' : '#f5a524') + '">' +
       '<div style="font-weight:800">' + mntEsc(a.eq) + ' — ' + mntEsc(a.titulo) + '</div>' +
-      '<div style="font-size:12px;color:var(--cinza);font-weight:700">' + mntEsc([a.tipoMan, a.area].filter(Boolean).join(' · ')) + '</div>' +
+      '<div style="font-size:12px;color:var(--cinza);font-weight:700">' + mntEsc([a.tipoMan, a.area, a.prio ? 'Prioridade ' + a.prio : ''].filter(Boolean).join(' · ')) + '</div>' +
       '<div style="text-align:center;font-size:40px;font-weight:800;font-variant-numeric:tabular-nums" data-relogio="' + a.id + '">' + tmpRelogio(a.tarefas.reduce(function(s, t){ return s + tmpSoma(t.segs); }, 0)) + '</div>' +
       '<div style="text-align:center;font-size:12.5px;font-weight:700;color:' + (roda ? '#1e8a4c' : '#8a6300') + '">' + (roda ? 'Tempo trabalhado — em andamento' : '⏸ Pausada: ' + mntEsc(pausa.m + (pausa.det ? ' (' + pausa.det + ')' : ''))) + '</div>' +
       (roda && Date.now() - a.tarefas[a.cur].segs[a.tarefas[a.cur].segs.length - 1].i > 12 * 3600000 ? '<div class="lib-faixa">⚠ Contando há mais de 12 horas sem parar. Esqueceu de pausar?</div>' : '') +
@@ -2916,7 +2917,7 @@ async function atvEnviar(id, card, btn){
   if (abertos && !confirm(abertos + ' problema(s) apontado(s) não foram marcados como resolvidos. Eles continuam pendentes na Parada. Finalizar assim mesmo?')) return;
   if (atvRodando(a)) tmpFechar(a.tarefas[a.cur].segs); else a.pausas[a.pausas.length - 1].f = Date.now();
   const payload = {
-    idCliente: a.id, tipo: 'corretiva', tipoManutencao: a.tipoMan || '', area: a.area || '', equipamento: a.eq, titulo: a.titulo, parado: a.parado, local: a.local, horimetroInicial: a.horIni, horimetroFinal: horFim,
+    idCliente: a.id, tipo: 'corretiva', tipoManutencao: a.tipoMan || '', area: a.area || '', prioridade: a.prio || '', equipamento: a.eq, titulo: a.titulo, parado: a.parado, local: a.local, horimetroInicial: a.horIni, horimetroFinal: horFim,
     inicio: new Date(a.inicio).toISOString(), fim: new Date().toISOString(), observacao: obs,
     tarefas: a.tarefas.map(function(t){ return { descricao: t.d, problema: t.problema, feito: t.feito, segs: t.segs.map(function(s){ return { i: s.i, f: s.f }; }) }; }),
     pausas: a.pausas.map(function(p){ return { motivo: p.m, detalhe: p.det, i: p.i, f: p.f }; }),
@@ -2966,13 +2967,14 @@ document.getElementById('atv-iniciar').onclick = async function(){
   const erro = document.getElementById('atv-erro'), falha = function(t){ erro.textContent = t; erro.style.display = 'block'; };
   erro.style.display = 'none';
   const hor = document.getElementById('atv-horimetro').value.trim(), titulo = atvTitulo(), local = document.getElementById('atv-local').value;
-  const tipoMan = document.getElementById('atv-tipo').value, area = document.getElementById('atv-area').value;
+  const tipoMan = document.getElementById('atv-tipo').value, area = document.getElementById('atv-area').value, prio = document.getElementById('atv-prioridade').value;
   if (!atvEq) return falha('Escolha o equipamento.');
   if (!hor) return falha('Informe o horímetro.');
   if (!tipoMan) return falha('Escolha o tipo de manutenção.');
   if (!area) return falha('Escolha a área (elétrica, hidráulica…).');
   if (!titulo) return falha('Escolha o problema / serviço, ou escreva em "Outro".');
   if (!atvParado) return falha('Marque se o equipamento está parado.');
+  if (!prio) return falha('Escolha a prioridade.');
   const info = atvProblemasDe(atvEq);
   if (atvParado === 'sim' && !info.parada && !local) return falha('Escolha onde o equipamento está parado.');
   if (atvTodas().some(function(a){ return a.eq === atvEq; })) return falha('Você já tem uma atividade aberta neste equipamento.');
@@ -2980,11 +2982,11 @@ document.getElementById('atv-iniciar').onclick = async function(){
   const id = agora.toString(36) + Math.random().toString(36).slice(2, 7);
   atvPausarOutras(lista, id);
   const tarefas = [{ d: titulo, problema: false, feito: true, segs: [{ i: agora, f: 0 }] }].concat(info.problemas.map(function(t){ return { d: t, problema: true, feito: false, segs: [] }; }));
-  lista.unshift({ id: id, eq: eq, titulo: titulo, tipoMan: tipoMan, area: area, parado: parado, local: local, horIni: hor, inicio: agora, cur: 0, tarefas: tarefas, pausas: [] });
+  lista.unshift({ id: id, eq: eq, titulo: titulo, tipoMan: tipoMan, area: area, prio: prio, parado: parado, local: local, horIni: hor, inicio: agora, cur: 0, tarefas: tarefas, pausas: [] });
   atvSalvar(lista); atvFecharForm(); atvDesenhar();
   // equipamento parado que ainda não está em Parada: abre a parada agora
   if (parado && !info.parada) {
-    const r = await enviarOuEnfileirar('manutencao', { equipamento: eq, local: local, motivo: titulo, mecanicoNome: tmpUsuario(), mecanicoMatricula: '', horimetro: hor, paradaEm: new Date(agora).toISOString(), situacao: 'Em manutenção', observacao: 'Aberta pela atividade do mecânico' });
+    const r = await enviarOuEnfileirar('manutencao', { equipamento: eq, local: local, motivo: titulo, mecanicoNome: tmpUsuario(), mecanicoMatricula: '', horimetro: hor, paradaEm: new Date(agora).toISOString(), situacao: 'Em manutenção', observacao: 'Aberta pela atividade do mecânico', prioridade: prio });
     if (!r.ok) mostrarToastMsg('⚠️ Atividade iniciada, mas a parada não foi aberta: ' + r.erro);
     else if (r.online) mntCarregarAbertas();
   }
