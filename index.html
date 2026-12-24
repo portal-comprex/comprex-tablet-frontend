@@ -259,7 +259,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v59 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao">Comprex Tablet · v60 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -569,6 +569,7 @@
       <div class="progresso-wrap" style="margin-top:12px"><div class="progresso-fill" id="rev-progresso" style="width:0%"></div></div>
       <div class="chk-cab" id="rev-cab" style="display:none"><span id="rev-cab-tit">📋 Itens</span><span class="chk-cont" id="rev-cont">0/0</span></div>
       <div id="rev-itens"><div style="font-size:13px;color:var(--cinza);padding:10px 2px">Escolha o equipamento para ver o plano de revisão.</div></div>
+      <div id="rev-extra"></div>
       <div id="rev-imp"></div>
       <div class="card" style="margin-top:14px">
         <h2>📷 Fotos da revisão</h2>
@@ -775,7 +776,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v59 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v60 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <div id="marca-overlay">
@@ -2684,9 +2685,88 @@ function revRenderRevs(){
   }; });
   revRenderItens();
 }
+/* ===== Revisão preventiva: amostras de óleo, lubrificação, material rodante e conclusão =====
+   Entram junto das respostas da revisão. Os três primeiros blocos só aparecem em escavadeiras. */
+const REVX_AMOSTRAS = ['Óleo do motor', 'Óleo do sistema hidráulico', 'Óleo do comando final direito', 'Óleo do comando final esquerdo', 'Óleo do redutor de giro'];
+const REVX_PONTOS = ['Pinos da base e da haste dos cilindros da lança', 'Pinos da lança', 'Pinos da base e da haste do cilindro do braço', 'Pinos do braço',
+  'Pinos do cilindro e dos links da caçamba', 'Pinos da ferramenta de trabalho', 'Rolamento e mesa de giro', 'Dobradiças da porta da cabine', 'Rotator e cilindros da garra'];
+const REVX_RODANTE = ['Sapatas (altura da garra)', 'Elos', 'Buchas e pinos da esteira', 'Roletes inferiores', 'Roletes superiores', 'Roda guia', 'Roda motriz', 'Tensão da esteira (folga)'];
+let revx = {};
+function revxEscavadeira(){
+  const f = inspFrotas().find(function(x){ return x.nome === revEq; }) || {};
+  const texto = chkNorm(f.descricao || '');
+  return texto.indexOf('escavadeira') >= 0 && texto.indexOf('retro') === -1;
+}
+function revxBotoes(chave, opcoes){
+  return '<div class="item-opcoes">' + opcoes.map(function(o){ return '<button type="button" class="opt' + (revx[chave] && revx[chave].v === o[0] ? ' sel-' + o[1] : '') + '" data-x="' + chave + '" data-v="' + o[0] + '" data-s="' + o[1] + '">' + o[0] + '</button>'; }).join('') + '</div>';
+}
+function revxBloco(titulo, prefixo, nomes, opcoes, todos){
+  return '<div class="chk-divisor"><span>' + titulo + '</span></div>' +
+    (todos ? '<button type="button" class="insp-tipo" data-todos="' + prefixo + '" style="margin-bottom:8px">✔ ' + todos + '</button>' : '') +
+    nomes.map(function(n, i){ return '<div class="item-check' + (revx[prefixo + i] ? ' respondido' : '') + '"><div class="item-titulo"><span>' + n + '</span></div>' + revxBotoes(prefixo + i, opcoes) + '</div>'; }).join('');
+}
+const REVX_OP_AMOSTRA = [['Coletada', 'ok'], ['Não coletada', 'at'], ['Não se aplica', 'na']];
+const REVX_OP_PONTO = [['Lubrificado', 'ok'], ['Com problema', 'ru'], ['Não se aplica', 'na']];
+const REVX_OP_RODANTE = [['Bom', 'ok'], ['Monitorar', 'at'], ['Trocar', 'ru'], ['Não se aplica', 'na']];
+const REVX_OP_CONCLUSAO = [['Apto', 'ok'], ['Inapto', 'ru']];
+function revExtraDesenhar(){
+  const box = document.getElementById('rev-extra');
+  if (!revRev) { box.innerHTML = ''; return; }
+  const med = function(i, lado, rotulo){ return '<input type="text" class="insp-obs" inputmode="decimal" data-med="' + i + lado + '" value="' + mntEsc(revx['med' + i + lado] || '') + '" placeholder="' + rotulo + ' (mm)" autocomplete="off">'; };
+  box.innerHTML = (revxEscavadeira() ?
+      revxBloco('🛢 Coleta de amostras de óleo', 'am', REVX_AMOSTRAS, REVX_OP_AMOSTRA, 'Marcar todas como coletadas') +
+      revxBloco('🧴 Pontos de lubrificação', 'lub', REVX_PONTOS, REVX_OP_PONTO, 'Marcar todos como lubrificados') +
+      '<div class="chk-divisor"><span>🔩 Material rodante — medição</span></div>' +
+      REVX_RODANTE.map(function(n, i){ return '<div class="item-check' + (revx['rod' + i] ? ' respondido' : '') + '"><div class="item-titulo"><span>' + n + '</span></div>' + revxBotoes('rod' + i, REVX_OP_RODANTE) +
+        '<div style="display:flex;gap:8px;margin-top:8px">' + med(i, 'e', 'Lado esquerdo') + med(i, 'd', 'Lado direito') + '</div></div>'; }).join('')
+    : '') +
+    '<div class="chk-divisor"><span>✅ Conclusão da revisão</span></div>' +
+    '<div class="item-check' + (revx.fim ? ' respondido' : '') + '"><div class="item-titulo"><span>O equipamento está apto para operar?</span></div>' + revxBotoes('fim', REVX_OP_CONCLUSAO) +
+    '<div style="font-size:12px;color:var(--cinza);font-weight:600;margin:6px 0">Item irregular deve ser corrigido antes de liberar o equipamento.</div>' +
+    '<input type="text" class="insp-obs" id="revx-obs" maxlength="300" placeholder="Observação (obrigatória se estiver inapto)" value="' + mntEsc(revx.obs || '') + '" autocomplete="off"></div>';
+  box.querySelectorAll('[data-x]').forEach(function(b){ b.onclick = function(){ revx[b.dataset.x] = { v: b.dataset.v, s: b.dataset.s }; revExtraDesenhar(); revValidar(); }; });
+  box.querySelectorAll('[data-todos]').forEach(function(b){ b.onclick = function(){
+    const am = b.dataset.todos === 'am';
+    (am ? REVX_AMOSTRAS : REVX_PONTOS).forEach(function(_, i){ if (!revx[b.dataset.todos + i]) revx[b.dataset.todos + i] = { v: am ? 'Coletada' : 'Lubrificado', s: 'ok' }; });
+    revExtraDesenhar(); revValidar();
+  }; });
+  box.querySelectorAll('[data-med]').forEach(function(i){ i.oninput = function(){ revx['med' + i.dataset.med] = i.value.trim(); }; });
+  const obs = document.getElementById('revx-obs'); if (obs) obs.oninput = function(){ revx.obs = obs.value; revValidar(); };
+}
+function revExtraNova(){ revx = {}; revExtraDesenhar(); }
+/** Texto do que ainda falta, ou vazio. */
+function revExtraFalta(){
+  if (!revRev) return '';
+  const conta = function(p, l){ return l.filter(function(_, i){ return !revx[p + i]; }).length; };
+  if (revxEscavadeira()) {
+    let n = conta('am', REVX_AMOSTRAS); if (n) return 'Faltam ' + n + ' amostra(s) de óleo.';
+    n = conta('lub', REVX_PONTOS); if (n) return 'Faltam ' + n + ' ponto(s) de lubrificação.';
+    n = conta('rod', REVX_RODANTE); if (n) return 'Faltam ' + n + ' item(ns) do material rodante.';
+  }
+  if (!revx.fim) return 'Marque se o equipamento está apto ou inapto.';
+  if (revx.fim.v === 'Inapto' && !String(revx.obs || '').trim()) return 'Explique por que o equipamento está inapto.';
+  return '';
+}
+function revExtraRespostas(){
+  const out = [];
+  const juntar = function(secao, p, lista){ lista.forEach(function(n, i){ const r = revx[p + i]; if (r) out.push({ item: secao + ' — ' + n, valor: r.v, sev: r.s, obs: '' }); }); };
+  if (revxEscavadeira()) {
+    juntar('AMOSTRA', 'am', REVX_AMOSTRAS);
+    juntar('LUBRIFICAÇÃO', 'lub', REVX_PONTOS);
+    REVX_RODANTE.forEach(function(n, i){
+      const r = revx['rod' + i]; if (!r) return;
+      const e = revx['med' + i + 'e'], d = revx['med' + i + 'd'];
+      out.push({ item: 'MATERIAL RODANTE — ' + n, valor: r.v, sev: r.s, obs: [e ? 'Esq: ' + e + ' mm' : '', d ? 'Dir: ' + d + ' mm' : ''].filter(Boolean).join(' · ') });
+    });
+  }
+  if (revx.fim) out.push({ item: 'CONCLUSÃO — equipamento apto para operar?', valor: revx.fim.v, sev: revx.fim.s, obs: String(revx.obs || '').trim() });
+  return out;
+}
+
 function revRenderItens(){
   const cont = document.getElementById('rev-itens'), cab = document.getElementById('rev-cab');
   document.getElementById('rev-nota').textContent = revRev && revRev.nota ? revRev.nota : '';
+  revExtraNova();
   if (!revRev) {
     cab.style.display = 'none'; document.getElementById('rev-imp').innerHTML = '';
     cont.innerHTML = '<div style="font-size:13px;color:var(--cinza);padding:10px 2px">' + (revEq ? (revPlano ? 'Escolha a revisão (horas) para ver os itens.' : '') : 'Escolha o equipamento para ver o plano de revisão.') + '</div>';
@@ -2730,11 +2810,12 @@ function revValidar(){
   else if (!hor) msg = 'Informe o horímetro.';
   else if (n < total) msg = 'Responda todos os itens (' + n + '/' + total + ').';
   else if (nImpOk < nImp) msg = 'Responda a inspeção do implemento (' + nImpOk + '/' + nImp + ').';
+  else if (revExtraFalta()) msg = revExtraFalta();
   else if (!revtDaTela()) msg = 'Toque em "Iniciar revisão" para contar o tempo.';
   else if (!assTem('rev')) msg = 'Assine no quadro abaixo para finalizar.';
   else msg = 'Tudo pronto — pode finalizar a revisão.';
   document.getElementById('rev-aviso').textContent = msg;
-  const ok = !!(revEq && revPlano && revRev && hor && total > 0 && n === total && nImpOk === nImp && assTem('rev') && revtDaTela());
+  const ok = !!(revEq && revPlano && revRev && hor && total > 0 && n === total && nImpOk === nImp && assTem('rev') && revtDaTela() && !revExtraFalta());
   document.getElementById('rev-enviar').disabled = !ok;
   return ok;
 }
@@ -3286,6 +3367,8 @@ document.getElementById('rev-enviar').onclick = async function(){
       payload.respostas.push({ item: 'IMPLEMENTO ' + revImp.cod + ' (' + revImpTipo + ') — ' + t, valor: revImpResp[i].valor, sev: revImpResp[i].sev, obs: document.getElementById('revimp-obs-' + i).value.trim() });
     });
   }
+  revExtraRespostas().forEach(function(x){ payload.respostas.push(x); });
+  if (revx.fim && revx.fim.v === 'Apto' && payload.respostas.some(function(x){ return x.sev === 'ru'; }) && !confirm('Há item irregular ou para trocar. Ele deve ser corrigido antes de liberar. Confirma que o equipamento está APTO?')) return;
   payload.fotos = revFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; });
   payload.tempo = revtResumo();
   const btn = this; btn.disabled = true; btn.textContent = 'Enviando…';
