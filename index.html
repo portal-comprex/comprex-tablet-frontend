@@ -214,7 +214,32 @@
   #marca-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:6px}
   #marca-canvas{max-width:100%;max-height:100%;touch-action:none}
 </style>
-</head>
+<style id="rel-estilo">
+#relatorio{display:none;position:fixed;inset:0;overflow:auto;background:#fff;color:#111;z-index:250;padding:14px;font-family:Arial,Helvetica,sans-serif;font-size:12.5px}
+#relatorio h1{font-size:19px;margin:0}
+#relatorio h2{font-size:13px;text-transform:uppercase;border-bottom:2px solid #1f3a4d;padding-bottom:3px;margin:16px 0 8px}
+#relatorio .rel-topo{display:flex;justify-content:space-between;gap:10px;border-bottom:3px solid #1f3a4d;padding-bottom:8px}
+#relatorio .rel-dados{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin-top:10px}
+#relatorio table{width:100%;border-collapse:collapse}
+#relatorio th,#relatorio td{border:1px solid #bbb;padding:4px 6px;text-align:left}
+#relatorio td.ru{font-weight:700;color:#b42318}
+#relatorio td.at{font-weight:700;color:#8a6300}
+#relatorio .rel-fotos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#relatorio figure{margin:0;break-inside:avoid}
+#relatorio figure img{width:100%;border:1px solid #bbb}
+#relatorio .rel-assinaturas{display:grid;grid-template-columns:1fr 1fr;gap:24px;break-inside:avoid}
+#relatorio .rel-ass{text-align:center}
+#relatorio .rel-ass img{width:100%;max-height:110px;object-fit:contain}
+#relatorio .linha{border-top:1px solid #111;padding-top:4px}
+#relatorio .rel-rodape{margin-top:18px;text-align:center;font-size:10.5px;color:#666}
+#relatorio .rel-botoes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#relatorio .rel-botoes button{padding:11px 16px;border-radius:10px;border:1.5px solid #1f3a4d;background:#fff;font-weight:800;cursor:pointer}
+@media print{
+  body.com-relatorio > *:not(#relatorio){display:none !important}
+  body.com-relatorio #relatorio{position:static;overflow:visible;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #relatorio .rel-botoes{display:none !important}
+}
+</style></head>
 <body>
 
 <!-- ================= LOGIN ================= -->
@@ -234,7 +259,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v58 · 23/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao">Comprex Tablet · v59 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -289,6 +314,10 @@
         </div>
         <input type="hidden" id="chk-data">
       </div>
+      <div id="lib-impl-box" style="display:none;margin-bottom:10px">
+        <div id="lib-impl-lista"></div>
+        <select id="lib-impl-add" style="width:100%;padding:11px;border:1.5px solid var(--linha);border-radius:10px;background:#fff;font-weight:700"></select>
+      </div>
       <div class="progresso-wrap"><div class="progresso-fill" id="chk-progresso" style="width:0%"></div></div>
       <div class="chk-passos" id="chk-passos" style="display:none">
         <button type="button" class="chk-passo ativo" id="chk-passo-eq"><span class="n">1</span><span class="t">EQUIPAMENTO</span><span class="c" id="chk-passo-eq-c">0/0</span></button>
@@ -321,6 +350,12 @@
         <button type="button" class="btn-sec-voltar" id="chk-voltar">← Voltar ao equipamento</button>
       </div>
       <div id="chk-final">
+      <div id="lib-fotos-box" class="card" style="display:none;margin-top:14px">
+        <h2>📷 Fotos da saída</h2>
+        <div id="lib-fotos"></div>
+        <label class="pd-add-btn" style="display:block;text-align:center">+ Adicionar fotos<input type="file" id="lib-fotos-input" accept="image/*" multiple style="display:none"></label>
+        <div style="font-size:12px;color:var(--cinza);font-weight:600">Até 15 fotos. Toque na foto para marcar ou escrever nela.</div>
+      </div>
       <div class="ass-box" id="ass-chk"></div>
       <div id="lib-motorista-box" style="display:none">
         <div class="campo" style="margin-top:12px"><label>Nome do motorista que vai transportar</label><input type="text" id="lib-motorista" autocomplete="off" placeholder="Nome completo"></div>
@@ -330,6 +365,7 @@
       <button class="btn-primario" id="chk-enviar" style="margin-top:6px" disabled>Finalizar inspeção</button>
       <div class="erro-msg" id="chk-erro"></div>
       <div class="ok-msg" id="chk-ok"></div>
+      <button type="button" class="btn-primario" id="lib-rel-btn" style="display:none;margin-top:8px">🖨 Imprimir / salvar relatório</button>
       </div>
     </div>
     <!-- -------- PARTE DIÁRIA -------- -->
@@ -739,7 +775,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v58 · 23/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v59 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <div id="marca-overlay">
@@ -747,6 +783,7 @@
     <button type="button" data-ferr="caneta" class="sel">✏️ Caneta</button>
     <button type="button" data-ferr="circulo">⭕ Círculo</button>
     <button type="button" data-ferr="seta">➡️ Seta</button>
+    <button type="button" data-ferr="texto">🔤 Texto</button>
     <button type="button" class="cor sel" data-cor="#ff2d20" style="background:#ff2d20" aria-label="Vermelho"></button>
     <button type="button" class="cor" data-cor="#ffd60a" style="background:#ffd60a" aria-label="Amarelo"></button>
     <button type="button" class="cor" data-cor="#1e6bff" style="background:#1e6bff" aria-label="Azul"></button>
@@ -759,6 +796,10 @@
   </div>
 </div>
 
+<div id="relatorio">
+  <div class="rel-botoes"><button type="button" id="rel-imprimir">🖨 Imprimir / salvar em PDF</button><button type="button" id="rel-salvar">💾 Salvar arquivo</button><button type="button" id="rel-fechar">✕ Fechar</button></div>
+  <div id="rel-corpo"></div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -1111,6 +1152,14 @@ function chkMostrarPasso(passo, rolar){
   document.getElementById('chk-final').style.display = (!temImpl || chkPasso === 'impl') ? '' : 'none';
   document.getElementById('chk-passo-eq').classList.toggle('ativo', chkPasso === 'eq');
   document.getElementById('chk-passo-impl').classList.toggle('ativo', chkPasso === 'impl');
+  if (chkModo === 'liberacao') {
+    ['chk-passos', 'chk-proximo', 'chk-voltar'].forEach(function(i){ document.getElementById(i).style.display = 'none'; });
+    document.getElementById('chk-bloco-eq').style.display = '';
+    document.getElementById('chk-bloco-impl').style.display = temImpl ? '' : 'none';
+    document.getElementById('chk-final').style.display = '';
+    return;
+  }
+  document.getElementById('chk-voltar').style.display = '';
   if (rolar) document.getElementById('chk-passos').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 document.getElementById('chk-passo-eq').addEventListener('click', function(){ chkMostrarPasso('eq', true); });
@@ -1170,12 +1219,14 @@ function chkResolverContexto(){
   if (info) {
     // implementos ligados a este equipamento: pelo ItemVinculado dele OU pelo ItemVinculado do implemento (apontando de volta)
     const cods = String(info.itemVinculado || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean);
+    if (chkModo === 'liberacao') libImplAvulsos.forEach(function(k){ if (cods.indexOf(k) === -1) cods.push(k); });
     Object.keys(frota).forEach(function(k){
       if (frota[k].tipoItem !== 'implemento' || cods.indexOf(k) >= 0) return;
       const ap = String(frota[k].itemVinculado || '').split(/[,;\/]/).map(function(x){ return x.trim().toUpperCase(); });
       if (ap.indexOf(String(cod).toUpperCase()) >= 0) cods.push(k);
     });
     const ligados = cods.filter(function(c){ return frota[c] && frota[c].tipoItem === 'implemento'; });
+    ctx.implCods = ligados;
     if (ligados.length > 1) ctx.impl = chkJuntarImplementos(ligados, frota);
     for (let k = 0; k < cods.length && !ctx.impl && ligados.length < 2; k++) {
       const inf = frota[cods[k]];
@@ -1294,6 +1345,7 @@ function renderizarItensChecklist(){
     document.getElementById('chk-itens-impl').innerHTML = '';
   }
   chkMostrarPasso('eq', false);
+  libPreencherImplementos();
   atualizarProgressoChecklist();
 }
 function atualizarCampoExtraData(prefixo, valorSelecionado){
@@ -1455,6 +1507,7 @@ function atualizarFotoEquipamento(elFotoId, selectId, nomeEquip){
 function atualizarFotoEquipamentoChecklist(nomeEquip){ atualizarFotoEquipamento('chk-equip-foto', 'chk-equipamento', nomeEquip); }
 function atualizarFotoEquipamentoParteDiaria(nomeEquip){ atualizarFotoEquipamento('pd-equip-foto', 'pd-equipamento', nomeEquip); }
 document.getElementById('chk-equipamento').addEventListener('change', function(){
+  libImplAvulsos = [];
   renderizarItensChecklist();
   atualizarFotoEquipamentoChecklist(this.value);
   if (chkModo === 'diario') salvarMeuUltimoEquipamento(this.value);
@@ -1468,7 +1521,7 @@ document.getElementById('lib-motorista').addEventListener('input', atualizarVali
 function chkGuardarRascunho(){
   const v = function(id){ const e = document.getElementById(id); return e ? e.value : ''; };
   return { eq: v('chk-equipamento'), hor: v('chk-horimetro'), local: v('chk-local'), obs: v('chk-observacao'), obsImpl: v('chk-observacao-impl'),
-    extra: v('chk-eq-extra'), extraImpl: v('chk-impl-extra'), motorista: v('lib-motorista'),
+    extra: v('chk-eq-extra'), extraImpl: v('chk-impl-extra'), motorista: v('lib-motorista'), fotos: libFotos.slice(), avulsos: libImplAvulsos.slice(),
     resp: Object.assign({}, chkRespostas), respImpl: Object.assign({}, chkRespostasImpl) };
 }
 function chkRestaurarRascunho(r){
@@ -1476,6 +1529,8 @@ function chkRestaurarRascunho(r){
   if (!r || !r.eq) return;
   const sel = document.getElementById('chk-equipamento');
   sel.value = r.eq; sel.dispatchEvent(new Event('change'));
+  libFotos = (r.fotos || []).slice(); fotosRender('lib-fotos', libFotos);
+  if ((r.avulsos || []).length) { libImplAvulsos = r.avulsos.slice(); renderizarItensChecklist(); }
   document.getElementById('chk-horimetro').value = r.hor;
   if (!document.getElementById('chk-local').disabled) document.getElementById('chk-local').value = r.local;
   document.getElementById('chk-observacao').value = r.obs;
@@ -1500,6 +1555,8 @@ function chkDefinirModo(modo){
   const lib = modo === 'liberacao';
   document.getElementById('lib-faixa').style.display = lib ? '' : 'none';
   document.getElementById('lib-motorista-box').style.display = lib ? '' : 'none';
+  document.getElementById('lib-fotos-box').style.display = lib ? '' : 'none';
+  document.getElementById('lib-rel-btn').style.display = 'none';
   document.getElementById('chk-enviar').textContent = lib ? 'Finalizar saída' : 'Finalizar inspeção';
   document.getElementById('chk-erro').style.display = 'none';
   document.getElementById('chk-ok').style.display = 'none';
@@ -1533,6 +1590,7 @@ function limparFormularioChecklist(){
   if (ASS.chk) ASS.chk.limpar();
   if (ASS.libMot) ASS.libMot.limpar();
   document.getElementById('lib-motorista').value = '';
+  libFotos = []; libImplAvulsos = []; fotosRender('lib-fotos', libFotos);
   renderizarItensChecklist();
 }
 document.getElementById('chk-enviar').onclick = async function(){
@@ -1585,13 +1643,18 @@ document.getElementById('chk-enviar').onclick = async function(){
     detalhes.tipo = 'liberacao';
     detalhes.motorista = document.getElementById('lib-motorista').value.trim();
     detalhes.assinaturaMotorista = ASS.libMot.png();
+    detalhes.fotos = libFotos.map(function(f){ return { dados: f.dados, legenda: f.legenda.trim() }; });
+    const relatorio = libMontarRelatorio(detalhes, detalhes.fotos);
     const r = await enviarOuEnfileirar('checklist/detalhes', detalhes);
     btn.textContent = 'Finalizar saída';
     if (r.ok) {
       okEl.textContent = r.online ? '✅ Checklist de Saída enviado com sucesso!' : '💾 Sem internet — checklist de saída salvo no tablet e será enviada automaticamente quando a conexão voltar.';
+      const semFotos = r.online && detalhes.fotos.length && (!r.dados || r.dados.fotos !== detalhes.fotos.length);
+      if (semFotos) okEl.textContent += ' ⚠ Atenção: o servidor não confirmou as fotos. Salve o relatório e avise o planejamento.';
       okEl.style.display = 'block';
       limparFormularioChecklist();
-      setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
+      libRelatorio = relatorio; document.getElementById('lib-rel-btn').style.display = ''; libAbrirRelatorio();
+      setTimeout(function(){ okEl.style.display = 'none'; }, semFotos ? 25000 : 6000);
     } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
     return;
   }
@@ -3048,6 +3111,68 @@ function revtResumo(){
     pausas: r.pausas.map(function(p){ return { motivo: p.m, detalhe: p.det, ms: (p.f || agora) - p.i }; }) };
 }
 
+/* ===== Checklist de Saída: fotos, implemento que vai junto e relatório para imprimir ===== */
+let libFotos = [], libImplAvulsos = [], libRelatorio = '';
+fotosLigarEntrada('lib-fotos-input', 'lib-fotos', function(){ return libFotos; });
+function libPreencherImplementos(){
+  const sel = document.getElementById('lib-impl-add'), cod = document.getElementById('chk-equipamento').value;
+  const frota = (chkPerfis && chkPerfis.frota) || {};
+  const jaTem = (chkCtx && chkCtx.implCods) || [];
+  const livres = Object.keys(frota).filter(function(k){ return frota[k].tipoItem === 'implemento' && jaTem.indexOf(k) === -1; }).sort(function(a, b){ return a.localeCompare(b, 'pt-BR', { numeric: true }); });
+  sel.innerHTML = '<option value="">➕ Adicionar implemento que vai junto…</option>' + livres.map(function(k){ return '<option value="' + mntEsc(k) + '">' + mntEsc(k + (frota[k].descricao ? ' — ' + frota[k].descricao : '')) + '</option>'; }).join('');
+  document.getElementById('lib-impl-box').style.display = (chkModo === 'liberacao' && cod) ? '' : 'none';
+  document.getElementById('lib-impl-lista').innerHTML = libImplAvulsos.map(function(k){ return '<button type="button" class="insp-tipo" data-tirar="' + mntEsc(k) + '" style="margin:0 6px 6px 0">' + mntEsc(k) + ' ✕</button>'; }).join('');
+  document.querySelectorAll('#lib-impl-lista [data-tirar]').forEach(function(b){ b.onclick = function(){ libMudarImplementos(libImplAvulsos.filter(function(k){ return k !== b.dataset.tirar; }), false); }; });
+}
+// troca os implementos sem perder as respostas já marcadas (ao tirar um, as do implemento são refeitas)
+function libMudarImplementos(nova, acrescentando){
+  const eq = Object.assign({}, chkRespostas), impl = acrescentando ? Object.assign({}, chkRespostasImpl) : {};
+  libImplAvulsos = nova;
+  renderizarItensChecklist();
+  [['eq', eq, chkRespostas], ['impl', impl, chkRespostasImpl]].forEach(function(g){
+    Object.keys(g[1]).forEach(function(i){
+      const item = document.getElementById('chk-' + g[0] + '-item-' + i); if (!item) return;
+      g[2][i] = g[1][i]; item.classList.add('respondido');
+      item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b.dataset.valor === g[1][i].valor ? ' sel-' + g[1][i].severidade : ''); });
+    });
+  });
+  atualizarProgressoChecklist();
+}
+document.getElementById('lib-impl-add').onchange = function(){ if (this.value) libMudarImplementos(libImplAvulsos.concat(this.value), true); };
+
+function libMontarRelatorio(d, fotos){
+  const e = mntEsc, sessao = sessaoAtual(), agora = new Date();
+  const frota = (chkPerfis && chkPerfis.frota) || {}, inf = frota[d.equipamento] || {};
+  const tabela = function(l){
+    if (!l || !l.length) return '<p>Nenhum item respondido.</p>';
+    return '<table><thead><tr><th>#</th><th>Item</th><th>Resposta</th></tr></thead><tbody>' + l.map(function(r, i){ return '<tr><td>' + (i + 1) + '</td><td>' + e(r.item) + '</td><td class="' + (r.sev === 'ru' ? 'ru' : r.sev === 'at' ? 'at' : '') + '">' + e(r.valor) + '</td></tr>'; }).join('') + '</tbody></table>';
+  };
+  const assinatura = function(img, nome, papel){ return '<div class="rel-ass"><img src="' + img + '" alt="Assinatura"><div class="linha">' + e(nome) + '<br><small>' + papel + '</small></div></div>'; };
+  return '<div class="rel-topo"><div><h1>Checklist de Saída</h1><div>Comprex — Portal de Manutenção</div></div><div>' + agora.toLocaleDateString('pt-BR') + ' ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '</div></div>' +
+    '<div class="rel-dados"><div><b>Equipamento:</b> ' + e(d.equipamento) + (inf.descricao ? ' — ' + e(inf.descricao) : '') + '</div><div><b>Horímetro:</b> ' + e(d.horimetro) + '</div><div><b>Local:</b> ' + e(d.local) + '</div><div><b>Implemento:</b> ' + e(d.implemento || '—') + '</div><div><b>Mecânico:</b> ' + e(sessao ? sessao.nome : '') + '</div><div><b>Motorista:</b> ' + e(d.motorista) + '</div></div>' +
+    '<h2>Itens do equipamento</h2>' + tabela(d.respostas) + (d.observacao ? '<p><b>Observação:</b> ' + e(d.observacao) + '</p>' : '') +
+    (d.implemento ? '<h2>Itens do implemento (' + e(d.implemento) + ')</h2>' + tabela(d.respostasImplemento) + (d.observacaoImplemento ? '<p><b>Observação:</b> ' + e(d.observacaoImplemento) + '</p>' : '') : '') +
+    (fotos.length ? '<h2>Fotos</h2><div class="rel-fotos">' + fotos.map(function(f, i){ return '<figure><img src="' + f.dados + '" alt="Foto ' + (i + 1) + '"><figcaption>Foto ' + (i + 1) + (f.legenda ? ' — ' + e(f.legenda) : '') + '</figcaption></figure>'; }).join('') + '</div>' : '') +
+    '<h2>Assinaturas</h2><div class="rel-assinaturas">' + assinatura(d.assinatura, sessao ? sessao.nome : '', 'Mecânico') + assinatura(d.assinaturaMotorista, d.motorista, 'Motorista') + '</div>' +
+    '<div class="rel-rodape">© 2026 Comprex. Todos os direitos reservados.</div>';
+}
+function libAbrirRelatorio(){
+  if (!libRelatorio) return;
+  document.getElementById('rel-corpo').innerHTML = libRelatorio;
+  document.getElementById('relatorio').style.display = 'block';
+  document.body.classList.add('com-relatorio');
+}
+document.getElementById('lib-rel-btn').onclick = libAbrirRelatorio;
+document.getElementById('rel-fechar').onclick = function(){ document.getElementById('relatorio').style.display = 'none'; document.body.classList.remove('com-relatorio'); };
+document.getElementById('rel-imprimir').onclick = function(){ window.print(); };
+document.getElementById('rel-salvar').onclick = function(){
+  const eq = (/Equipamento:<\/b> ([^<—]+)/.exec(libRelatorio) || [])[1] || 'equipamento';
+  const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Checklist de Saída ' + eq.trim() + '</title><style>' + document.getElementById('rel-estilo').textContent + '</style></head><body><div id="relatorio" style="display:block;position:static">' + libRelatorio + '</div></body></html>';
+  const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const a = document.createElement('a'); a.href = url; a.download = 'checklist-saida-' + eq.trim() + '-' + new Date().toISOString().slice(0, 10) + '.html';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+};
+
 /* ===== Fotos da revisão preventiva, com marcações ===== */
 const REV_MAX_FOTOS = 15;
 let revFotos = []; // { orig, dados (com marcações), tracos, legenda }
@@ -3085,6 +3210,14 @@ function marcaDesenhar(){
   cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.lineWidth = Math.max(4, Math.max(marcaCv.width, marcaCv.height) / 160);
   marca.tracos.concat(marca.atual ? [marca.atual] : []).forEach(function(t){
     const a = t.p[0], b = t.p[t.p.length - 1];
+    if (t.ferr === 'texto') {
+      const tam = Math.max(22, Math.round(marcaCv.width / 26));
+      cx.font = 'bold ' + tam + 'px Arial'; cx.textBaseline = 'middle';
+      const larg = cx.measureText(t.txt).width, x = Math.max(0, Math.min(a.x, marcaCv.width - larg - tam * 0.6)), y = a.y;
+      cx.fillStyle = 'rgba(0,0,0,.65)'; cx.fillRect(x, y - tam * 0.75, larg + tam * 0.6, tam * 1.5);
+      cx.fillStyle = t.cor; cx.fillText(t.txt, x + tam * 0.3, y);
+      return;
+    }
     cx.strokeStyle = t.cor; cx.beginPath();
     if (t.ferr === 'circulo') {
       cx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(b.x - a.x) / 2, Math.abs(b.y - a.y) / 2, 0, 0, Math.PI * 2);
@@ -3111,7 +3244,7 @@ function marcaAbrir(lista, k, redesenhar){
 }
 function marcaFechar(){ marca = null; document.getElementById('marca-overlay').style.display = 'none'; }
 function marcaPos(e){ const r = marcaCv.getBoundingClientRect(); return { x: (e.clientX - r.left) * marcaCv.width / r.width, y: (e.clientY - r.top) * marcaCv.height / r.height }; }
-marcaCv.addEventListener('pointerdown', function(e){ if (!marca) return; e.preventDefault(); try { marcaCv.setPointerCapture(e.pointerId); } catch (x) {} marca.atual = { ferr: marcaFerr, cor: marcaCor, p: [marcaPos(e)] }; });
+marcaCv.addEventListener('pointerdown', function(e){ if (!marca) return; e.preventDefault(); if (marcaFerr === 'texto') { const pos = marcaPos(e), escrito = prompt('Escreva o texto da foto:'); if (marca && escrito && escrito.trim()) { marca.tracos.push({ ferr: 'texto', cor: marcaCor, p: [pos], txt: escrito.trim().slice(0, 60) }); marcaDesenhar(); } return; } try { marcaCv.setPointerCapture(e.pointerId); } catch (x) {} marca.atual = { ferr: marcaFerr, cor: marcaCor, p: [marcaPos(e)] }; });
 marcaCv.addEventListener('pointermove', function(e){ if (!marca || !marca.atual) return; e.preventDefault(); marca.atual.p.push(marcaPos(e)); marcaDesenhar(); });
 ['pointerup', 'pointercancel'].forEach(function(ev){ marcaCv.addEventListener(ev, function(){ if (!marca || !marca.atual) return; if (marca.atual.p.length > 1) marca.tracos.push(marca.atual); marca.atual = null; marcaDesenhar(); }); });
 document.querySelectorAll('#marca-overlay [data-ferr]').forEach(function(b){ b.onclick = function(){ marcaFerr = b.dataset.ferr; document.querySelectorAll('#marca-overlay [data-ferr]').forEach(function(x){ x.classList.toggle('sel', x === b); }); }; });
