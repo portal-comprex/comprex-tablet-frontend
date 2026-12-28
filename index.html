@@ -259,7 +259,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v61 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao">Comprex Tablet · v62 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -776,7 +776,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v61 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v62 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <div id="marca-overlay">
@@ -1210,13 +1210,32 @@ function chkPerfilImplemento(inf, frota){
   Object.keys(frota).forEach(function(k){ if (frota[k].tipoItem !== 'implemento') { const p = chkAcharPerfil(frota[k]); if (p) deMaquina[p.nome] = true; } });
   return chkAcharPerfil(inf, deMaquina);
 }
+/* Lista base: o checklist antigo (mais o óleo do motor) vale para toda máquina; o perfil do modelo só complementa.
+   É o perfil "BASE (TODAS AS MÁQUINAS)" do Portal. Implementos não recebem a base. */
+const CHK_REPETE_BASE = ['ÓLEO DO MOTOR (NÍVEL)', 'NÍVEL DO ÓLEO DO MOTOR', 'ÓLEO HIDRÁULICO (NÍVEL)',
+  'LÍQUIDO DE ARREFECIMENTO (NÍVEL)', 'LÍQUIDO DE ARREFECIMENTO (NÍVEL, A FRIO)', 'LÍQUIDO DE ARREFECIMENTO (A FRIO)',
+  'LÍQUIDO DE ARREFECIMENTO (NÍVEL NO RESERVATÓRIO)', 'NÍVEL DO LÍQUIDO DE ARREFECIMENTO', 'EXTINTOR DE INCÊNDIO', 'AR-CONDICIONADO', 'VIDROS',
+  'AR-CONDICIONADO, LIMPADOR E VIDROS', 'CINTO DE SEGURANÇA', 'CINTO DE SEGURANÇA, VIDROS E ESPELHOS', 'MARTELINHO DE EMERGÊNCIA',
+  'TENSÃO DAS ESTEIRAS', 'PRESSÃO DOS PNEUS', 'PRESSÃO E ESTADO DOS PNEUS', 'PNEUS E CALIBRAGEM', 'PNEUS (CORTES E CALIBRAGEM)',
+  'LIMPEZA GERAL DA CABINE E DO EQUIPAMENTO', 'LIMPEZA GERAL DA MÁQUINA', 'ADESIVOS DE SEGURANÇA', 'FILTRO DE AR',
+  'VAZAMENTOS', 'VAZAMENTOS (ÓLEO, DIESEL, ÁGUA)', 'CILINDROS HIDRÁULICOS (HASTES)', 'CILINDROS HIDRÁULICOS (HASTES E VEDAÇÕES)',
+  'LATARIA, ESCADAS E CORRIMÃOS'].map(chkNorm);
+function chkComBase(perfil){
+  const base = ((chkPerfis && chkPerfis.perfis) || []).find(function(p){ return /^BASE\b/i.test(p.nome); });
+  if (!base) return perfil ? { itens: perfil.itens, extraData: perfil.extraData } : null;
+  const nomes = base.itens.map(function(i){ return chkNorm(i[0]); });
+  const extras = ((perfil && perfil.itens) || []).filter(function(i){ const n = chkNorm(i[0]); return nomes.indexOf(n) < 0 && CHK_REPETE_BASE.indexOf(n) < 0; });
+  return { itens: base.itens.concat(extras), extraData: base.extraData || (perfil && perfil.extraData) || null };
+}
 function chkResolverContexto(){
   const geral = { itens: [], extraData: null }; // não existe mais checklist geral: só por perfil do equipamento
   const cod = document.getElementById('chk-equipamento').value;
   const frota = (chkPerfis && chkPerfis.frota) || {};
   const info = cod ? frota[cod] : null;
   const perfil = chkAcharPerfil(info);
-  const ctx = { eq: { def: perfil ? { itens: perfil.itens, extraData: perfil.extraData } : geral, perfil: perfil ? perfil.nome : '' }, impl: null, semPerfil: !!(cod && !perfil) };
+  const maquina = !!(info && info.tipoItem !== 'implemento');
+  const junto = maquina ? chkComBase(perfil) : (perfil ? { itens: perfil.itens, extraData: perfil.extraData } : null);
+  const ctx = { eq: { def: junto || geral, perfil: perfil ? perfil.nome : (junto ? 'BASE' : '') }, impl: null, semPerfil: !!(cod && !junto) };
   if (info) {
     // implementos ligados a este equipamento: pelo ItemVinculado dele OU pelo ItemVinculado do implemento (apontando de volta)
     const cods = String(info.itemVinculado || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -1613,7 +1632,7 @@ document.getElementById('chk-enviar').onclick = async function(){
     Observacao: document.getElementById('chk-observacao').value.trim()
   };
   const campoExtra = document.getElementById('chk-eq-extra');
-  if (def.extraData && campoExtra && !campoExtra.disabled && campoExtra.value && !ctx.eq.perfil) {
+  if (def.extraData && campoExtra && !campoExtra.disabled && campoExtra.value && (!ctx.eq.perfil || /^EXTINTOR/.test(def.extraData.label))) {
     dadosPorRotulo['DATA DE VALIDADE DO EXTINTOR'] = campoExtra.value + 'T00:00:00Z';
   }
   (def.itens || []).forEach(function(item, i){
