@@ -259,7 +259,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v60 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao">Comprex Tablet · v61 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -776,7 +776,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v60 · 24/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v61 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <div id="marca-overlay">
@@ -3391,8 +3391,9 @@ function manSubsLiberadas(){
   const sessao = sessaoAtual();
   const abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || [];
   const r = [];
-  if (abas.indexOf('manutencao') >= 0) r.push('parada', 'liberacao');
-  if (abas.indexOf('manutencao') >= 0 || abas.indexOf('desmobilizacao') >= 0) r.push('desmobilizacao');
+  if (abas.indexOf('manutencao') >= 0) r.push('parada');
+  if (abas.indexOf('saida') >= 0) r.push('liberacao');
+  if (abas.indexOf('desmobilizacao') >= 0) r.push('desmobilizacao');
   if (abas.indexOf('inspecao') >= 0) r.push('inspecao');
   if (abas.indexOf('revisao') >= 0) r.push('revisao');
   return r;
@@ -3494,7 +3495,7 @@ function abrirAbaChecklist(){
 }
 /* Abas liberadas para este login (definidas no Portal > Login Tablet):
    checklist, partediaria, manutencao. Sem informação, vale Checklist + Parte Diária. */
-const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao', revisao: 'revisao', desmobilizacao: 'desmobilizacao' };
+const ABA_POR_PERMISSAO = { checklist: 'checklist', partediaria: 'partediaria', partedodia: 'partediaria', manutencao: 'manutencao', inspecao: 'inspecao', revisao: 'revisao', desmobilizacao: 'desmobilizacao', saida: 'manutencao-saida' };
 function aplicarAbasDoLogin(){
   const sessao = sessaoAtual();
   let abas = (dadosIniciais && dadosIniciais.abas) || (sessao && sessao.abas) || ['checklist', 'partediaria'];
@@ -3503,7 +3504,7 @@ function aplicarAbasDoLogin(){
   const liberadas = abas.map(function(a){ return ABA_POR_PERMISSAO[a]; }).filter(Boolean);
   document.querySelectorAll('.abas button').forEach(function(b){
     if (b.getAttribute('aria-hidden') === 'true') return;
-    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1 && liberadas.indexOf('revisao') === -1 && liberadas.indexOf('desmobilizacao') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
+    b.hidden = b.dataset.aba === 'manutencao' ? (liberadas.indexOf('manutencao') === -1 && liberadas.indexOf('inspecao') === -1 && liberadas.indexOf('revisao') === -1 && liberadas.indexOf('desmobilizacao') === -1 && liberadas.indexOf('manutencao-saida') === -1) : liberadas.indexOf(b.dataset.aba) === -1;
     b.style.display = b.hidden ? 'none' : '';
   });
 }
