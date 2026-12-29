@@ -259,7 +259,7 @@
     <div class="erro-msg" id="login-erro"></div>
     <div class="login-offline-aviso" id="login-offline-aviso">📴 Sem internet no momento — o primeiro login de cada operador precisa de conexão. Depois de logar uma vez, o app continua funcionando offline.</div>
   </div>
-  <div class="rodape-versao">Comprex Tablet · v62 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao">Comprex Tablet · v63 · 29/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <!-- ================= APP ================= -->
@@ -776,7 +776,7 @@
       </div>
     </div>
   </main>
-  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v62 · 28/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
+  <div class="rodape-versao" id="rodape-versao">Comprex Tablet · v63 · 29/12/2026<br>© 2026 Comprex. Todos os direitos reservados.</div>
 </div>
 
 <div id="marca-overlay">
@@ -960,6 +960,7 @@ document.getElementById('login-btn').onclick = async function(){
  *  este tablet é compartilhado por vários operadores, então nunca deve
  *  sobrar usuário/senha de quem acabou de sair pro próximo que for entrar. */
 function efetuarLogoff(avisoToast){
+  rascSalvar(); rascPronto = false;
   limparSessao();
   statusApropriacao = 'expirada';
   resetarTelaApropriacao();
@@ -1174,7 +1175,7 @@ async function carregarPerfisChecklist(){
   chkPerfisUltimo = Date.now();
   try { await carregarPerfisChecklistBase(); } finally {
     // se o operador já escolheu o equipamento antes dos perfis chegarem, refaz a lista
-    try { if (chkCtx && chkCtx.semPerfil && chkPerfis) renderizarItensChecklist(); } catch(e){}
+    try { if (chkCtx && chkCtx.semPerfil && chkPerfis) { renderizarItensChecklist(); chkTrocouEquipamento(); } } catch(e){}
   }
 }
 async function carregarPerfisChecklistBase(){
@@ -1418,7 +1419,7 @@ function assCriar(hostId, aoMudar, rotulo){
   const host = document.getElementById(hostId); if (!host) return null;
   host.innerHTML = '<label>✍️ ' + (rotulo || 'Assinatura do mecânico') + '</label><div class="ass-wrap"><canvas width="900" height="300"></canvas><div class="ass-dica">Assine aqui com o dedo</div></div><button type="button" class="ass-limpar">Limpar assinatura</button>';
   const wrap = host.querySelector('.ass-wrap'), cv = host.querySelector('canvas'), dica = host.querySelector('.ass-dica');
-  const cx = cv.getContext('2d'); let desenhando = false, tem = false, ult = null;
+  const cx = cv.getContext('2d'); let desenhando = false, tem = false, ult = null, pend = '', vez = 0;
   function limparFundo(){ cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height); cx.lineWidth = 5; cx.lineCap = 'round'; cx.lineJoin = 'round'; cx.strokeStyle = '#111'; }
   limparFundo();
   function pos(e){ const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * cv.width / r.width, y: (e.clientY - r.top) * cv.height / r.height }; }
@@ -1429,9 +1430,14 @@ function assCriar(hostId, aoMudar, rotulo){
     if (!tem) { tem = true; dica.style.display = 'none'; wrap.classList.add('ok'); if (aoMudar) aoMudar(); } });
   function fim(e){ if (!desenhando) return; desenhando = false; if (!tem) { tem = true; dica.style.display = 'none'; wrap.classList.add('ok'); if (aoMudar) aoMudar(); } }
   cv.addEventListener('pointerup', fim); cv.addEventListener('pointercancel', fim); cv.addEventListener('pointerleave', fim);
-  function limpar(){ limparFundo(); tem = false; dica.style.display = 'flex'; wrap.classList.remove('ok'); }
+  function por(png){
+    limpar(); if (!png) return; const n = vez, img = new Image(); tem = true; pend = png; dica.style.display = 'none'; wrap.classList.add('ok');
+    img.onload = function(){ if (n !== vez) return; cx.drawImage(img, 0, 0, cv.width, cv.height); pend = ''; if (aoMudar) aoMudar(); };
+    img.src = png;
+  }
+  function limpar(){ vez++; pend = ''; limparFundo(); tem = false; dica.style.display = 'flex'; wrap.classList.remove('ok'); }
   host.querySelector('.ass-limpar').onclick = function(){ limpar(); if (aoMudar) aoMudar(); };
-  return { tem: function(){ return tem; }, png: function(){ return tem ? cv.toDataURL('image/png') : ''; }, limpar: limpar };
+  return { tem: function(){ return tem; }, png: function(){ return tem ? (pend || cv.toDataURL('image/png')) : ''; }, limpar: limpar, por: por };
 }
 function validarChecklistCompleto(){
   const ctx = chkCtx.eq ? chkCtx : chkResolverContexto();
@@ -1542,7 +1548,8 @@ function chkGuardarRascunho(){
   const v = function(id){ const e = document.getElementById(id); return e ? e.value : ''; };
   return { eq: v('chk-equipamento'), hor: v('chk-horimetro'), local: v('chk-local'), obs: v('chk-observacao'), obsImpl: v('chk-observacao-impl'),
     extra: v('chk-eq-extra'), extraImpl: v('chk-impl-extra'), motorista: v('lib-motorista'), fotos: libFotos.slice(), avulsos: libImplAvulsos.slice(),
-    resp: Object.assign({}, chkRespostas), respImpl: Object.assign({}, chkRespostasImpl) };
+    resp: Object.assign({}, chkRespostas), respImpl: Object.assign({}, chkRespostasImpl),
+    ass: ASS.chk ? ASS.chk.png() : '', assMot: ASS.libMot ? ASS.libMot.png() : '' };
 }
 function chkRestaurarRascunho(r){
   limparFormularioChecklist();
@@ -1556,6 +1563,8 @@ function chkRestaurarRascunho(r){
   document.getElementById('chk-observacao').value = r.obs;
   document.getElementById('chk-observacao-impl').value = r.obsImpl;
   document.getElementById('lib-motorista').value = r.motorista;
+  if (ASS.chk) ASS.chk.por(r.ass);
+  if (ASS.libMot) ASS.libMot.por(r.assMot);
   [['eq', r.resp, chkRespostas], ['impl', r.respImpl, chkRespostasImpl]].forEach(function(g){
     Object.keys(g[1]).forEach(function(i){
       const item = document.getElementById('chk-' + g[0] + '-item-' + i); if (!item) return;
@@ -1600,6 +1609,7 @@ document.getElementById('pd-equipamento').addEventListener('change', function(){
 });
 
 function limparFormularioChecklist(){
+  rascEqAtual = '';
   document.getElementById('chk-equipamento').value = '';
   const bq = document.getElementById('chk-busca-eq'); if (bq) bq.value = '';
   document.getElementById('chk-horimetro').value = '';
@@ -1672,6 +1682,7 @@ document.getElementById('chk-enviar').onclick = async function(){
       const semFotos = r.online && detalhes.fotos.length && (!r.dados || r.dados.fotos !== detalhes.fotos.length);
       if (semFotos) okEl.textContent += ' ⚠ Atenção: o servidor não confirmou as fotos. Salve o relatório e avise o planejamento.';
       okEl.style.display = 'block';
+      rascApagar('liberacao', detalhes.equipamento);
       limparFormularioChecklist();
       libRelatorio = relatorio; document.getElementById('lib-rel-btn').style.display = ''; libAbrirRelatorio();
       setTimeout(function(){ okEl.style.display = 'none'; }, semFotos ? 25000 : 6000);
@@ -1684,6 +1695,7 @@ document.getElementById('chk-enviar').onclick = async function(){
   if (resultado.ok) {
     okEl.textContent = resultado.online ? '✅ Checklist enviado com sucesso!' : '💾 Sem internet — checklist salvo no tablet e será enviado automaticamente quando a conexão voltar.';
     okEl.style.display = 'block';
+    rascApagar('diario', detalhes.equipamento);
     limparFormularioChecklist();
     setTimeout(function(){ okEl.style.display = 'none'; }, 6000);
   } else {
@@ -2360,7 +2372,7 @@ function comboCriar(host, cfg){
     else if (ev.key === 'Escape') fechar();
   });
   seta.onmousedown = function(ev){ ev.preventDefault(); if (lista.style.display === 'none') { input.focus(); abrir(false); } else { fechar(); input.blur(); } };
-  return { get: function(){ return valor; }, set: function(nome){ definir(nome, false); }, limpar: function(){ valor = ''; input.value = ''; } };
+  return { get: function(){ return valor; }, set: function(nome){ definir(nome, false); }, limpar: function(){ valor = ''; input.value = ''; }, escolher: function(nome){ definir(nome, true); } };
 }
 function inspFrotas(){ return (dadosIniciais && dadosIniciais.frotas) || []; }
 function inspVinc(cod){ const f = chkPerfis && chkPerfis.frota && chkPerfis.frota[cod]; return String((f && f.itemVinculado) || '').split(/[,;\/]/).map(function(x){ return x.trim(); }).filter(Boolean); }
@@ -2395,6 +2407,7 @@ function inspPreencher(){
         if (eq) { inspEq = eq; inspComboEq.set(eq); const e = inspEquipamentos().find(function(x){ return x.nome === eq; }); if (e && e.local) inspPreencherLocal(e.local); }
       }
       inspValidar();
+      inspTrocouImplemento();
     } });
     inspComboEq = comboCriar(document.getElementById('insp-combo-eq'), { placeholder: '🔍 Pesquise ou toque na seta…', itens: inspEquipamentos, onEscolher: function(cod, it){
       inspEq = cod; if (it) inspPreencherLocal(it.local); inspValidar();
@@ -2460,6 +2473,7 @@ function inspRenderFotos(i){
   box.innerHTML = lista.map(function(d, k){ return '<div class="th"><img src="' + d + '" alt=""><button type="button" data-i="' + i + '" data-k="' + k + '" aria-label="Remover foto">✕</button></div>'; }).join('');
   box.querySelectorAll('button').forEach(function(b){ b.onclick = function(){ inspFotos[i].splice(Number(b.dataset.k), 1); inspRenderFotos(i); }; });
   const lbl = document.getElementById('insp-fotobtn-' + i); if (lbl) lbl.classList.toggle('tem', lista.length > 0);
+  rascAgendar();
 }
 function inspEscolherTipo(tipo){
   inspTipo = tipo; inspResp = {}; inspFotos = {};
@@ -2496,6 +2510,7 @@ function inspEscolherTipo(tipo){
       }, 260);
     };
   });
+  inspAplicarTipo();
   inspValidar();
 }
 function inspValidar(){
@@ -2524,6 +2539,7 @@ function inspIrPendente(){
   if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'center' });
 }
 function inspLimpar(){
+  rascTesAtual = '';
   if (ASS.insp) ASS.insp.limpar();
   inspTes = ''; inspEq = ''; inspTipo = ''; inspResp = {}; inspFotos = {};
   if (inspComboTes) inspComboTes.limpar(); if (inspComboEq) inspComboEq.limpar();
@@ -2569,7 +2585,7 @@ document.getElementById('insp-enviar').onclick = async function(){
       else if (payload.assinatura && d.assinaturaSalva === false) av.push('a assinatura NÃO foi salva (biblioteca FotosInspecao não encontrada)');
       if (av.length) okEl.textContent += ' ⚠ Atenção: ' + av.join('; ') + '.';
     }
-    okEl.style.display = 'block'; inspLimpar();
+    okEl.style.display = 'block'; rascApagar('inspecao', payload.tesoura); inspLimpar();
     setTimeout(function(){ okEl.style.display = 'none'; }, okEl.textContent.indexOf('⚠') >= 0 ? 25000 : 6000);
   } else { btn.disabled = false; erroEl.textContent = r.erro; erroEl.style.display = 'block'; }
 };
@@ -3287,6 +3303,7 @@ function fotosRender(boxId, lista){
   box.querySelectorAll('img').forEach(function(i){ i.onclick = function(){ marcaAbrir(lista, Number(i.dataset.k), redesenhar); }; });
   box.querySelectorAll('[data-marcar]').forEach(function(b){ b.onclick = function(){ marcaAbrir(lista, Number(b.dataset.marcar), redesenhar); }; });
   box.querySelectorAll('[data-tirar]').forEach(function(b){ b.onclick = function(){ if (!confirm('Remover esta foto?')) return; lista.splice(Number(b.dataset.tirar), 1); redesenhar(); }; });
+  rascAgendar();
 }
 function fotosLigarEntrada(inputId, boxId, obterLista){
   document.getElementById(inputId).onchange = async function(){
@@ -4069,6 +4086,218 @@ document.getElementById('mnt-acao-salvar').onclick = async function(){
 };
 
 /* =====================================================================
+   RASCUNHO — checklist diário, Checklist de Saída e inspeções ficam salvos no tablet
+   (IndexedDB) a cada toque, por operador e por equipamento/implemento, até o envio.
+   Saída e inspeção valem por 24 h; o checklist diário, só no mesmo dia.
+   ===================================================================== */
+let RASC = {}, rascPronto = false, rascRelogio = null, rascEqAtual = '', rascTesAtual = '';
+function rascDB(){
+  return new Promise(function(ok, falha){
+    const req = indexedDB.open('comprex-rascunhos', 1);
+    req.onupgradeneeded = function(){ req.result.createObjectStore('r', { keyPath: 'k' }); };
+    req.onsuccess = function(){ ok(req.result); };
+    req.onerror = function(){ falha(req.error); };
+  });
+}
+function rascEscrever(fn){
+  rascDB().then(function(db){ const tx = db.transaction('r', 'readwrite'); fn(tx.objectStore('r')); tx.oncomplete = function(){ db.close(); }; }).catch(function(){});
+}
+function rascVale(r){
+  if (r.modo === 'diario') return new Date(r.t).toDateString() === new Date().toDateString();
+  return Date.now() - r.t < 24 * 3600000;
+}
+async function rascCarregar(){
+  RASC = {};
+  try {
+    const db = await rascDB();
+    const todos = await new Promise(function(ok, falha){ const q = db.transaction('r', 'readonly').objectStore('r').getAll(); q.onsuccess = function(){ ok(q.result || []); }; q.onerror = function(){ falha(q.error); }; });
+    db.close();
+    todos.forEach(function(r){ if (rascVale(r)) RASC[r.k] = r; else rascEscrever(function(s){ s.delete(r.k); }); });
+  } catch (e) { /* sem IndexedDB: segue só em memória */ }
+}
+function rascChave(modo, cod){ const s = sessaoAtual(); return s && cod ? s.nome + '|' + modo + '|' + cod : ''; }
+function rascLer(modo, cod){ const r = RASC[rascChave(modo, cod)]; return r && rascVale(r) ? r : null; }
+function rascPor(modo, cod, dados){
+  const k = rascChave(modo, cod); if (!k) return;
+  const r = { k: k, dono: sessaoAtual().nome, modo: modo, cod: cod, t: Date.now(), dados: dados };
+  RASC[k] = r; rascEscrever(function(s){ s.put(r); });
+}
+function rascApagar(modo, cod){
+  const k = rascChave(modo, cod); if (!k) return;
+  delete RASC[k]; rascEscrever(function(s){ s.delete(k); });
+  rascBotoes();
+}
+function rascUltimo(modo){
+  const s = sessaoAtual(); if (!s) return null;
+  return Object.keys(RASC).map(function(k){ return RASC[k]; }).filter(function(r){ return r.dono === s.nome && r.modo === modo && rascVale(r); }).sort(function(a, b){ return b.t - a.t; })[0] || null;
+}
+
+/* ---- Checklist (diário e de saída) ---- */
+// cada resposta é guardada pelo NOME do item (nunca pela posição, que muda se o checklist for editado)
+function rascNomeItem(def, donos, i){ return (donos ? donos[i] + '|' : '') + def.itens[i][0]; }
+function rascRespostas(def, donos, resp){
+  const o = {};
+  Object.keys(resp).forEach(function(i){ if (def.itens[i]) o[rascNomeItem(def, donos, i)] = resp[i]; });
+  return o;
+}
+function rascMarcar(prefixo, def, donos, salvas, destino){
+  (def.itens || []).forEach(function(_, i){
+    const r = salvas[rascNomeItem(def, donos, i)], item = document.getElementById('chk-' + prefixo + '-item-' + i);
+    if (!r || !item) return;
+    destino[i] = r; item.classList.add('respondido');
+    item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b.dataset.valor === r.valor ? ' sel-' + r.severidade : ''); });
+    if (def.extraData && def.extraData.label === item.getAttribute('data-titulo')) atualizarCampoExtraData(prefixo, r.valor);
+  });
+}
+// preenche a tela atual (já com o equipamento escolhido) com o que estava guardado
+function chkAplicarDados(d){
+  libImplAvulsos = (d.avulsos || []).slice();
+  renderizarItensChecklist();
+  libFotos = (d.fotos || []).slice(); fotosRender('lib-fotos', libFotos);
+  const por = function(id, v){ const e = document.getElementById(id); if (e && !e.disabled) e.value = v || ''; };
+  por('chk-horimetro', d.hor); por('chk-local', d.local); por('chk-observacao', d.obs); por('chk-observacao-impl', d.obsImpl); por('lib-motorista', d.motorista);
+  rascMarcar('eq', chkCtx.eq.def, null, d.resp || {}, chkRespostas);
+  if (chkCtx.impl) rascMarcar('impl', chkCtx.impl.def, chkCtx.impl.donos, d.respImpl || {}, chkRespostasImpl);
+  por('chk-eq-extra', d.extra); por('chk-impl-extra', d.extraImpl);
+  if (ASS.chk) ASS.chk.por(d.ass);
+  if (ASS.libMot) ASS.libMot.por(d.assMot);
+  atualizarProgressoChecklist();
+}
+function chkTemConteudo(d){
+  return !!(Object.keys(d.resp).length || Object.keys(d.respImpl).length || d.hor || d.obs || d.obsImpl || d.motorista || d.extra || d.extraImpl || d.fotos.length || d.avulsos.length || d.ass || d.assMot);
+}
+// trocou de equipamento: o que era do anterior fica guardado com ele e não passa para o novo
+function chkTrocouEquipamento(){
+  const cod = document.getElementById('chk-equipamento').value;
+  if (!rascPronto || !cod) return;
+  const trocou = rascEqAtual && rascEqAtual !== chkModo + '|' + cod && rascEqAtual.indexOf(chkModo + '|') === 0;
+  rascEqAtual = chkModo + '|' + cod;
+  const salvo = rascLer(chkModo, cod);
+  if (trocou) {
+    ['chk-horimetro', 'chk-observacao', 'chk-observacao-impl', 'lib-motorista'].forEach(function(i){ document.getElementById(i).value = ''; });
+    if (ASS.chk) ASS.chk.limpar(); if (ASS.libMot) ASS.libMot.limpar();
+    libFotos = []; fotosRender('lib-fotos', libFotos);
+  }
+  if (salvo) chkAplicarDados(salvo.dados); else atualizarValidacaoChecklist();
+  rascBotoes();
+}
+
+/* ---- Inspeções ---- */
+function inspCapturar(){
+  const anterior = rascLer('inspecao', inspTes);
+  const d = { impl: INSP_IMPLS.indexOf(inspImpl), hor: document.getElementById('insp-horimetro').value, local: document.getElementById('insp-local').value,
+    tipo: inspTipo, ass: ASS.insp ? ASS.insp.png() : '', tipos: Object.assign({}, anterior && anterior.dados.tipos) };
+  if (inspTipo) {
+    const t = { resp: {}, obs: {}, fotos: {} };
+    inspLista(inspTipo).forEach(function(nome, i){
+      if (inspResp[i]) t.resp[nome] = inspResp[i];
+      const o = document.getElementById('insp-obs-' + i); if (o && o.value) t.obs[nome] = o.value;
+      if (inspFotos[i] && inspFotos[i].length) t.fotos[nome] = inspFotos[i].slice();
+    });
+    if (Object.keys(t.resp).length || Object.keys(t.obs).length || Object.keys(t.fotos).length) d.tipos[inspTipo] = t; else delete d.tipos[inspTipo];
+  }
+  return d;
+}
+function inspAplicarTipo(){
+  const r = rascPronto && rascLer('inspecao', inspTes), t = r && r.dados.tipos[inspTipo];
+  if (!t) return;
+  inspLista(inspTipo).forEach(function(nome, i){
+    const item = document.getElementById('insp-item-' + i); if (!item) return;
+    const resp = t.resp[nome];
+    if (resp) {
+      inspResp[i] = resp; item.classList.add('respondido');
+      item.querySelectorAll('.opt').forEach(function(b){ b.className = 'opt' + (b.dataset.valor === resp.valor ? ' sel-' + resp.sev : ''); });
+    }
+    if (t.obs[nome]) document.getElementById('insp-obs-' + i).value = t.obs[nome];
+    if (t.fotos[nome]) { inspFotos[i] = t.fotos[nome].slice(); inspRenderFotos(i); }
+  });
+  inspValidar();
+}
+function inspTrocouImplemento(){
+  if (!rascPronto || !inspTes) return;
+  const atual = inspImpl.curto + '|' + inspTes, trocou = rascTesAtual && rascTesAtual !== atual;
+  rascTesAtual = atual;
+  const salvo = rascLer('inspecao', inspTes);
+  if (trocou) {
+    document.getElementById('insp-horimetro').value = '';
+    if (ASS.insp) ASS.insp.limpar();
+    if (inspTipo) inspEscolherTipo(inspTipo);
+  }
+  if (salvo) {
+    const d = salvo.dados;
+    document.getElementById('insp-horimetro').value = d.hor || '';
+    const loc = document.getElementById('insp-local'); if (!loc.disabled) loc.value = d.local || '';
+    if (ASS.insp) ASS.insp.por(d.ass);
+    if (d.tipo) inspEscolherTipo(d.tipo);
+  }
+  inspValidar(); rascBotoes();
+}
+
+/* ---- Salvar, descartar e retomar ---- */
+function rascSalvar(){
+  clearTimeout(rascRelogio); rascRelogio = null;
+  if (!rascPronto || !sessaoAtual()) return;
+  const cod = document.getElementById('chk-equipamento').value;
+  if (cod && !chkCtx.semPerfil && chkCtx.eq && (chkCtx.eq.def.itens || []).length) {
+    const g = chkGuardarRascunho();
+    g.resp = rascRespostas(chkCtx.eq.def, null, chkRespostas);
+    g.respImpl = chkCtx.impl ? rascRespostas(chkCtx.impl.def, chkCtx.impl.donos, chkRespostasImpl) : {};
+    const antes = rascLer(chkModo, cod);
+    if (chkTemConteudo(g) && !(antes && JSON.stringify(antes.dados) === JSON.stringify(g))) rascPor(chkModo, cod, g);
+  }
+  if (inspTes && inspImpl.itens) {
+    const d = inspCapturar(), antes = rascLer('inspecao', inspTes);
+    if ((d.hor || d.ass || Object.keys(d.tipos).length) && !(antes && JSON.stringify(antes.dados) === JSON.stringify(d))) rascPor('inspecao', inspTes, d);
+  }
+  rascBotoes();
+}
+function rascAgendar(){ clearTimeout(rascRelogio); rascRelogio = setTimeout(rascSalvar, 250); }
+function rascBotoes(){
+  [['rasc-chk', chkModo, document.getElementById('chk-equipamento').value], ['rasc-insp', 'inspecao', inspTes]].forEach(function(x){
+    const e = document.getElementById(x[0]); if (e) e.style.display = rascLer(x[1], x[2]) ? '' : 'none';
+  });
+}
+function rascLigar(){
+  [['rasc-chk', 'chk-enviar', function(){ rascApagar(chkModo, document.getElementById('chk-equipamento').value); rascEqAtual = ''; limparFormularioChecklist(); }],
+   ['rasc-insp', 'insp-enviar', function(){ rascApagar('inspecao', inspTes); rascTesAtual = ''; inspLimpar(); }]].forEach(function(x){
+    const ref = document.getElementById(x[1]);
+    ref.insertAdjacentHTML('afterend', '<div id="' + x[0] + '" style="display:none;text-align:center;margin-top:10px"><div style="font-size:12px;color:var(--cinza);font-weight:600;margin-bottom:6px">💾 Preenchimento salvo neste tablet. Pode sair e voltar.</div><button type="button" class="insp-tipo">🗑 Limpar e começar de novo</button></div>');
+    document.querySelector('#' + x[0] + ' button').onclick = function(){ if (confirm('Apagar tudo o que foi preenchido neste checklist?')) { clearTimeout(rascRelogio); x[2](); } };
+  });
+  document.getElementById('chk-equipamento').addEventListener('change', function(){ setTimeout(chkTrocouEquipamento, 0); });
+  ['input', 'change', 'click', 'pointerup'].forEach(function(ev){ document.addEventListener(ev, rascAgendar, true); });
+  document.addEventListener('visibilitychange', function(){ if (document.visibilityState === 'hidden') rascSalvar(); });
+  window.addEventListener('pagehide', rascSalvar);
+}
+// Chamado depois do login/abertura do app: limpa a tela e volta ao que este operador estava preenchendo.
+async function rascRetomar(){
+  await rascCarregar();
+  rascEqAtual = ''; rascTesAtual = '';
+  limparFormularioChecklist(); inspLimpar();
+  const diario = rascUltimo('diario'), saida = rascUltimo('liberacao'), insp = rascUltimo('inspecao');
+  chkRascunhos = {};
+  if (saida) chkRascunhos.liberacao = Object.assign({}, saida.dados, { resp: {}, respImpl: {}, eq: saida.cod });
+  rascPronto = true;
+  if (diario) rascAbrirChecklist(diario.cod);
+  const ult = [saida && { r: saida, sub: 'liberacao', nome: 'Checklist de Saída' }, insp && { r: insp, sub: 'inspecao', nome: 'inspeção' }]
+    .filter(function(x){ return x && manSubsLiberadas().indexOf(x.sub) >= 0; }).sort(function(a, b){ return b.r.t - a.r.t; })[0];
+  if (!ult || (diario && diario.t > ult.r.t)) { if (diario) mostrarToastMsg('Preenchimento recuperado: checklist do ' + diario.cod); return; }
+  const aba = document.querySelector('.abas button[data-aba="manutencao"]'); if (!aba) return;
+  manSubAtual = ult.sub; aba.click();
+  if (ult.sub === 'inspecao') {
+    inspEscolherImpl(ult.r.dados.impl);
+    inspComboTes.escolher(ult.r.cod);
+  }
+  mostrarToastMsg('Preenchimento recuperado: ' + ult.nome + ' do ' + ult.r.cod);
+}
+function rascAbrirChecklist(cod){
+  const sel = document.getElementById('chk-equipamento');
+  if (sel.value === cod) { chkTrocouEquipamento(); return; }
+  sel.value = cod;
+  if (sel.value === cod) sel.dispatchEvent(new Event('change'));
+}
+
+/* =====================================================================
    INICIALIZAÇÃO
    ===================================================================== */
 async function iniciarApp(){
@@ -4077,6 +4306,7 @@ async function iniciarApp(){
   document.getElementById('tela-login').classList.remove('ativa');
   document.getElementById('tela-app').classList.add('ativa');
   document.getElementById('app-titulo-operador').textContent = '👷 ' + sessao.nome;
+  rascPronto = false;
   atualizarDataChecklist();
   atualizarStatusConexao();
   atualizarStatusApropriacao();
@@ -4092,6 +4322,7 @@ async function iniciarApp(){
   // Ao entrar, a primeira tela é sempre o Checklist — a Parte Diária só abre quando o operador
   // toca na aba dela (assim o lançamento não carrega sozinho no login).
   abrirAbaChecklist();
+  await rascRetomar();
   atualizarBadgePendencias();
   processarFila(false);
   iniciarPing();
@@ -4109,6 +4340,7 @@ ASS.rev = assCriar('ass-rev', revValidar);
 ASS.libMot = assCriar('ass-lib-mot', atualizarValidacaoChecklist, 'Assinatura do motorista');
 ASS.desResp = assCriar('ass-des-resp', null, 'Assinatura do responsável pela desmobilização');
 ASS.desMot = assCriar('ass-des-mot', null, 'Assinatura do motorista');
+rascLigar();
 </script>
 </body>
 </html>
